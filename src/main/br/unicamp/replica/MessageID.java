@@ -3,7 +3,7 @@
  * This file is distributed with the same license of prevayler.
  */
 
-package prevaylerexperiments;
+package br.unicamp.replica;
 
 import java.io.IOException;
 import java.io.ObjectInput;

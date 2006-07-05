@@ -1,17 +1,32 @@
 /*
- * Copyright (C) 2006 Gustavo Maciel Dias Vieira
- * This file is distributed with the same license of prevayler.
+ * Replica - A Replicated Objects Testbed
+ *
+ * Copyright © 2006 Gustavo Maciel Dias Vieira
+ *
+ * This file is part of Replica.
+ *
+ * Replica is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the
+ * Free Software Foundation; either version 2 of the License, or (at
+ * your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this program; if not, write to the
+ * Free Software Foundation, Inc., 59 Temple Place - Suite 330,
+ * Boston, MA 02111-1307, USA.
  */
 
-package prevaylerexperiments;
+package br.unicamp.replica;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Random;
-
-import prevalence.PrevalenceLayer;
-import prevalence.Transaction;
 
 public class BankRun implements Runnable {
     
@@ -19,12 +34,12 @@ public class BankRun implements Runnable {
     
     private PositiveBank _branch;
     
-    private PrevalenceLayer _prevayler;
+    private TOBroadcastPrevalenceLayer _prevayler;
     
     public BankRun(String type) {
         _type = type;
         _prevayler = new TOBroadcastPrevalenceLayer(new PositiveBank(), "BankRun");
-        _branch = (PositiveBank) _prevayler.businessSystem();
+        _branch = (PositiveBank) _prevayler.getRoot();
     }
     
     public int getBalance() {
