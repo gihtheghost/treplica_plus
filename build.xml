@@ -1,0 +1,165 @@
+<?xml version="1.0"?>
+
+<!--
+ Replica - A Replicated Objects Testbed
+
+ Copyright © 2006 Gustavo Maciel Dias Vieira
+
+ This file is part of Replica.
+
+ Replica is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the
+ Free Software Foundation; either version 2 of the License, or (at
+ your option) any later version.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ General Public License for more details.
+
+ You should have received a copy of the GNU General Public
+ License along with this program; if not, write to the
+ Free Software Foundation, Inc., 59 Temple Place - Suite 330,
+ Boston, MA 02111-1307, USA.
+-->
+
+<project name="Replica" default="build" basedir=".">
+
+  <!-- Give the user a chance to override without editing this file
+       (and without typing -D each time he compiles it) -->
+  <property file="build.properties" />
+  <property file="${user.home}/.ant.properties" />
+
+  <!-- Name of project and version, used to create filenames -->
+  <property name="Name"    value="Replica"/>
+  <property name="name"    value="replica"/>
+  <property name="version" value="0.1.0"/>
+  <property name="fullname" value="${name}-${version}" />
+
+  <!-- Set compiler properties -->
+  <property name="build.compiler" value="modern"/>
+  <property name="build.compiler.emacs" value="on"/>
+  <property name="debug" value="true"/>
+  <property name="deprecation" value="false"/>
+  <property name="optimize" value="true"/>
+
+  <!-- Set directories and files locations -->
+  <property name="lib.dir" value="lib"/>
+  <property name="src.dir" value="src/main"/>
+  <property name="build.dir" value="build"/>
+  <property name="build.main" value="${build.dir}/main"/>
+  <property name="dist.dir" value="dist"/>
+
+
+  <!-- Classpaths -->
+
+  <path id="project.class.path">
+    <pathelement location="${build.main}"/>
+    <fileset dir="${basedir}">
+      <include name="${lib.dir}/*.jar"/>
+    </fileset>
+    <pathelement path="${java.class.path}"/>
+  </path>
+
+  <!-- Tasks -->
+
+  <target name="init">
+    <tstamp>
+      <format property="subversion" pattern="yyyy.MM.dd.hh.mm.ss"/>
+    </tstamp>
+    <echo message="${Name} - ${version} (${subversion})"/>
+    <mkdir dir="${build.dir}"/>
+    <mkdir dir="${dist.dir}"/>
+  </target>
+
+  <target name="build" depends="init"
+          description="Compiles the source code.">
+    <mkdir dir="${build.main}"/>
+    <javac srcdir="${src.dir}" destdir="${build.main}"
+           classpathref="project.class.path"
+           debug="${debug}"
+           deprecation="${deprecation}"
+           optimize="${optimize}">
+    </javac>
+  </target>
+
+  <target name="source" depends="distclean"
+          description="Creates source tar.gz and zip files.">
+    <mkdir dir="${dist.dir}/${fullname}"/>
+    <copy todir="${dist.dir}/${fullname}" preservelastmodified="yes">
+      <fileset dir="${basedir}" excludes="${dist.dir}/, ${lib.dir}/*.jar"/>
+    </copy>
+    <tar tarfile="${dist.dir}/${fullname}-src.tar.gz"
+         basedir="${dist.dir}"
+         compression="gzip"
+	 includes="${fullname}/"/>
+    <zip zipfile="${dist.dir}/${fullname}-src.zip"
+         basedir="${dist.dir}"
+	 includes="${fullname}/"/>
+    <delete dir="${dist.dir}/${fullname}"/>
+  </target>
+
+  <target name="jar" depends="build"
+	  description="Creates library jar file.">
+    <jar jarfile="${dist.dir}/${name}-${version}.jar" basedir="${build.main}"/>
+  </target>
+
+  <!--target name="dist" depends="jar, javadoc"-->
+  <target name="dist" depends="jar"
+	  description="Creates binary and documentation tar.gz and zip files.">
+    <copy todir="${build.dir}/${fullname}" preservelastmodified="yes">
+      <fileset dir="${dist.dir}" excludes="*.tar.gz, *.zip"/>
+      <!--fileset file="README"/-->
+      <!--fileset file="lib/README.dep"/-->
+    </copy>
+    <tar tarfile="${dist.dir}/${fullname}.tar.gz"
+         basedir="${build.dir}"
+         compression="gzip"
+	 includes="${fullname}/"/>
+    <zip zipfile="${dist.dir}/${fullname}.zip"
+         basedir="${build.dir}"
+	 includes="${fullname}/"/>
+  </target>
+
+  <target name="release" depends="source, dist"
+	  description="Creates all distribution files.">
+    <tar tarfile="${dist.dir}/${fullname}-dep.tar.gz"
+         basedir="${basedir}"
+         compression="gzip"
+	 includes="${lib.dir}/"/>
+    <zip zipfile="${dist.dir}/${fullname}-dep.zip"
+         basedir="${basedir}"
+	 includes="${lib.dir}/"/>
+  </target>
+
+  <target name="clean"
+	  description="Cleans up build and dist directories.">
+    <delete dir="${build.dir}"/>
+    <delete dir="${dist.dir}"/>
+  </target>
+
+  <target name="distclean" depends="clean"
+	  description="Cleans up everything.">
+    <delete>
+      <fileset dir="${basedir}" includes="**/*~" defaultexcludes="no"/>
+      <fileset dir="${basedir}" includes="**/.#*" defaultexcludes="no"/>
+    </delete>
+  </target>
+
+  <target name="dump-info" description="Echoes useful system properties.">
+    <echo message="java.vm.name = ${java.vm.name}"/>
+    <echo message="java.vm.vendor = ${java.vm.vendor}"/>
+    <echo message="java.vm.version = ${java.vm.version}"/>
+    <echo message="java.vm.info = ${java.vm.info}"/>
+    <echo message="os.arch = ${os.arch}"/>
+    <echo message="os.name = ${os.name}"/>
+    <echo message="os.version = ${os.version}"/>
+    <echo message="java.home = ${java.home}"/>
+    <echo message="java.class.path = ${java.class.path}"/>
+    <echo message="build.compiler = ${build.compiler}"/>
+    <echo message="file.encoding = ${file.encoding}"/>
+    <echo message="user.home = ${user.home}"/>
+    <echo message="user.language = ${user.language}"/>
+  </target>
+
+</project>

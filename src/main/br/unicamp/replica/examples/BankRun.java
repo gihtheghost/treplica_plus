@@ -21,12 +21,15 @@
  * Boston, MA 02111-1307, USA.
  */
 
-package br.unicamp.replica;
+package br.unicamp.replica.examples;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Random;
+
+import br.unicamp.replica.TOBroadcastPrevalenceLayer;
+import br.unicamp.replica.Transaction;
 
 public class BankRun implements Runnable {
     

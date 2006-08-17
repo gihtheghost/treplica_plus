@@ -21,9 +21,11 @@
  * Boston, MA 02111-1307, USA.
  */
 
-package br.unicamp.replica;
+package br.unicamp.replica.examples;
 
 import java.io.Serializable;
+
+import br.unicamp.replica.Transaction;
 
 public class PositiveBank implements Serializable {
     
