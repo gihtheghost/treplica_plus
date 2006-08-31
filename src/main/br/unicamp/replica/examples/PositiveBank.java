@@ -25,7 +25,7 @@ package br.unicamp.replica.examples;
 
 import java.io.Serializable;
 
-import br.unicamp.replica.Transaction;
+import br.unicamp.replica.Command;
 
 public class PositiveBank implements Serializable {
     
@@ -70,11 +70,11 @@ public class PositiveBank implements Serializable {
         }
     }
 
-    protected abstract class BankTransaction implements Transaction, Serializable {
+    protected abstract class BankCommand implements Command, Serializable {
 
         protected int _amount;
         
-        public BankTransaction(int amount) {
+        public BankCommand(int amount) {
             _amount = amount;
         }
         
@@ -87,10 +87,10 @@ public class PositiveBank implements Serializable {
     }
 
     
-    public class DepositTransaction extends BankTransaction {
+    public class DepositCommand extends BankCommand {
         private static final long serialVersionUID = -1043125873647840011L;
 
-        public DepositTransaction(int amount) {
+        public DepositCommand(int amount) {
             super(amount);
         }
         
@@ -99,10 +99,10 @@ public class PositiveBank implements Serializable {
         }
     }
 
-    public class WithdrawTransaction extends BankTransaction {
+    public class WithdrawCommand extends BankCommand {
         private static final long serialVersionUID = -1457861497463047072L;
 
-        public WithdrawTransaction(int amount) {
+        public WithdrawCommand(int amount) {
             super(amount);
         }
         

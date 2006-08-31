@@ -35,20 +35,34 @@ import org.jgroups.SetStateEvent;
 import org.jgroups.TimeoutException;
 import org.jgroups.util.Util;
 
-public class TOBroadcastPrevalenceLayer implements Runnable {
+/**
+ * This class implements a distributed state machine using a local,
+ * deterministic state machine and a command broadcast primitive. <p>
+ *
+ * @author Gustavo Maciel Dias Vieira
+ */
+public class DistributedStateMachine implements Runnable {
 
     private Channel _channel;
-    
-    private Object _root;
-    
+    private Object _stateMachine;
     private int _lastMessage;
-    
     private HashMap _waiting;
     
-    public TOBroadcastPrevalenceLayer(Object root, String group) {
+    /**
+     * Creates a new distributed state machine. If the broadcast primitive
+     * isn't persistent or if there isn't any distributed state available,
+     * the provided state machine will be used. Otherwise, a distributed
+     * state will be used instead. So, it is important to always access the
+     * state machine through the <code>getStateMachine()</code> method.
+     *    
+     * @param stateMachine the initial state machine.
+     * @param group
+     * @see DistributedStateMachine#getStateMachine()
+     */
+    public DistributedStateMachine(Object stateMachine, String group) {
         try {
             String configuration =
-                "UDP(mcast_addr=228.1.2.3;mcast_port=45566;ip_ttl=32):" +
+                "UDP(bind_addr=10.23.23.1;mcast_addr=228.1.2.3;mcast_port=45566;ip_ttl=32):" +
                 "PING(timeout=3000;num_initial_members=6):" +
                 "FD(timeout=3000):" +
                 "VERIFY_SUSPECT(timeout=1500):" +
@@ -68,10 +82,10 @@ public class TOBroadcastPrevalenceLayer implements Runnable {
                 do {
                     message = _channel.receive(0);
                 } while (!(message instanceof SetStateEvent));
-                _root = 
+                _stateMachine = 
                     Util.objectFromByteBuffer(((SetStateEvent) message).getArg());
             } else {
-                _root = root;
+                _stateMachine = stateMachine;
             }
             
             _lastMessage = 0;
@@ -87,19 +101,29 @@ public class TOBroadcastPrevalenceLayer implements Runnable {
         }
     }
     
-    public Object getRoot() {
-        return _root;
+    /**
+     * Returns the local state machine. <p>
+     * 
+     * @return the local state machine.
+     */
+    public Object getStateMachine() {
+        return _stateMachine;
     }
     
-    public void execute(Transaction transaction) {
+    /**
+     * Executes a command in the distributed state machine. <p>
+     * 
+     * @param command the command to be executed.
+     */
+    public void execute(Command command) {
         try {
             Message message =
-                new Message(null, null, (Serializable) transaction);
+                new Message(null, null, (Serializable) command);
             Object monitor = createMonitor(message);
             synchronized (monitor) {
                 _channel.send(message);
                 try {
-                    // Message sends are asynchronous, but transactions are
+                    // Message sends are asynchronous, but commands are
                     // synchronous. This thread will sleep now to be woke up
                     // when the message is asynchronously delivered.
                     monitor.wait();
@@ -111,19 +135,29 @@ public class TOBroadcastPrevalenceLayer implements Runnable {
         }
     }
     
-    private void executeOrdered(Transaction transaction) {
+    /**
+     * Executes a command in the local state machine. <p>
+     * 
+     * @param command the command to be executed.
+     */
+    private void executeOrdered(Command command) {
         try {
-            synchronized (_root) {
-                transaction.executeOn(_root);
+            synchronized (_stateMachine) {
+                command.executeOn(_stateMachine);
             }
         } catch (Throwable t) {
-            // Exception in transaction.
+            // Exception in command.
             System.out.println(t);
             //t.printStackTrace();
             //_notificationExceptionCatcher.catchThis(t);
         }
     }
 
+    /**
+     * This class needs a thread executing this method to listen for messages
+     * of the broadcast primitive. This thread is created by the constructor,
+     * this method should not be called from clients of this class. <p>
+     */
     public void run() {
         while (true) {
             Object received;
@@ -131,7 +165,7 @@ public class TOBroadcastPrevalenceLayer implements Runnable {
                 received = _channel.receive(0);
                 if (received instanceof Message) {
                     Message message = (Message) received;
-                    executeOrdered((Transaction) message.getObject());
+                    executeOrdered((Command) message.getObject());
                     if (message.getSrc().equals(_channel.getLocalAddress())) {
                         Object monitor = destroyMonitor(message);
                         synchronized (monitor) {
@@ -139,8 +173,8 @@ public class TOBroadcastPrevalenceLayer implements Runnable {
                         }
                     }
                 } else if (received instanceof GetStateEvent) {
-                    synchronized (_root) {
-                        _channel.returnState(Util.objectToByteBuffer(_root));
+                    synchronized (_stateMachine) {
+                        _channel.returnState(Util.objectToByteBuffer(_stateMachine));
                     }
                 } 
             } catch (ChannelException e) {
@@ -153,6 +187,13 @@ public class TOBroadcastPrevalenceLayer implements Runnable {
         }
     }
     
+    /**
+     * Creates and registers a monitor to aid the syncronization of the
+     * sending and receiving threads of a message. <p>
+     * 
+     * @param message the message to be sent.
+     * @return the created monitor.
+     */
     private Object createMonitor(Message message) {
         Integer key = new Integer(_lastMessage++);
         Boolean monitor = new Boolean(true);
@@ -161,6 +202,13 @@ public class TOBroadcastPrevalenceLayer implements Runnable {
         return monitor;
     }
 
+    /**
+     * Finds and de-registers a monitor to aid the syncronization of the
+     * sending and receiving threads of a message. <p>
+     * 
+     * @param message the message received.
+     * @return the previously registered monitor.
+     */
     private Object destroyMonitor(Message message) {
         Integer key =
             new Integer(((MessageID) message.getHeader("ID")).getId());

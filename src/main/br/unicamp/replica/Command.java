@@ -23,8 +23,18 @@
 
 package br.unicamp.replica;
 
-public interface Transaction {
-
-	void executeOn(Object root);
+/**
+ * This class represents a command executed on the state machine. <p>
+ *
+ * @author Gustavo Maciel Dias Vieira
+ */
+public interface Command {
+    
+    /**
+     * Executes this command on the provided state machine. <p>
+     *  
+     * @param stateMachine the state machine.
+     */
+    void executeOn(Object stateMachine);
 
 }

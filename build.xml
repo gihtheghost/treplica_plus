@@ -109,7 +109,7 @@
 	  description="Creates binary and documentation tar.gz and zip files.">
     <copy todir="${build.dir}/${fullname}" preservelastmodified="yes">
       <fileset dir="${dist.dir}" excludes="*.tar.gz, *.zip"/>
-      <!--fileset file="README"/-->
+      <fileset file="README"/>
       <!--fileset file="lib/README.dep"/-->
     </copy>
     <tar tarfile="${dist.dir}/${fullname}.tar.gz"

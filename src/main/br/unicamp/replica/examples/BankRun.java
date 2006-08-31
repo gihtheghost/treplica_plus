@@ -28,21 +28,19 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Random;
 
-import br.unicamp.replica.TOBroadcastPrevalenceLayer;
-import br.unicamp.replica.Transaction;
+import br.unicamp.replica.DistributedStateMachine;
+import br.unicamp.replica.Command;
 
 public class BankRun implements Runnable {
     
     private String _type;
-    
     private PositiveBank _branch;
-    
-    private TOBroadcastPrevalenceLayer _prevayler;
+    private DistributedStateMachine _stateMachine;
     
     public BankRun(String type) {
         _type = type;
-        _prevayler = new TOBroadcastPrevalenceLayer(new PositiveBank(), "BankRun");
-        _branch = (PositiveBank) _prevayler.getRoot();
+        _stateMachine = new DistributedStateMachine(new PositiveBank(), "BankRun");
+        _branch = (PositiveBank) _stateMachine.getStateMachine();
     }
     
     public int getBalance() {
@@ -64,29 +62,29 @@ public class BankRun implements Runnable {
             new BufferedReader(new InputStreamReader(System.in));
         while (true) {
             System.out.print("> ");
-            String command = null;
+            String operation = null;
             try {
-                command = terminal.readLine();
+                operation = terminal.readLine();
             } catch (IOException e) {
                 e.printStackTrace();
             }
-            if (command == null || command.length() == 0) {
+            if (operation == null || operation.length() == 0) {
                 continue;
             }
-            if ("q".equals(command)) {
+            if ("q".equals(operation)) {
                 System.exit(0);
-            } else if ('b' == command.charAt(0)) {
+            } else if ('b' == operation.charAt(0)) {
                 System.out.println(_branch.getBalance());
-            } else if ('d' == command.charAt(0) && command.length() > 2) {
-                Transaction t =
-                    _branch.new DepositTransaction(
-                            Integer.parseInt(command.substring(2)));
-                _prevayler.execute(t);
-            } else if ('w' == command.charAt(0) && command.length() > 2) {
-                Transaction t =
-                    _branch.new WithdrawTransaction(
-                            Integer.parseInt(command.substring(2)));
-                _prevayler.execute(t);
+            } else if ('d' == operation.charAt(0) && operation.length() > 2) {
+                Command t =
+                    _branch.new DepositCommand(
+                            Integer.parseInt(operation.substring(2)));
+                _stateMachine.execute(t);
+            } else if ('w' == operation.charAt(0) && operation.length() > 2) {
+                Command t =
+                    _branch.new WithdrawCommand(
+                            Integer.parseInt(operation.substring(2)));
+                _stateMachine.execute(t);
             } 
         }
     }
@@ -96,9 +94,9 @@ public class BankRun implements Runnable {
         System.out.println("My change is: " + change);
         while (true) {
             if (_branch.getBalance() > 100) { // Put while here to see sync vs async
-                Transaction t =
-                    _branch.new WithdrawTransaction(_branch.getBalance() - change);
-                _prevayler.execute(t);
+                Command t =
+                    _branch.new WithdrawCommand(_branch.getBalance() - change);
+                _stateMachine.execute(t);
             }
             synchronized (_branch) {
                 try {
@@ -111,8 +109,8 @@ public class BankRun implements Runnable {
 
     private void magicBank() {
         for (int i = 0; i < 200; i++) {
-            Transaction t = _branch.new DepositTransaction(1000);
-            _prevayler.execute(t);
+            Command t = _branch.new DepositCommand(1000);
+            _stateMachine.execute(t);
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {

@@ -29,6 +29,12 @@ import java.io.ObjectOutput;
 
 import org.jgroups.Header;
 
+/**
+ * This class implements a JavaGroups header, adding a local unique identifier
+ * to a message. <p>
+ *
+ * @author Gustavo Maciel Dias Vieira
+ */
 public class MessageID extends Header {
 
     private static final long serialVersionUID = 1404264263039307243L;
