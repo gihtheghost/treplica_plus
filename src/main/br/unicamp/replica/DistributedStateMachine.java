@@ -117,11 +117,14 @@ public class DistributedStateMachine implements Runnable {
      */
     public void execute(Command command) {
         try {
+            System.out.println("Execute: Will execute.");
             Message message =
                 new Message(null, null, (Serializable) command);
             Object monitor = createMonitor(message);
+            System.out.println("Execute: Created monitor");
             synchronized (monitor) {
                 _channel.send(message);
+                System.out.println("Execute: Sent message. Waiting....");
                 try {
                     // Message sends are asynchronous, but commands are
                     // synchronous. This thread will sleep now to be woke up
@@ -129,6 +132,7 @@ public class DistributedStateMachine implements Runnable {
                     monitor.wait();
                 } catch (InterruptedException e) {
                 }
+                System.out.println("Execute: Monitor woke up.");
             }
         } catch (ChannelException e) {
             throw new RuntimeException(e);
@@ -147,7 +151,7 @@ public class DistributedStateMachine implements Runnable {
             }
         } catch (Throwable t) {
             // Exception in command.
-            System.out.println(t);
+            t.printStackTrace();
             //t.printStackTrace();
             //_notificationExceptionCatcher.catchThis(t);
         }
@@ -163,13 +167,18 @@ public class DistributedStateMachine implements Runnable {
             Object received;
             try {
                 received = _channel.receive(0);
+                System.out.println("Run: Received message.");
                 if (received instanceof Message) {
                     Message message = (Message) received;
                     executeOrdered((Command) message.getObject());
+                    System.out.println("Run: Executed command message.");
+                    System.out.println("Run: Will discover local monitor.");
                     if (message.getSrc().equals(_channel.getLocalAddress())) {
                         Object monitor = destroyMonitor(message);
+                        System.out.println("Run: Local monitor discovered.");
                         synchronized (monitor) {
                             monitor.notify();
+                            System.out.println("Run: Monitor notified.");
                         }
                     }
                 } else if (received instanceof GetStateEvent) {
