@@ -23,48 +23,10 @@
 
 package br.unicamp.replica;
 
-import java.io.IOException;
-import java.io.ObjectInput;
-import java.io.ObjectOutput;
+import java.io.Serializable;
 
-import org.jgroups.Header;
-
-/**
- * This class implements a JavaGroups header, adding a local unique identifier
- * to a message. <p>
- *
- * @author Gustavo Maciel Dias Vieira
- */
-public class MessageID extends Header {
-
-    private static final long serialVersionUID = 1404264263039307243L;
-
-    private int _id;
+public interface PersistentStateHolder {
     
-    public MessageID() {
-        super();
-        _id = -1;
-    }
-
-    public MessageID(int id) {
-        super();
-        _id = id;
-    }
+    Serializable takeCheckpoint();
     
-    public int getId() {
-        return _id;
-    }
-
-    public void writeExternal(ObjectOutput output) throws IOException {
-        output.writeInt(_id);
-    }
-
-    public void readExternal(ObjectInput input) throws IOException,
-            ClassNotFoundException {
-        _id = input.readInt();
-    }
-
-    public long size() {
-        return 4;
-    }
 }

@@ -39,7 +39,8 @@ public class BankRun implements Runnable {
     
     public BankRun(String type) {
         _type = type;
-        _stateMachine = new DistributedStateMachine(new PositiveBank(), "BankRun");
+        _stateMachine = 
+            DistributedStateMachine.createJGroupsDSM(new PositiveBank(), "BankRun");
         _branch = (PositiveBank) _stateMachine.getStateMachine();
     }
     

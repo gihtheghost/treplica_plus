@@ -26,24 +26,21 @@ package br.unicamp.replica;
 import java.io.Serializable;
 import java.util.HashMap;
 
-import org.jgroups.Channel;
-import org.jgroups.ChannelException;
-import org.jgroups.GetStateEvent;
-import org.jgroups.JChannel;
-import org.jgroups.Message;
-import org.jgroups.SetStateEvent;
-import org.jgroups.TimeoutException;
-import org.jgroups.util.Util;
+import br.unicamp.replica.jgroups.JGroupsPersistentQueue;
 
 /**
  * This class implements a distributed state machine using a local,
  * deterministic state machine and a command broadcast primitive. <p>
+ * 
+ * FIXME: The monitor ID is broken.
+ * FIXME: Check if concurrency is still same.
+ * FIXME: Revise documentation.
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public class DistributedStateMachine implements Runnable {
+public class DistributedStateMachine implements Runnable, PersistentStateHolder {
 
-    private Channel _channel;
+    private PersistentQueue _queue;
     private Object _stateMachine;
     private int _lastMessage;
     private HashMap _waiting;
@@ -59,46 +56,13 @@ public class DistributedStateMachine implements Runnable {
      * @param group
      * @see DistributedStateMachine#getStateMachine()
      */
-    public DistributedStateMachine(Object stateMachine, String group) {
-        try {
-            String configuration =
-                "UDP(bind_addr=10.23.23.1;mcast_addr=228.1.2.3;mcast_port=45566;ip_ttl=32):" +
-                "PING(timeout=3000;num_initial_members=6):" +
-                "FD(timeout=3000):" +
-                "VERIFY_SUSPECT(timeout=1500):" +
-                "pbcast.NAKACK(gc_lag=10;retransmit_timeout=600,1200,2400,4800):" +
-                "UNICAST(timeout=600,1200,2400,4800):" +
-                "pbcast.STABLE(desired_avg_gossip=10000):"+
-                "FRAG:" +
-                "pbcast.GMS(join_timeout=5000;join_retry_timeout=2000;" +
-                           "shun=true;print_local_addr=true):" +
-                "pbcast.STATE_TRANSFER";
-            _channel = new JChannel(configuration);
-            _channel.setOpt(Channel.GET_STATE_EVENTS, new Boolean(true));
-            _channel.connect(group);
-
-            if (_channel.getState(null, 0)) {
-                Object message = null;
-                do {
-                    message = _channel.receive(0);
-                } while (!(message instanceof SetStateEvent));
-                _stateMachine = 
-                    Util.objectFromByteBuffer(((SetStateEvent) message).getArg());
-            } else {
-                _stateMachine = stateMachine;
-            }
-            
-            _lastMessage = 0;
-            _waiting = new HashMap();
-            new Thread(this).start();
-            
-        } catch (ChannelException e) {
-            throw new RuntimeException(e);
-        } catch (TimeoutException e) {
-            throw new RuntimeException(e);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+    public DistributedStateMachine(Object stateMachine, PersistentQueue queue) {
+        _queue = queue;
+        _stateMachine = stateMachine;
+        _stateMachine = _queue.bind(this);
+        _lastMessage = 0;
+        _waiting = new HashMap();
+        new Thread(this).start();
     }
     
     /**
@@ -110,32 +74,32 @@ public class DistributedStateMachine implements Runnable {
         return _stateMachine;
     }
     
+    public Serializable takeCheckpoint() {
+        return (Serializable) getStateMachine();
+    }
+
     /**
      * Executes a command in the distributed state machine. <p>
      * 
      * @param command the command to be executed.
      */
     public void execute(Command command) {
-        try {
-            System.out.println("Execute: Will execute.");
-            Message message =
-                new Message(null, null, (Serializable) command);
-            Object monitor = createMonitor(message);
-            System.out.println("Execute: Created monitor");
-            synchronized (monitor) {
-                _channel.send(message);
-                System.out.println("Execute: Sent message. Waiting....");
-                try {
-                    // Message sends are asynchronous, but commands are
-                    // synchronous. This thread will sleep now to be woke up
-                    // when the message is asynchronously delivered.
-                    monitor.wait();
-                } catch (InterruptedException e) {
-                }
-                System.out.println("Execute: Monitor woke up.");
+        System.out.println("Execute: Will execute.");
+        HashMap message = new HashMap();
+        message.put("command", command);
+        Object monitor = createMonitor(message);
+        System.out.println("Execute: Created monitor");
+        synchronized (monitor) {
+            _queue.sendMessage(message);
+            System.out.println("Execute: Sent message. Waiting....");
+            try {
+                // Message sends are asynchronous, but commands are
+                // synchronous. This thread will sleep now to be woke up
+                // when the message is asynchronously delivered.
+                monitor.wait();
+            } catch (InterruptedException e) {
             }
-        } catch (ChannelException e) {
-            throw new RuntimeException(e);
+            System.out.println("Execute: Monitor woke up.");
         }
     }
     
@@ -164,34 +128,18 @@ public class DistributedStateMachine implements Runnable {
      */
     public void run() {
         while (true) {
-            Object received;
-            try {
-                received = _channel.receive(0);
-                System.out.println("Run: Received message.");
-                if (received instanceof Message) {
-                    Message message = (Message) received;
-                    executeOrdered((Command) message.getObject());
-                    System.out.println("Run: Executed command message.");
-                    System.out.println("Run: Will discover local monitor.");
-                    if (message.getSrc().equals(_channel.getLocalAddress())) {
-                        Object monitor = destroyMonitor(message);
-                        System.out.println("Run: Local monitor discovered.");
-                        synchronized (monitor) {
-                            monitor.notify();
-                            System.out.println("Run: Monitor notified.");
-                        }
-                    }
-                } else if (received instanceof GetStateEvent) {
-                    synchronized (_stateMachine) {
-                        _channel.returnState(Util.objectToByteBuffer(_stateMachine));
-                    }
-                } 
-            } catch (ChannelException e) {
-                throw new RuntimeException(e);
-            } catch (TimeoutException e) {
-                throw new RuntimeException(e);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
+            HashMap message = (HashMap) _queue.receiveMessage();
+            System.out.println("Run: Received message.");
+            executeOrdered((Command) message.get("command"));
+            System.out.println("Run: Executed command message.");
+            System.out.println("Run: Will discover local monitor.");
+            Object monitor = destroyMonitor(message);
+            if (monitor != null) {
+                System.out.println("Run: Local monitor discovered.");
+                synchronized (monitor) {
+                    monitor.notify();
+                    System.out.println("Run: Monitor notified.");
+                }
             }
         }
     }
@@ -203,11 +151,11 @@ public class DistributedStateMachine implements Runnable {
      * @param message the message to be sent.
      * @return the created monitor.
      */
-    private Object createMonitor(Message message) {
+    private Object createMonitor(HashMap message) {
         Integer key = new Integer(_lastMessage++);
         Boolean monitor = new Boolean(true);
         _waiting.put(key, monitor);
-        message.putHeader("ID", new MessageID(key.intValue()));
+        message.put("ID", key);
         return monitor;
     }
 
@@ -218,11 +166,17 @@ public class DistributedStateMachine implements Runnable {
      * @param message the message received.
      * @return the previously registered monitor.
      */
-    private Object destroyMonitor(Message message) {
-        Integer key =
-            new Integer(((MessageID) message.getHeader("ID")).getId());
+    private Object destroyMonitor(HashMap message) {
+        Integer key = (Integer) message.get("ID");
         Boolean monitor = (Boolean) _waiting.get(key);
         _waiting.remove(key);
         return monitor;
+    }
+
+    
+    public static DistributedStateMachine createJGroupsDSM(Object stateMachine,
+                String group) {
+        return new DistributedStateMachine(stateMachine,
+                                           new JGroupsPersistentQueue(group));
     }
 }
