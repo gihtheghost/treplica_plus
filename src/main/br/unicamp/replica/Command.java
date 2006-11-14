@@ -24,7 +24,7 @@
 package br.unicamp.replica;
 
 /**
- * This class represents a command executed on the state machine. <p>
+ * This interface represents a command executed on the state machine. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */

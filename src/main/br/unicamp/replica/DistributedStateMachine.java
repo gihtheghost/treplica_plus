@@ -33,7 +33,7 @@ import br.unicamp.replica.jgroups.JGroupsPersistentQueue;
  * deterministic state machine and a command broadcast primitive. <p>
  * 
  * FIXME: The monitor ID is broken.
- * FIXME: Check if concurrency is still same.
+ * FIXME: Check if concurrency is still sane.
  * FIXME: Revise documentation.
  *
  * @author Gustavo Maciel Dias Vieira

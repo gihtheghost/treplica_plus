@@ -25,8 +25,22 @@ package br.unicamp.replica;
 
 import java.io.Serializable;
 
+/**
+ * This interface represents the holder of the deterministic state to be
+ * made persistent by use of a persistent queue. <p>
+ *
+ * @author Gustavo Maciel Dias Vieira
+ */
 public interface PersistentStateHolder {
     
+    /**
+     * Takes a snapshot of the current state of the deterministic object
+     * held by this object. The serializable object returned must be
+     * sufficient to reconstruct the state in another context. <p>
+     * 
+     * @return a serializable object containing the current state held by
+     *         this object. 
+     */
     Serializable takeCheckpoint();
     
 }

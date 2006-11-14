@@ -37,11 +37,11 @@ import br.unicamp.replica.PersistentQueue;
 import br.unicamp.replica.PersistentStateHolder;
 
 /**
- * This class <p>
+ * This class implements a persistent queue using JGroups with a total order
+ * stack. <p>
  * 
- * FIXME: Revise concurrency.
- * FIXME: Revise documentation.
- *
+ * FIXME: Define a way to configure some JGroups parameters. 
+ * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class JGroupsPersistentQueue implements PersistentQueue {
@@ -50,9 +50,9 @@ public class JGroupsPersistentQueue implements PersistentQueue {
     private PersistentStateHolder _stateHolder;
 
     /**
-     * Creates a new <p>
+     * Creates a new JGroups based persistent queue. <p>
      *    
-     * @param group
+     * @param group the name of the group to join.
      */
     public JGroupsPersistentQueue(String group) {
         _stateHolder = null;
@@ -79,7 +79,7 @@ public class JGroupsPersistentQueue implements PersistentQueue {
 
     
     /**
-     * Creates a new <p>
+     * @see PersistentQueue#bind(PersistentStateHolder)
      */
     public Serializable bind(PersistentStateHolder stateHolder) {
         _stateHolder = stateHolder;
@@ -101,7 +101,7 @@ public class JGroupsPersistentQueue implements PersistentQueue {
     }
     
     /**
-     * Executes a command in the distributed state machine. <p>
+     * @see PersistentQueue#sendMessage(Serializable)
      */
     public void sendMessage(Serializable message) {
         try {
@@ -111,7 +111,9 @@ public class JGroupsPersistentQueue implements PersistentQueue {
         }
     }
 
-    
+    /**
+     * @see PersistentQueue#receiveMessage()
+     */
     public Serializable receiveMessage() {
         Serializable message = null;
         while (message == null) {
