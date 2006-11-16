@@ -36,7 +36,6 @@ import java.io.Serializable;
  * consequence of this behaviour, it can be used to make the client state
  * persistent. <p>
  * 
- * FIXME: Add method to get unique id.
  * FIXME: Define how exceptions are to be handled. Probably one generic type
  * and one for I/O problems.
  */
