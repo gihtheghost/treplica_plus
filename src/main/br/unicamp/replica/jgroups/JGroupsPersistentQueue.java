@@ -35,6 +35,7 @@ import org.jgroups.util.Util;
 
 import br.unicamp.replica.PersistentQueue;
 import br.unicamp.replica.PersistentStateHolder;
+import br.unicamp.replica.ProcessId;
 
 /**
  * This class implements a persistent queue using JGroups with a total order
@@ -101,6 +102,13 @@ public class JGroupsPersistentQueue implements PersistentQueue {
     }
     
     /**
+     * @see PersistentQueue#getId()
+     */
+    public ProcessId getId() {
+        return new JGroupsProcessId(_channel.getLocalAddress()); 
+    }
+    
+    /**
      * @see PersistentQueue#sendMessage(Serializable)
      */
     public void sendMessage(Serializable message) {
@@ -133,5 +141,5 @@ public class JGroupsPersistentQueue implements PersistentQueue {
         }
         return message;
     }
-    
+
 }

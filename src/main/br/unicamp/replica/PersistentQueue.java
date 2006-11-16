@@ -59,6 +59,14 @@ public interface PersistentQueue {
      *         queue.
      */
     Serializable bind(PersistentStateHolder stateHolder);
+    
+    /**
+     * Returns the unique identifier of this client. This method can only be
+     * called after the client is bound to this queue. <p>
+     * 
+     * @return the unique identifier of this client.
+     */
+    ProcessId getId();
    
     /**
      * Sends a message to all clients of the queue, including this client. <p>
