@@ -32,7 +32,6 @@ import br.unicamp.replica.jgroups.JGroupsPersistentQueue;
  * This class implements a distributed state machine using a local,
  * deterministic state machine and a command broadcast primitive. <p>
  * 
- * FIXME: The monitor ID is broken.
  * FIXME: Check if concurrency is still sane.
  * FIXME: Revise documentation.
  *
@@ -53,7 +52,7 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * state machine through the <code>getStateMachine()</code> method.
      *    
      * @param stateMachine the initial state machine.
-     * @param group
+     * @param queue
      * @see DistributedStateMachine#getStateMachine()
      */
     public DistributedStateMachine(Object stateMachine, PersistentQueue queue) {
@@ -152,10 +151,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * @return the created monitor.
      */
     private Object createMonitor(HashMap message) {
-        Integer key = new Integer(_lastMessage++);
+        Integer counter = new Integer(_lastMessage++);
         Boolean monitor = new Boolean(true);
-        _waiting.put(key, monitor);
-        message.put("ID", key);
+        _waiting.put(counter, monitor);
+        message.put("counter", counter);
+        message.put("id", _queue.getId());
         return monitor;
     }
 
@@ -167,9 +167,13 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * @return the previously registered monitor.
      */
     private Object destroyMonitor(HashMap message) {
-        Integer key = (Integer) message.get("ID");
-        Boolean monitor = (Boolean) _waiting.get(key);
-        _waiting.remove(key);
+        Object monitor = null;
+        Object id = message.get("id");
+        if (_queue.getId().equals(id)) {
+            Object counter = message.get("counter");
+            monitor = _waiting.get(counter);
+            _waiting.remove(counter);
+        }
         return monitor;
     }
 
