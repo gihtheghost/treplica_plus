@@ -30,32 +30,30 @@ import br.unicamp.replica.jgroups.JGroupsPersistentQueue;
 
 /**
  * This class implements a distributed state machine using a local,
- * deterministic state machine and a command broadcast primitive. <p>
- * 
- * FIXME: Check if concurrency is still sane.
- * FIXME: Revise documentation.
+ * deterministic state machine and a totally ordered, persistent message
+ * queue primitive. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
 public class DistributedStateMachine implements Runnable, PersistentStateHolder {
 
     private PersistentQueue _queue;
-    private Object _stateMachine;
+    private Serializable _stateMachine;
     private int _lastMessage;
     private HashMap _waiting;
     
     /**
-     * Creates a new distributed state machine. If the broadcast primitive
-     * isn't persistent or if there isn't any distributed state available,
-     * the provided state machine will be used. Otherwise, a distributed
-     * state will be used instead. So, it is important to always access the
-     * state machine through the <code>getStateMachine()</code> method.
+     * Creates a new distributed state machine. If there isn't any previous
+     * state available in the provided queue, the provided state machine will
+     * be used. Otherwise, a state retrieved from the queue will be used
+     * instead. So, it is important to always access the state machine
+     * through the <code>getStateMachine()</code> method.
      *    
      * @param stateMachine the initial state machine.
-     * @param queue
+     * @param queue the persistent queue.
      * @see DistributedStateMachine#getStateMachine()
      */
-    public DistributedStateMachine(Object stateMachine, PersistentQueue queue) {
+    public DistributedStateMachine(Serializable stateMachine, PersistentQueue queue) {
         _queue = queue;
         _stateMachine = stateMachine;
         _stateMachine = _queue.bind(this);
@@ -69,12 +67,17 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * 
      * @return the local state machine.
      */
-    public Object getStateMachine() {
+    public Serializable getStateMachine() {
         return _stateMachine;
     }
     
+    /**
+     * This implementation returns the local state machine. <p>
+     * 
+     * @see PersistentStateHolder#takeCheckpoint()
+     */
     public Serializable takeCheckpoint() {
-        return (Serializable) getStateMachine();
+        return getStateMachine();
     }
 
     /**
@@ -83,14 +86,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * @param command the command to be executed.
      */
     public void execute(Command command) {
-        System.out.println("Execute: Will execute.");
         HashMap message = new HashMap();
         message.put("command", command);
         Object monitor = createMonitor(message);
-        System.out.println("Execute: Created monitor");
         synchronized (monitor) {
             _queue.sendMessage(message);
-            System.out.println("Execute: Sent message. Waiting....");
             try {
                 // Message sends are asynchronous, but commands are
                 // synchronous. This thread will sleep now to be woke up
@@ -98,12 +98,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
                 monitor.wait();
             } catch (InterruptedException e) {
             }
-            System.out.println("Execute: Monitor woke up.");
         }
     }
     
     /**
-     * Executes a command in the local state machine. <p>
+     * Executes an already ordered command in the local state machine. <p>
      * 
      * @param command the command to be executed.
      */
@@ -128,16 +127,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
     public void run() {
         while (true) {
             HashMap message = (HashMap) _queue.receiveMessage();
-            System.out.println("Run: Received message.");
             executeOrdered((Command) message.get("command"));
-            System.out.println("Run: Executed command message.");
-            System.out.println("Run: Will discover local monitor.");
             Object monitor = destroyMonitor(message);
             if (monitor != null) {
-                System.out.println("Run: Local monitor discovered.");
                 synchronized (monitor) {
                     monitor.notify();
-                    System.out.println("Run: Monitor notified.");
                 }
             }
         }
@@ -178,8 +172,8 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
     }
 
     
-    public static DistributedStateMachine createJGroupsDSM(Object stateMachine,
-                String group) {
+    public static DistributedStateMachine createJGroupsDSM(
+            Serializable stateMachine, String group) {
         return new DistributedStateMachine(stateMachine,
                                            new JGroupsPersistentQueue(group));
     }

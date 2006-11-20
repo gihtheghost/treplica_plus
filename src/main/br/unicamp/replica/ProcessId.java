@@ -27,8 +27,9 @@ import java.io.Serializable;
 
 /**
  * This interface represents a generic process id. Any concrete implementation
- * of process id has to be comparable to establish a total order among the
- * processes and it must be serializable so it can be send inside messages. <p>
+ * of process id has to be comparable (consistent with equals) to establish
+ * a total order among the processes and it must be serializable so it can be
+ * send inside messages. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */

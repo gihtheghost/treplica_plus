@@ -34,6 +34,7 @@ import br.unicamp.replica.ProcessId;
  * @author Gustavo Maciel Dias Vieira
  */
 public class JGroupsProcessId implements ProcessId {
+
     private static final long serialVersionUID = -8884863246292905989L;
     
     private Address _address;
@@ -46,7 +47,16 @@ public class JGroupsProcessId implements ProcessId {
      * @see java.lang.Comparable#compareTo(java.lang.Object)
      */
     public int compareTo(Object o) {
-        return _address.compareTo(o);
+        return _address.compareTo(((JGroupsProcessId)o)._address);
     }
 
+    /**
+     * @see java.lang.Object#equals(java.lang.Object)
+     */
+    public boolean equals(Object o) {
+        if (o instanceof JGroupsProcessId) {
+            return _address.equals(((JGroupsProcessId)o)._address);
+        }
+        return false;
+    }
 }
