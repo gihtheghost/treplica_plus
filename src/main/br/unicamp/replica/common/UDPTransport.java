@@ -43,7 +43,9 @@ import br.unicamp.replica.ProcessId;
  * When sending to multicast addresses, packets are sent to the default gateway
  * subnet (assuming there isn't an explicit multicast route). Sockets must
  * be explicitly bound if that's not the case. Use setInterface(). Both send
- * and receiving sockets must be explicitly bound.
+ * and receiving sockets must be explicitly bound. Also, the sending socket
+ * must set -Djava.net.preferIPv4Stack=true or the packet will go to the IPv6
+ * interface.
  *
  * @author Gustavo Maciel Dias Vieira
  */

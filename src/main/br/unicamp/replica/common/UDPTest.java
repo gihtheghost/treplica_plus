@@ -27,15 +27,12 @@ import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.net.MulticastSocket;
-import java.net.SocketAddress;
 
 public class UDPTest {
 
     private static int MAX_UDP_SIZE = 65536;
-    private static String uIP = "10.23.23.1";
-    private static int uPort = 2342;
+    private static String bindIP = "10.23.23.1";
     private static String mIP = "228.0.0.1";
     private static int mPort = 6666;
     
@@ -43,80 +40,68 @@ public class UDPTest {
     public static void main(String[] args) throws IOException {
         if ("-s".equals(args[0])) {
             sender();
-        } else if ("-ur".equals(args[0])) {
-            uReceiver();
-        } else if ("-mr".equals(args[0])) {
-            mReceiver();
+        } else if ("-r".equals(args[0])) {
+            receiver();
         }
     }
 
-    private static void uReceiver() throws IOException {
-        DatagramSocket socket = new DatagramSocket(uPort);
-        System.out.println("Listening at: " + socket.getLocalSocketAddress());
-        System.out.println("Buffer size: " + socket.getReceiveBufferSize());
-        
-        byte[] buffer = new byte[MAX_UDP_SIZE];
-        DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
-        while (true) {
-            socket.receive(packet);
-            System.out.println("Received packet from: " + packet.getSocketAddress());
-            System.out.println("Length: " + packet.getLength());
-            System.out.println("Data: " + new String(packet.getData()));
-        }
-        
-    }
+    private static void receiver() throws IOException {
+        MulticastSocket mSocket = new MulticastSocket(mPort);
+        mSocket.setInterface(InetAddress.getByName(bindIP));
+        mSocket.joinGroup(InetAddress.getByName(mIP));
+        System.out.println("Multicast socket bound: " + mSocket.getLocalSocketAddress());
+        System.out.println("Interface: " + mSocket.getNetworkInterface());
 
-    private static void mReceiver() throws IOException {
-        MulticastSocket socket = new MulticastSocket(mPort);
-        socket.setInterface(InetAddress.getByName(uIP));
-        socket.joinGroup(InetAddress.getByName(mIP));
-        System.out.println("Listening at: " + socket.getLocalSocketAddress());
-        System.out.println("Buffer size: " + socket.getReceiveBufferSize());
-        System.out.println("Interface: " + socket.getNetworkInterface());
+        DatagramSocket uSocket = new DatagramSocket();
+        System.out.println("Unicast socket bound: " + uSocket.getLocalSocketAddress());
         
-        byte[] buffer = new byte[MAX_UDP_SIZE];
-        DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+        byte[] receiveBuffer = new byte[MAX_UDP_SIZE];
+        DatagramPacket receivePacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);
         while (true) {
-            socket.receive(packet);
-            System.out.println("Received packet from: " + packet.getSocketAddress());
-            System.out.println("Length: " + packet.getLength());
-            System.out.println("Data: " + new String(packet.getData()));
+            mSocket.receive(receivePacket);
+            System.out.println("Received multicast packet from: " + receivePacket.getSocketAddress());
+            System.out.println("Length: " + receivePacket.getLength());
+            System.out.println("Data: " + new String(receivePacket.getData()));
+            
+            char[] payload = "Got it!".toCharArray();
+            byte[] sendBuffer = new byte[payload.length];
+            for (int i = 0; i < payload.length; i++) {
+                sendBuffer[i] = (byte) payload[i];
+            }
+            DatagramPacket sendPacket =
+                new DatagramPacket(sendBuffer, sendBuffer.length,
+                        receivePacket.getAddress(), receivePacket.getPort());
+            uSocket.send(sendPacket);
         }
     }
 
     private static void sender() throws IOException {
-        System.out.println("Unicast");
-        DatagramSocket socket = new DatagramSocket();
-        System.out.println("Bound: " + socket.getLocalSocketAddress());
-        System.out.println("Buffer size: " + socket.getReceiveBufferSize());
+        MulticastSocket mSocket = new MulticastSocket(mPort);
+        mSocket.setInterface(InetAddress.getByName(bindIP));
+        mSocket.joinGroup(InetAddress.getByName(mIP));
+        System.out.println("Multicast socket bound: " + mSocket.getLocalSocketAddress());
+        System.out.println("Interface: " + mSocket.getNetworkInterface());
+
+        DatagramSocket uSocket = new DatagramSocket();
+        System.out.println("Unicast socket bound: " + uSocket.getLocalSocketAddress());
 
         char[] payload = "Hello, World!".toCharArray();
-        byte[] buffer = new byte[payload.length + 10];
+        byte[] sendBuffer = new byte[payload.length];
         for (int i = 0; i < payload.length; i++) {
-            buffer[i] = (byte) payload[i];
+            sendBuffer[i] = (byte) payload[i];
         }
+        DatagramPacket sendPacket =
+            new DatagramPacket(sendBuffer, sendBuffer.length,
+                    InetAddress.getByName(mIP), mPort);
+        mSocket.send(sendPacket);
 
-        for (int j = 0; j < 9; j++) {
-            buffer[payload.length] = (byte) Integer.toString(j).charAt(0);
-            DatagramPacket packet =
-                new DatagramPacket(buffer, buffer.length,
-                        InetAddress.getByName("127.0.0.1"), uPort);
-            socket.send(packet);
-        }
-        
-        System.out.println();
-        System.out.println("Multicast");
-        MulticastSocket mSocket = new MulticastSocket();
-        mSocket.setInterface(InetAddress.getByName(uIP));
-        System.out.println("Bound: " + mSocket.getLocalSocketAddress());
-        System.out.println("Buffer size: " + mSocket.getReceiveBufferSize());
-        System.out.println("Interface: " + mSocket.getNetworkInterface());
-        for (int j = 9; j > 0; j--) {
-            buffer[payload.length] = (byte) Integer.toString(j).charAt(0);
-            DatagramPacket packet =
-                new DatagramPacket(buffer, buffer.length,
-                        InetAddress.getByName(mIP), mPort);
-            mSocket.send(packet);
+        byte[] receiveBuffer = new byte[MAX_UDP_SIZE];
+        DatagramPacket receivePacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);
+        while (true) {
+            uSocket.receive(receivePacket);
+            System.out.println("Received packet from: " + receivePacket.getSocketAddress());
+            System.out.println("Length: " + receivePacket.getLength());
+            System.out.println("Data: " + new String(receivePacket.getData()));
         }
     }
 }
