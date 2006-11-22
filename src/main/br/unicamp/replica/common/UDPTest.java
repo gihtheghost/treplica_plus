@@ -32,8 +32,7 @@ import java.net.MulticastSocket;
 public class UDPTest {
 
     private static int MAX_UDP_SIZE = 65536;
-    private static String bindIP = "10.23.23.1";
-    private static String mIP = "228.0.0.1";
+    private static String mIP = "225.0.0.0";
     private static int mPort = 6666;
     
     
@@ -47,7 +46,6 @@ public class UDPTest {
 
     private static void receiver() throws IOException {
         MulticastSocket mSocket = new MulticastSocket(mPort);
-        mSocket.setInterface(InetAddress.getByName(bindIP));
         mSocket.joinGroup(InetAddress.getByName(mIP));
         System.out.println("Multicast socket bound: " + mSocket.getLocalSocketAddress());
         System.out.println("Interface: " + mSocket.getNetworkInterface());
@@ -76,12 +74,6 @@ public class UDPTest {
     }
 
     private static void sender() throws IOException {
-        MulticastSocket mSocket = new MulticastSocket(mPort);
-        mSocket.setInterface(InetAddress.getByName(bindIP));
-        mSocket.joinGroup(InetAddress.getByName(mIP));
-        System.out.println("Multicast socket bound: " + mSocket.getLocalSocketAddress());
-        System.out.println("Interface: " + mSocket.getNetworkInterface());
-
         DatagramSocket uSocket = new DatagramSocket();
         System.out.println("Unicast socket bound: " + uSocket.getLocalSocketAddress());
 
@@ -93,7 +85,7 @@ public class UDPTest {
         DatagramPacket sendPacket =
             new DatagramPacket(sendBuffer, sendBuffer.length,
                     InetAddress.getByName(mIP), mPort);
-        mSocket.send(sendPacket);
+        uSocket.send(sendPacket);
 
         byte[] receiveBuffer = new byte[MAX_UDP_SIZE];
         DatagramPacket receivePacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);

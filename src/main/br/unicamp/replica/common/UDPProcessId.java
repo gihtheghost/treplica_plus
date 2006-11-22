@@ -23,6 +23,8 @@
 
 package br.unicamp.replica.common;
 
+import java.net.InetAddress;
+
 import br.unicamp.replica.ProcessId;
 
 /**
@@ -33,6 +35,34 @@ import br.unicamp.replica.ProcessId;
  */
 public class UDPProcessId implements ProcessId {
     private static final long serialVersionUID = 6416649229971908262L;
+
+    private InetAddress _address;
+    private int _port;
+    
+    public UDPProcessId(InetAddress address, int port) {
+        _address = address;
+        _port = port;
+    }
+    
+    public InetAddress getAddress() {
+        return _address;
+    }
+    
+    public int getPort() {
+        return _port;
+    }
+
+    /**
+     * @see Object#equals(Object)
+     */
+    public boolean equals(Object o) {
+        if (o instanceof UDPProcessId) {
+            UDPProcessId id = (UDPProcessId) o;
+            return _address.equals(id._address) && 
+                   _port == id._port;
+        }
+        return false;
+    }
 
     /**
      * @see java.lang.Comparable#compareTo(java.lang.Object)
