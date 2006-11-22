@@ -43,11 +43,19 @@
   <property name="deprecation" value="false"/>
   <property name="optimize" value="true"/>
 
+  <!-- Set JUnit properties -->
+  <property name="testcase" value="br.unicamp.replica.ReplicaTestSuite"/>
+  <property name="junit.fork" value="false"/>
+  <property name="junit.filtertrace" value="off"/>
+  <property name="junit.summary" value="no"/>
+
   <!-- Set directories and files locations -->
   <property name="lib.dir" value="lib"/>
   <property name="src.dir" value="src/main"/>
+  <property name="tests.dir" value="src/testcases"/>
   <property name="build.dir" value="build"/>
   <property name="build.main" value="${build.dir}/main"/>
+  <property name="build.tests" value="${build.dir}/testcases"/>
   <property name="dist.dir" value="dist"/>
 
 
@@ -61,6 +69,11 @@
     <pathelement path="${java.class.path}"/>
   </path>
 
+  <path id="tests.class.path">
+    <pathelement location="${build.tests}"/>
+    <path refid="project.class.path"/>
+  </path>
+
   <!-- Tasks -->
 
   <target name="init">
@@ -68,6 +81,7 @@
       <format property="subversion" pattern="yyyy.MM.dd.hh.mm.ss"/>
     </tstamp>
     <echo message="${Name} - ${version} (${subversion})"/>
+    <available property="junit.present" classname="junit.framework.TestCase"/>
     <mkdir dir="${build.dir}"/>
     <mkdir dir="${dist.dir}"/>
   </target>
@@ -82,7 +96,28 @@
            optimize="${optimize}">
     </javac>
   </target>
+    
+  <target name="build-tests" depends="build" if="junit.present">
+    <mkdir dir="${build.tests}"/>
+    <javac srcdir="${tests.dir}" destdir="${build.tests}"
+           classpathref="tests.class.path"
+           debug="${debug}"
+           deprecation="${deprecation}"
+           optimize="${optimize}">
+    </javac>
+  </target>
 
+  <target name="test" depends="dump-info, build-tests" if="junit.present"
+          description="Runs JUnit tests.">
+    <junit printsummary="${junit.summary}" haltonfailure="yes"
+           filtertrace="${junit.filtertrace}"
+           fork="${junit.fork}">
+      <classpath refid="tests.class.path"/>
+      <formatter type="plain" usefile="false"/>
+      <test name="${testcase}"/>
+    </junit>
+  </target>
+    
   <target name="source" depends="distclean"
           description="Creates source tar.gz and zip files.">
     <mkdir dir="${dist.dir}/${fullname}"/>

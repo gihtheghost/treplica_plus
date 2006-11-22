@@ -31,10 +31,23 @@ import br.unicamp.replica.ProcessId;
  * This class implements a UDP multicast transport. It allows to send and
  * receive multicast and unicast messages. Unicast adressing is done using
  * the process id object returned by <code>getId()</code>. <p>
+ * 
+ * Size limit for UDP packets 64KB. Sender will fail with "IOException: Message too long"
+ * if this limit is reached. Size of receive or send buffers seem not to
+ * affect this limit.
+ * 
+ * It seems to be possible to reuse receive packets.
+ * 
+ * Packet length is exactly the length of the sending buffer, not the receiving.
+ * 
+ * When sending to multicast addresses, packets are sent to the default gateway
+ * subnet (assuming there isn't an explicit multicast route). Sockets must
+ * be explicitly bound if that's not the case. Use setInterface(). Both send
+ * and receiving sockets must be explicitly bound.
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public class UDPTransport {
+public class UDPTransport implements Transport {
 
     public UDPTransport() {
     }
@@ -43,11 +56,11 @@ public class UDPTransport {
         return new UDPProcessId();
     }
     
-    public Serializable receiveMessage() {
+    public Message receiveMessage() {
         return receiveMessage(0);
     }
     
-    public Serializable receiveMessage(int timeout) {
+    public Message receiveMessage(int timeout) {
         return null;
     }
     

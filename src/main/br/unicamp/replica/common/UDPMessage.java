@@ -1,0 +1,60 @@
+/*
+ * Replica - A Replicated Objects Testbed
+ *
+ * Copyright © 2006 Gustavo Maciel Dias Vieira
+ *
+ * This file is part of Replica.
+ *
+ * Replica is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the
+ * Free Software Foundation; either version 2 of the License, or (at
+ * your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this program; if not, write to the
+ * Free Software Foundation, Inc., 59 Temple Place - Suite 330,
+ * Boston, MA 02111-1307, USA.
+ */
+
+package br.unicamp.replica.common;
+
+import java.io.Serializable;
+
+import br.unicamp.replica.ProcessId;
+
+/**
+ * This class implements a UDP message. <p>
+ *
+ * @author Gustavo Maciel Dias Vieira
+ */
+public class UDPMessage implements Message {
+
+    private Serializable _payload;
+    private UDPProcessId _sender;
+    private UDPProcessId _receiver;
+    
+    public UDPMessage(Serializable payload, UDPProcessId sender,
+                      UDPProcessId receiver) {
+        _payload = payload;
+        _sender = sender;
+        _receiver = receiver;
+    }
+    
+    public Serializable getPayload() {
+        return _payload;
+    }
+    
+    public ProcessId getSender() {
+        return _sender;
+    }
+
+    public ProcessId getReceiver() {
+        return _receiver;
+    }
+    
+}
