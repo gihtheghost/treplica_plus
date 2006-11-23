@@ -23,6 +23,7 @@
 
 package br.unicamp.replica;
 
+import br.unicamp.replica.common.UDPTransportTest;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
@@ -41,8 +42,7 @@ public class ReplicaTestSuite extends TestCase {
      **/
     public static Test suite() {
         TestSuite suite = new TestSuite("Replica Test Suite");
-        /* All tests should be added here. */
-//        suite.addTest(new TestSuite(LoadGeneratorTest.class));
+        suite.addTest(new TestSuite(UDPTransportTest.class));
         return suite;
     }
 }

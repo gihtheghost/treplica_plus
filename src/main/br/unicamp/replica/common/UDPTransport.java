@@ -64,6 +64,7 @@ import br.unicamp.replica.ProcessId;
  * FIXME: Exception handling.
  * FIXME: Serialization code.
  * FIXME: Unit tests. 
+ * FIXME: Check concurrency of marshaller.
  *
  * @author Gustavo Maciel Dias Vieira
  */
