@@ -33,11 +33,11 @@ public class UDPTransportTest extends TestCase {
     protected void setUp() {
     }
 
-    public void testProcessIdEquals() throws UnknownHostException {
+    public void testProcessId() throws UnknownHostException {
         UDPProcessId id1
             = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 23);
         UDPProcessId id2
-            = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 42);
+            = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 5);
         UDPProcessId id3
             = new UDPProcessId(InetAddress.getByName("127.0.1.0"), 23);
         UDPProcessId id4
@@ -48,18 +48,6 @@ public class UDPTransportTest extends TestCase {
         assertTrue(id1.equals(id4));
         assertFalse(id1.equals(id2));
         assertFalse(id1.equals(id3));
-    }
-
-    public void testProcessIdCompare() throws UnknownHostException {
-        UDPProcessId id1
-            = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 23);
-        UDPProcessId id2
-            = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 5);
-        UDPProcessId id3
-            = new UDPProcessId(InetAddress.getByName("127.0.1.0"), 23);
-        UDPProcessId id4
-            = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 23);
-        
         assertEquals(0, id1.compareTo(id4));
         assertTrue(id1.compareTo(id2) > 0);
         assertTrue(id1.compareTo(id3) < 0);

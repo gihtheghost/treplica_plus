@@ -29,16 +29,31 @@ import br.unicamp.replica.ProcessId;
 
 /**
  * This interface represents a message. It holds the payload and the 
- * process ids of sender and receiver. <p>
+ * process ids of sender and receiver sockets. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
 public interface Message {
     
+    /**
+     * Returns the payload of this message. <p>
+     * 
+     * @return the payload of this message.
+     */
     Serializable getPayload();
     
+    /**
+     * Returns the id of the socket that sent this message. <p>
+     * 
+     * @return the id of the socket that sent this message.
+     */
     ProcessId getSender();
     
+    /**
+     * Returns the id of the socket that received this message. <p>
+     * 
+     * @return the id of the socket that received this message. <p>
+     */
     ProcessId getReceiver();
     
 }

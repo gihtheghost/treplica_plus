@@ -38,6 +38,13 @@ public class UDPMessage implements Message {
     private UDPProcessId _sender;
     private UDPProcessId _receiver;
     
+    /**
+     * Creates a new UDP message. <p>
+     * 
+     * @param payload the payload of this message.
+     * @param sender the id of the socket sending this message.
+     * @param receiver the id of the socket receiving this message. 
+     */
     public UDPMessage(Serializable payload, UDPProcessId sender,
                       UDPProcessId receiver) {
         _payload = payload;
@@ -45,14 +52,23 @@ public class UDPMessage implements Message {
         _receiver = receiver;
     }
     
+    /**
+     * @see Message#getPayload()
+     */
     public Serializable getPayload() {
         return _payload;
     }
     
+    /**
+     * @see Message#getSender()
+     */
     public ProcessId getSender() {
         return _sender;
     }
 
+    /**
+     * @see Message#getReceiver()
+     */
     public ProcessId getReceiver() {
         return _receiver;
     }
