@@ -34,8 +34,12 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.MulticastSocket;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.net.UnknownHostException;
+import java.util.Enumeration;
 import java.util.LinkedList;
+import java.util.Random;
 
 import br.unicamp.replica.ProcessId;
 
@@ -62,8 +66,6 @@ import br.unicamp.replica.ProcessId;
  * FIXME: Document class.
  * FIXME: Stablish a maximum size for the receive queue.
  * FIXME: Exception handling.
- * FIXME: Serialization code.
- * FIXME: Unit tests. 
  * FIXME: Check concurrency of marshaller.
  *
  * @author Gustavo Maciel Dias Vieira
@@ -77,6 +79,7 @@ public class UDPTransport implements Transport {
     private ByteArrayOutputStream _outBuffer;
     private DatagramSocket _uSocket;
     private MulticastSocket _mSocket;
+    private UDPProcessId _id;
     protected LinkedList _messageQueue;
 
     public UDPTransport() {
@@ -85,11 +88,12 @@ public class UDPTransport implements Transport {
             _uSocket = new DatagramSocket();
             _mSocket = new MulticastSocket(multicastPort);
             _mSocket.joinGroup(InetAddress.getByName(multicastIP));
+            _id = discoverTransportId();
             _messageQueue = new LinkedList();
-            Thread t = new Thread(new Receiver(_uSocket));
+            Thread t = new Thread(new Receiver(_uSocket, _id));
             t.setDaemon(true);
             t.start();
-            t = new Thread(new Receiver(_mSocket));
+            t = new Thread(new Receiver(_mSocket, null));
             t.setDaemon(true);
             t.start();
         } catch (IOException e) {
@@ -99,8 +103,7 @@ public class UDPTransport implements Transport {
     }
 
     public ProcessId getId() {
-        return new UDPProcessId(_uSocket.getLocalAddress(),
-                                _uSocket.getLocalPort());
+        return _id;
     }
     
     public Message receiveMessage() {
@@ -113,6 +116,7 @@ public class UDPTransport implements Transport {
                 try {
                     _messageQueue.wait(timeout);
                 } catch (InterruptedException e) {
+                    System.out.println("Interrupted");
                 }
             }
             if (_messageQueue.size() == 0) {
@@ -165,9 +169,11 @@ public class UDPTransport implements Transport {
     private class Receiver implements Runnable {
 
         private DatagramSocket _socket;
+        private UDPProcessId _receiver;
 
-        protected Receiver(DatagramSocket socket) {
+        protected Receiver(DatagramSocket socket, UDPProcessId receiver) {
             _socket = socket;
+            _receiver = receiver;
         }
 
         public void run() {
@@ -182,8 +188,7 @@ public class UDPTransport implements Transport {
                                                   receivePacket.getLength()),
                                        new UDPProcessId(receivePacket.getAddress(),
                                                         receivePacket.getPort()),
-                                       new UDPProcessId(_socket.getLocalAddress(),
-                                                        _socket.getLocalPort()));
+                                       _receiver);
                     synchronized (_messageQueue) {
                         _messageQueue.addLast(message);
                         _messageQueue.notify();
@@ -198,6 +203,86 @@ public class UDPTransport implements Transport {
             }
         }
 
+    }
+
+    /**
+     * This method is a dirty hack to discover the default multicast interface
+     * of this host. It is necessary for multihomed machines to make sure our
+     * local id is the same as the sending address of our multicast messages.
+     * <p>
+     * 
+     * @throws IOException
+     * @throws UnknownHostException
+     */
+    private UDPProcessId discoverTransportId()
+            throws IOException, UnknownHostException {
+        int port = new Random().nextInt(28000) + 2000;
+        MulticastSocket dummy = new MulticastSocket(port);
+        dummy.joinGroup(InetAddress.getByName(multicastIP));
+        Thread t = new Thread(new UDPSpammer(_uSocket, 
+                InetAddress.getByName(multicastIP), port));
+        t.start();
+        byte[] dummyBuffer = new byte[16];
+        DatagramPacket dummyPacket =
+            new DatagramPacket(dummyBuffer, dummyBuffer.length);
+        dummy.receive(dummyPacket);
+        while (!isLocalAddress(dummyPacket.getAddress())) {
+            dummy.receive(dummyPacket);
+        }
+        t.interrupt();
+        return new UDPProcessId(dummyPacket.getAddress(), dummyPacket.getPort());
+    }
+
+    /**
+     * Checks if a internet protocol address belongs to some interface in
+     * this host. <p>
+     *  
+     * @param address
+     * @return
+     * @throws SocketException 
+     */
+    private boolean isLocalAddress(InetAddress address) throws SocketException {
+        Enumeration interfaces = NetworkInterface.getNetworkInterfaces();
+        while (interfaces.hasMoreElements()) {
+            NetworkInterface i = (NetworkInterface) interfaces.nextElement();
+            Enumeration addresses = i.getInetAddresses();
+            while (addresses.hasMoreElements()) {
+                InetAddress a = (InetAddress) addresses.nextElement();
+                if (address.equals(a)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private class UDPSpammer implements Runnable {
+
+        private DatagramSocket _socket;
+        private InetAddress _destination;
+        private int _port;
+
+        protected UDPSpammer(DatagramSocket socket, InetAddress destination,
+                             int port) {
+            _socket = socket;
+            _destination = destination;
+            _port = port;
+        }
+
+        public void run() {
+            byte[] buffer = new byte[1];
+            DatagramPacket packet = 
+                new DatagramPacket(buffer, buffer.length, _destination, _port);
+            while (true) {
+                try {
+                    _socket.send(packet);
+                    Thread.sleep(1000);
+                } catch (IOException e) {
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }
     }
 
 }

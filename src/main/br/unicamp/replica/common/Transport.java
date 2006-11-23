@@ -36,14 +36,55 @@ import br.unicamp.replica.ProcessId;
  */
 public interface Transport {
 
+    /**
+     * Returns the unique id of this transport. This id can be used for
+     * unicast addressing. <p>
+     * 
+     * @return the unique id of this transport.
+     */
     ProcessId getId();
     
+    /**
+     * Receives a message from this transport. This method behaves exactly
+     * like <code>receiveMessage(int)</code> but blocks until a message is
+     * avaliable. <p>
+     * 
+     * @return the received message.
+     * @see Transport#receiveMessage(int)
+     */
     Message receiveMessage();
     
+    /**
+     * Receives a message from this transport. This method blocks until
+     * a message is avaliable or a specified number or milliseconds passes.
+     * The received message can either be a multicast or unicast one. Unicast
+     * messages have as receiver this transport id, multicast messages have
+     * <code>null</code> as receiver. <p>
+     * 
+     * @param timeout the time in milliseconds to wait for a message, 0 to
+     *                wait forever.
+     * @return the received message.
+     */
     Message receiveMessage(int timeout);
     
+    /**
+     * Sends a multicast message. All connected transports, including this
+     * one, will receive this message. Message delivery is best effort only,
+     * there is no guarantee the message will reach the intended
+     * destinations. <p>
+     * 
+     * @param message the message to be sent.
+     */
     void sendMessage(Serializable message);
     
+    /**
+     * Sends a unicast message to a transport identified by a process id.
+     * Message delivery is best effort only, there is no guarantee the
+     * message will reach the intended destination. <p>
+     * 
+     * @param message the message to be sent.
+     * @param destination the destination.
+     */
     void sendMessage(Serializable message, ProcessId destination);
     
 }

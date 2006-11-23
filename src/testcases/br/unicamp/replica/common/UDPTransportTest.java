@@ -27,6 +27,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 
 import junit.framework.TestCase;
+import br.unicamp.replica.ProcessId;
 
 public class UDPTransportTest extends TestCase {
 
@@ -52,4 +53,88 @@ public class UDPTransportTest extends TestCase {
         assertTrue(id1.compareTo(id2) > 0);
         assertTrue(id1.compareTo(id3) < 0);
     }
+    
+    public void testUnicast() {
+        UDPTransport t1 = new UDPTransport();
+        UDPTransport t2 = new UDPTransport();
+        
+        ProcessId id1 = t1.getId();
+        ProcessId id2 = t2.getId();
+        assertFalse(id1.equals(id2));
+        
+        t1.sendMessage(new Integer(1), id2);
+        Message m = t2.receiveMessage();
+        assertNotNull(m);
+        assertEquals(id1, m.getSender());
+        assertEquals(id2, m.getReceiver());
+    }
+    
+    public void testMulticast() {
+        UDPTransport t1 = new UDPTransport();
+        UDPTransport t2 = new UDPTransport();
+        UDPTransport t3 = new UDPTransport();
+        ProcessId id1 = t1.getId();
+        ProcessId id2 = t2.getId();
+
+        t1.sendMessage(new Integer(2));
+        Message m = t2.receiveMessage();
+        assertNotNull(m);
+        assertEquals(id1, m.getSender());
+        assertFalse(id2.equals(m.getReceiver()));
+        m = t1.receiveMessage();
+        assertNotNull(m);
+        assertEquals(new Integer(2), m.getPayload());
+        m = t3.receiveMessage();
+        assertNotNull(m);
+    }
+    
+    public void testAdressing() {
+        UDPTransport t1 = new UDPTransport();
+        UDPTransport t2 = new UDPTransport();
+        t1.sendMessage(new Integer(1));
+        Message m = t2.receiveMessage();
+        t2.sendMessage(new Integer(3), m.getSender());
+        m = t1.receiveMessage();
+        assertNotNull(m);
+        Message m2 = t1.receiveMessage();
+        assertNotNull(m2);
+        assertTrue(t2.getId().equals(m.getSender())
+                   || t2.getId().equals(m2.getSender()));
+    }
+    
+    public void testTimeout() {
+        UDPTransport t1 = new UDPTransport();
+        new Thread(new TimedSender(t1, 100)).start();
+        Message m = t1.receiveMessage(50);
+        assertNull(m);
+        m = t1.receiveMessage(200);
+        assertNotNull(m);
+    }
+    
+    public void testConcurrency() {
+        UDPTransport t1 = new UDPTransport();
+        new Thread(new TimedSender(t1, 100)).start();
+        Message m = t1.receiveMessage();
+        assertNotNull(m);
+    }
+    
+    private class TimedSender implements Runnable {
+
+        private UDPTransport _transport;
+        private int _timeout;
+
+        protected TimedSender(UDPTransport transport, int timeout) {
+            _transport = transport;
+            _timeout = timeout;
+        }
+
+        public void run() {
+            try {
+                Thread.sleep(_timeout);
+                _transport.sendMessage(new Integer(4));
+            } catch (Exception e) {
+            }
+        }
+    }
+
 }
