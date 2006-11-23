@@ -28,7 +28,7 @@ import java.net.InetAddress;
 import br.unicamp.replica.ProcessId;
 
 /**
- * This class implements a process id that can also be used to do
+ * This class implements a process id that can also be used for
  * unicast addressing. <p>
  *
  * @author Gustavo Maciel Dias Vieira
@@ -39,15 +39,31 @@ public class UDPProcessId implements ProcessId {
     private InetAddress _address;
     private int _port;
     
+    /**
+     * Creates a new process id with the provided ip address and port. <p>
+     * 
+     * @param address the internet protocol address of the process.
+     * @param port the port the process listens to.
+     */
     public UDPProcessId(InetAddress address, int port) {
         _address = address;
         _port = port;
     }
     
+    /**
+     * Returns the internet protocol address of the process. <p>
+     * 
+     * @return the internet protocol address of the process.
+     */
     public InetAddress getAddress() {
         return _address;
     }
     
+    /**
+     * Returns the port the process listens to. <p>
+     * 
+     * @return the port the process listens to.
+     */
     public int getPort() {
         return _port;
     }
@@ -67,7 +83,21 @@ public class UDPProcessId implements ProcessId {
     /**
      * @see java.lang.Comparable#compareTo(java.lang.Object)
      */
-    public int compareTo(Object arg0) {
+    public int compareTo(Object o) {
+        byte[] us = _address.getAddress();
+        byte[] them = ((UDPProcessId) o)._address.getAddress();
+        for (int i = 0; i < us.length; i++) {
+            if (us[i] > them[i]) {
+                return 1;
+            } else if (us[i] < them[i]) {
+                return -1;
+            }
+        }
+        if (_port > ((UDPProcessId) o)._port) {
+            return 1;
+        } else if (_port < ((UDPProcessId) o)._port) {
+            return -1;
+        }
         return 0;
     }
 
