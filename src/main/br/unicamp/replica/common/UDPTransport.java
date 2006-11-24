@@ -66,7 +66,6 @@ import br.unicamp.replica.ProcessId;
  * FIXME: Document class.
  * FIXME: Stablish a maximum size for the receive queue.
  * FIXME: Exception handling.
- * FIXME: Check concurrency of marshaller.
  *
  * @author Gustavo Maciel Dias Vieira
  */
@@ -153,10 +152,12 @@ public class UDPTransport implements Transport {
     }
     
     protected byte[] marshall(Serializable o) throws IOException {
-        _outBuffer.reset();
-        ObjectOutputStream out = new ObjectOutputStream(_outBuffer);
-        out.writeObject(o);
-        return _outBuffer.toByteArray();
+        synchronized (_outBuffer) {
+            _outBuffer.reset();
+            ObjectOutputStream out = new ObjectOutputStream(_outBuffer);
+            out.writeObject(o);
+            return _outBuffer.toByteArray();
+        }
     }
     
     protected Serializable unmarshall(byte[] buffer, int length) 
