@@ -31,11 +31,14 @@ import org.jgroups.GetStateEvent;
 import org.jgroups.JChannel;
 import org.jgroups.Message;
 import org.jgroups.SetStateEvent;
+import org.jgroups.TimeoutException;
 import org.jgroups.util.Util;
 
 import br.unicamp.replica.PersistentQueue;
 import br.unicamp.replica.PersistentStateHolder;
 import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.ReplicaIOException;
+import br.unicamp.replica.ReplicaSerializationException;
 
 /**
  * This class implements a persistent queue using JGroups with a total order
@@ -54,8 +57,9 @@ public class JGroupsPersistentQueue implements PersistentQueue {
      * Creates a new JGroups based persistent queue. <p>
      *    
      * @param group the name of the group to join.
+     * @throws ReplicaIOException if an I/O error occurs.
      */
-    public JGroupsPersistentQueue(String group) {
+    public JGroupsPersistentQueue(String group) throws ReplicaIOException {
         _stateHolder = null;
         String configuration =
             "UDP(bind_addr=10.23.23.1;mcast_addr=228.1.2.3;mcast_port=45566;ip_ttl=32):" +
@@ -74,7 +78,7 @@ public class JGroupsPersistentQueue implements PersistentQueue {
             _channel.setOpt(Channel.GET_STATE_EVENTS, new Boolean(true));
             _channel.connect(group);
         } catch (ChannelException e) {
-            throw new RuntimeException(e);
+            throw new ReplicaIOException(e);
         }
     }
 
@@ -82,7 +86,8 @@ public class JGroupsPersistentQueue implements PersistentQueue {
     /**
      * @see PersistentQueue#bind(PersistentStateHolder)
      */
-    public Serializable bind(PersistentStateHolder stateHolder) {
+    public Serializable bind(PersistentStateHolder stateHolder)
+            throws ReplicaIOException, ReplicaSerializationException {
         _stateHolder = stateHolder;
         try {
             if (_channel.getState(null, 0)) {
@@ -95,9 +100,11 @@ public class JGroupsPersistentQueue implements PersistentQueue {
             }
             return  _stateHolder.takeCheckpoint();
         } catch (ChannelException e) {
-            throw new RuntimeException(e);
+            throw new ReplicaIOException(e);
+        } catch (TimeoutException e) {
+            throw new RuntimeException("Unexpected exception.", e);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new ReplicaSerializationException(e);
         }
     }
     
@@ -111,18 +118,19 @@ public class JGroupsPersistentQueue implements PersistentQueue {
     /**
      * @see PersistentQueue#sendMessage(Serializable)
      */
-    public void sendMessage(Serializable message) {
+    public void sendMessage(Serializable message) throws ReplicaIOException {
         try {
             _channel.send(new Message(null, null, message));
         } catch (ChannelException e) {
-            throw new RuntimeException(e);
+            throw new ReplicaIOException(e);
         }
     }
 
     /**
      * @see PersistentQueue#receiveMessage()
      */
-    public Serializable receiveMessage() {
+    public Serializable receiveMessage() 
+            throws ReplicaIOException, ReplicaSerializationException {
         Serializable message = null;
         while (message == null) {
             try {
@@ -134,9 +142,11 @@ public class JGroupsPersistentQueue implements PersistentQueue {
                             _stateHolder.takeCheckpoint()));
                 } 
             } catch (ChannelException e) {
-                throw new RuntimeException(e);
+                throw new ReplicaIOException(e);
+            } catch (TimeoutException e) {
+                throw new RuntimeException("Unexpected exception.", e);
             } catch (Exception e) {
-                throw new RuntimeException(e);
+                throw new ReplicaSerializationException(e);
             }
         }
         return message;

@@ -35,9 +35,6 @@ import java.io.Serializable;
  * message in the same state it was delivered in all other clients. As a
  * consequence of this behaviour, it can be used to make the client state
  * persistent. <p>
- * 
- * FIXME: Define how exceptions are to be handled. Probably one generic type
- * and one for I/O problems.
  */
 public interface PersistentQueue {
 
@@ -56,8 +53,11 @@ public interface PersistentQueue {
      *        made persistent.
      * @return the state consistent with the next message received from the
      *         queue.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      */
-    Serializable bind(PersistentStateHolder stateHolder);
+    Serializable bind(PersistentStateHolder stateHolder)
+        throws ReplicaIOException, ReplicaSerializationException;
     
     /**
      * Returns the unique identifier of this client. This method can only be
@@ -71,14 +71,19 @@ public interface PersistentQueue {
      * Sends a message to all clients of the queue, including this client. <p>
      * 
      * @param message the message to be sent.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      */
-    void sendMessage(Serializable message);
+    void sendMessage(Serializable message)
+        throws ReplicaIOException, ReplicaSerializationException;
     
     /**
      * Recieves the next message from the queue. <p>
      * 
      * @return the next message from the queue.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      */
-    Serializable receiveMessage();
-    
+    Serializable receiveMessage()
+        throws ReplicaIOException, ReplicaSerializationException;
 }

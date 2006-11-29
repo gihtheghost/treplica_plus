@@ -51,15 +51,20 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      *    
      * @param stateMachine the initial state machine.
      * @param queue the persistent queue.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      * @see DistributedStateMachine#getStateMachine()
      */
-    public DistributedStateMachine(Serializable stateMachine, PersistentQueue queue) {
+    public DistributedStateMachine(Serializable stateMachine, PersistentQueue queue)
+            throws ReplicaIOException, ReplicaSerializationException {
         _queue = queue;
         _stateMachine = stateMachine;
         _stateMachine = _queue.bind(this);
         _lastMessage = 0;
         _waiting = new HashMap();
-        new Thread(this).start();
+        Thread receiver = new Thread(this);
+        receiver.setDaemon(true);
+        receiver.start();
     }
     
     /**
@@ -84,8 +89,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * Executes a command in the distributed state machine. <p>
      * 
      * @param command the command to be executed.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      */
-    public void execute(Command command) {
+    public void execute(Command command)
+            throws ReplicaIOException, ReplicaSerializationException {
         HashMap message = new HashMap();
         message.put("command", command);
         Object monitor = createMonitor(message);
@@ -112,10 +120,8 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
                 command.executeOn(_stateMachine);
             }
         } catch (Throwable t) {
-            // Exception in command.
+            // FIXME: Catch and route exception to original caller.
             t.printStackTrace();
-            //t.printStackTrace();
-            //_notificationExceptionCatcher.catchThis(t);
         }
     }
 
@@ -125,15 +131,20 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * this method should not be called from clients of this class. <p>
      */
     public void run() {
-        while (true) {
-            HashMap message = (HashMap) _queue.receiveMessage();
-            executeOrdered((Command) message.get("command"));
-            Object monitor = destroyMonitor(message);
-            if (monitor != null) {
-                synchronized (monitor) {
-                    monitor.notify();
+        try {
+            while (true) {
+                HashMap message = (HashMap) _queue.receiveMessage();
+                executeOrdered((Command) message.get("command"));
+                Object monitor = destroyMonitor(message);
+                if (monitor != null) {
+                    synchronized (monitor) {
+                        monitor.notify();
+                    }
                 }
             }
+        } catch (ReplicaException e) {
+            throw new RuntimeException("Exception in message receiver thread. "
+                                       + "Thread stopped!", e);
         }
     }
     
@@ -173,7 +184,8 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
 
     
     public static DistributedStateMachine createJGroupsDSM(
-            Serializable stateMachine, String group) {
+            Serializable stateMachine, String group)
+            throws ReplicaIOException, ReplicaSerializationException {
         return new DistributedStateMachine(stateMachine,
                                            new JGroupsPersistentQueue(group));
     }

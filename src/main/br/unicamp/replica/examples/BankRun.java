@@ -28,8 +28,9 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Random;
 
-import br.unicamp.replica.DistributedStateMachine;
 import br.unicamp.replica.Command;
+import br.unicamp.replica.DistributedStateMachine;
+import br.unicamp.replica.ReplicaException;
 
 public class BankRun implements Runnable {
     
@@ -37,7 +38,7 @@ public class BankRun implements Runnable {
     private PositiveBank _branch;
     private DistributedStateMachine _stateMachine;
     
-    public BankRun(String type) {
+    public BankRun(String type) throws ReplicaException {
         _type = type;
         _stateMachine = 
             DistributedStateMachine.createJGroupsDSM(new PositiveBank(), "BankRun");
@@ -49,16 +50,20 @@ public class BankRun implements Runnable {
     }
     
     public void run() {
-        if ("normal".equals(_type)) {
-            normalBank();
-        } else if ("ran".equals(_type)) {
-            ranBank();
-        } else if ("magic".equals(_type)) {
-            magicBank();
+        try {
+            if ("normal".equals(_type)) {
+                normalBank();
+            } else if ("ran".equals(_type)) {
+                ranBank();
+            } else if ("magic".equals(_type)) {
+                magicBank();
+            }
+        } catch (ReplicaException e) {
+            throw new RuntimeException(e);
         }
     }
     
-    private void normalBank() {
+    private void normalBank() throws ReplicaException {
         BufferedReader terminal =
             new BufferedReader(new InputStreamReader(System.in));
         while (true) {
@@ -90,7 +95,7 @@ public class BankRun implements Runnable {
         }
     }
 
-    private void ranBank() {
+    private void ranBank() throws ReplicaException {
         int change = new Random().nextInt(100) + 1;
         System.out.println("My change is: " + change);
         while (true) {
@@ -108,7 +113,7 @@ public class BankRun implements Runnable {
         }
     }
 
-    private void magicBank() {
+    private void magicBank() throws ReplicaException {
         for (int i = 0; i < 200; i++) {
             Command t = _branch.new DepositCommand(1000);
             _stateMachine.execute(t);
@@ -119,7 +124,7 @@ public class BankRun implements Runnable {
         }
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws ReplicaException {
         if (args.length != 1 || (!"normal".equals(args[0]) &&
                 !"ran".equals(args[0]) &&
                 !"magic".equals(args[0]) &&
