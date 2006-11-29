@@ -28,6 +28,7 @@ import java.net.UnknownHostException;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.ReplicaIOException;
 
 public class UDPTransportTest extends TestCase {
 
@@ -54,7 +55,7 @@ public class UDPTransportTest extends TestCase {
         assertTrue(id1.compareTo(id3) < 0);
     }
     
-    public void testUnicast() {
+    public void testUnicast() throws ReplicaIOException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         
@@ -69,7 +70,7 @@ public class UDPTransportTest extends TestCase {
         assertEquals(id2, m.getReceiver());
     }
     
-    public void testMulticast() {
+    public void testMulticast() throws ReplicaIOException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         UDPTransport t3 = new UDPTransport();
@@ -88,7 +89,7 @@ public class UDPTransportTest extends TestCase {
         assertNotNull(m);
     }
     
-    public void testAdressing() {
+    public void testAdressing() throws ReplicaIOException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         t1.sendMessage(new Integer(1));
@@ -102,7 +103,7 @@ public class UDPTransportTest extends TestCase {
                    || t2.getId().equals(m2.getSender()));
     }
     
-    public void testTimeout() {
+    public void testTimeout() throws ReplicaIOException {
         UDPTransport t1 = new UDPTransport();
         new Thread(new TimedSender(t1, 100)).start();
         Message m = t1.receiveMessage(50);
@@ -111,7 +112,7 @@ public class UDPTransportTest extends TestCase {
         assertNotNull(m);
     }
     
-    public void testConcurrency() {
+    public void testConcurrency() throws ReplicaIOException {
         UDPTransport t1 = new UDPTransport();
         new Thread(new TimedSender(t1, 100)).start();
         Message m = t1.receiveMessage();

@@ -26,6 +26,8 @@ package br.unicamp.replica.common;
 import java.io.Serializable;
 
 import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.ReplicaIOException;
+import br.unicamp.replica.ReplicaSerializationException;
 
 /**
  * This interface represents a generic multicast transport. It allows to send
@@ -50,9 +52,12 @@ public interface Transport {
      * avaliable. <p>
      * 
      * @return the received message.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      * @see Transport#receiveMessage(int)
      */
-    Message receiveMessage();
+    Message receiveMessage()
+        throws ReplicaIOException, ReplicaSerializationException;
     
     /**
      * Receives a message from this transport. This method blocks until
@@ -64,8 +69,11 @@ public interface Transport {
      * @param timeout the time in milliseconds to wait for a message, 0 to
      *                wait forever.
      * @return the received message.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      */
-    Message receiveMessage(int timeout);
+    Message receiveMessage(int timeout)
+        throws ReplicaIOException, ReplicaSerializationException;
     
     /**
      * Sends a multicast message. All connected transports, including this
@@ -74,8 +82,11 @@ public interface Transport {
      * destinations. <p>
      * 
      * @param message the message to be sent.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      */
-    void sendMessage(Serializable message);
+    void sendMessage(Serializable message)
+        throws ReplicaIOException, ReplicaSerializationException;
     
     /**
      * Sends a unicast message to a transport identified by a process id.
@@ -84,7 +95,10 @@ public interface Transport {
      * 
      * @param message the message to be sent.
      * @param destination the destination.
+     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws ReplicaSerializationException if a serialization error occurs.
      */
-    void sendMessage(Serializable message, ProcessId destination);
-    
+    void sendMessage(Serializable message, ProcessId destination)
+        throws ReplicaIOException, ReplicaSerializationException;
+
 }

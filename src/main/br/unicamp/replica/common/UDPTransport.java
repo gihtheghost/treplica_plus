@@ -42,6 +42,7 @@ import java.util.LinkedList;
 import java.util.Random;
 
 import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.ReplicaIOException;
 
 /**
  * This class implements a UDP multicast transport. It allows to send and
@@ -81,7 +82,10 @@ public class UDPTransport implements Transport {
     private UDPProcessId _id;
     protected LinkedList _messageQueue;
 
-    public UDPTransport() {
+    /**
+     * @throws ReplicaIOException if an I/O error occurs.
+     */
+    public UDPTransport() throws ReplicaIOException {
         try {
             _outBuffer = new ByteArrayOutputStream();
             _uSocket = new DatagramSocket();
@@ -96,8 +100,7 @@ public class UDPTransport implements Transport {
             t.setDaemon(true);
             t.start();
         } catch (IOException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
+            throw new ReplicaIOException(e);
         }
     }
 
@@ -115,7 +118,6 @@ public class UDPTransport implements Transport {
                 try {
                     _messageQueue.wait(timeout);
                 } catch (InterruptedException e) {
-                    System.out.println("Interrupted");
                 }
             }
             if (_messageQueue.size() == 0) {
@@ -125,11 +127,12 @@ public class UDPTransport implements Transport {
         }
     }
     
-    public void sendMessage(Serializable message) {
+    public void sendMessage(Serializable message) throws ReplicaIOException {
         sendMessage(message, null);
     }
     
-    public void sendMessage(Serializable message, ProcessId destination) {
+    public void sendMessage(Serializable message, ProcessId destination)
+            throws ReplicaIOException {
         try {
             byte[] buffer = marshall(message); 
             DatagramPacket packet;
@@ -142,20 +145,20 @@ public class UDPTransport implements Transport {
                         id.getAddress(), id.getPort());
             }
             _uSocket.send(packet);
-        } catch (UnknownHostException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
         } catch (IOException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
+            throw new ReplicaIOException(e);
         }
     }
     
-    protected byte[] marshall(Serializable o) throws IOException {
+    protected byte[] marshall(Serializable o) throws ReplicaIOException {
         synchronized (_outBuffer) {
             _outBuffer.reset();
-            ObjectOutputStream out = new ObjectOutputStream(_outBuffer);
-            out.writeObject(o);
+            try {
+                ObjectOutputStream out = new ObjectOutputStream(_outBuffer);
+                out.writeObject(o);
+            } catch (IOException e) {
+                throw new ReplicaIOException(e);
+            }
             return _outBuffer.toByteArray();
         }
     }
@@ -211,6 +214,8 @@ public class UDPTransport implements Transport {
      * of this host. It is necessary for multihomed machines to make sure our
      * local id is the same as the sending address of our multicast messages.
      * <p>
+     * 
+     * FIXME: Avoid the current multicast port.
      * 
      * @throws IOException
      * @throws UnknownHostException
