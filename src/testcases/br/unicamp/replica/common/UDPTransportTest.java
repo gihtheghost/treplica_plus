@@ -120,6 +120,14 @@ public class UDPTransportTest extends TestCase {
         assertNotNull(m);
     }
     
+    public void testConstructor() throws ReplicaException {
+        UDPTransport t1 = new UDPTransport("225.0.0.1", 6667);
+        t1.sendMessage(new Integer(5));
+        Message m = t1.receiveMessage();
+        assertNotNull(m);
+        assertEquals(new Integer(5), m.getPayload());
+    }
+
     private class TimedSender implements Runnable {
 
         private UDPTransport _transport;

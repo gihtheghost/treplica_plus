@@ -72,22 +72,38 @@ import br.unicamp.replica.ReplicaSerializationException;
 public class UDPTransport implements Transport {
 
     protected static int MAX_UDP_SIZE = 65536;
-    private static String multicastIP = "225.0.0.0";
-    private static int multicastPort = 6666;
+    private static String DEFAULT_MULT_IP = "225.0.0.0";
+    private static int DEFAULT_MULT_PORT = 6666;
     
+    private String multicastIP;
+    private int multicastPort;
     private ByteArrayOutputStream _outBuffer;
     private DatagramSocket _uSocket;
     private MulticastSocket _mSocket;
     private UDPProcessId _id;
     protected LinkedList _messageQueue;
 
+    
     /**
-     * Creates a new UDP transport. <p>
+     * Creates a new UDP transport with a default multicast IP and port. <p>
      * 
      * @throws ReplicaIOException if an I/O error occurs.
      */
     public UDPTransport() throws ReplicaIOException {
+        this(DEFAULT_MULT_IP, DEFAULT_MULT_PORT);
+    }
+
+    /**
+     * Creates a new UDP transport with provided multicast IP and port. <p>
+     * 
+     * @param address the multicast ip address.
+     * @param port the multicast port.
+     * @throws ReplicaIOException if an I/O error occurs.
+     */
+    public UDPTransport(String address, int port) throws ReplicaIOException {
         try {
+            multicastIP = address;
+            multicastPort = port;
             _outBuffer = new ByteArrayOutputStream();
             _uSocket = new DatagramSocket();
             _mSocket = new MulticastSocket(multicastPort);
