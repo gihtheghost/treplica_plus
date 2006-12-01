@@ -29,7 +29,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.io.StreamCorruptedException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -43,6 +42,7 @@ import java.util.Random;
 
 import br.unicamp.replica.ProcessId;
 import br.unicamp.replica.ReplicaIOException;
+import br.unicamp.replica.ReplicaSerializationException;
 
 /**
  * This class implements a UDP multicast transport. It allows to send and
@@ -66,7 +66,6 @@ import br.unicamp.replica.ReplicaIOException;
  * 
  * FIXME: Document class.
  * FIXME: Stablish a maximum size for the receive queue.
- * FIXME: Exception handling.
  *
  * @author Gustavo Maciel Dias Vieira
  */
@@ -127,12 +126,13 @@ public class UDPTransport implements Transport {
         }
     }
     
-    public void sendMessage(Serializable message) throws ReplicaIOException {
+    public void sendMessage(Serializable message) 
+            throws ReplicaIOException, ReplicaSerializationException {
         sendMessage(message, null);
     }
     
     public void sendMessage(Serializable message, ProcessId destination)
-            throws ReplicaIOException {
+            throws ReplicaIOException, ReplicaSerializationException {
         try {
             byte[] buffer = marshall(message); 
             DatagramPacket packet;
@@ -150,24 +150,30 @@ public class UDPTransport implements Transport {
         }
     }
     
-    protected byte[] marshall(Serializable o) throws ReplicaIOException {
+    protected byte[] marshall(Serializable o) throws ReplicaSerializationException {
         synchronized (_outBuffer) {
             _outBuffer.reset();
             try {
                 ObjectOutputStream out = new ObjectOutputStream(_outBuffer);
                 out.writeObject(o);
             } catch (IOException e) {
-                throw new ReplicaIOException(e);
+                throw new ReplicaSerializationException(e);
             }
             return _outBuffer.toByteArray();
         }
     }
     
-    protected Serializable unmarshall(byte[] buffer, int length) 
-            throws StreamCorruptedException, IOException, ClassNotFoundException {
-        ObjectInputStream in =
-            new ObjectInputStream(new ByteArrayInputStream(buffer, 0, length));
-        return (Serializable) in.readObject();
+    protected Serializable unmarshall(byte[] buffer, int length)
+            throws ReplicaSerializationException {
+        try {
+            ObjectInputStream in =
+                new ObjectInputStream(new ByteArrayInputStream(buffer, 0, length));
+            return (Serializable) in.readObject();
+        } catch (ClassNotFoundException e) {
+            throw new ReplicaSerializationException(e);
+        } catch (IOException e) {
+            throw new ReplicaSerializationException(e);
+        }
     }
     
     private class Receiver implements Runnable {
@@ -198,11 +204,13 @@ public class UDPTransport implements Transport {
                         _messageQueue.notify();
                     }
                 } catch (IOException e) {
-                    // TODO Auto-generated catch block
-                    e.printStackTrace();
-                } catch (ClassNotFoundException e) {
-                    // TODO Auto-generated catch block
-                    e.printStackTrace();
+                    throw new RuntimeException(
+                            "Exception in message receiver thread. "
+                            + "Thread stopped!", e);
+                } catch (ReplicaSerializationException e) {
+                    throw new RuntimeException(
+                            "Exception in message receiver thread. "
+                            + "Thread stopped!", e);
                 }
             }
         }
