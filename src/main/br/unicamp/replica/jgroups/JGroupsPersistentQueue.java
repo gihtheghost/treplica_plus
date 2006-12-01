@@ -50,8 +50,8 @@ import br.unicamp.replica.ReplicaSerializationException;
  */
 public class JGroupsPersistentQueue implements PersistentQueue {
 
-    private Channel _channel;
-    private PersistentStateHolder _stateHolder;
+    private Channel channel;
+    private PersistentStateHolder stateHolder;
 
     /**
      * Creates a new JGroups based persistent queue. <p>
@@ -60,7 +60,7 @@ public class JGroupsPersistentQueue implements PersistentQueue {
      * @throws ReplicaIOException if an I/O error occurs.
      */
     public JGroupsPersistentQueue(String group) throws ReplicaIOException {
-        _stateHolder = null;
+        stateHolder = null;
         String configuration =
             "UDP(bind_addr=10.23.23.1;mcast_addr=228.1.2.3;mcast_port=45566;ip_ttl=32):" +
             "PING(timeout=3000;num_initial_members=6):" +
@@ -74,9 +74,9 @@ public class JGroupsPersistentQueue implements PersistentQueue {
                        "shun=true;print_local_addr=true):" +
             "pbcast.STATE_TRANSFER";
         try {
-            _channel = new JChannel(configuration);
-            _channel.setOpt(Channel.GET_STATE_EVENTS, new Boolean(true));
-            _channel.connect(group);
+            channel = new JChannel(configuration);
+            channel.setOpt(Channel.GET_STATE_EVENTS, new Boolean(true));
+            channel.connect(group);
         } catch (ChannelException e) {
             throw new ReplicaIOException(e);
         }
@@ -86,19 +86,19 @@ public class JGroupsPersistentQueue implements PersistentQueue {
     /**
      * @see PersistentQueue#bind(PersistentStateHolder)
      */
-    public Serializable bind(PersistentStateHolder stateHolder)
+    public Serializable bind(PersistentStateHolder holder)
             throws ReplicaIOException, ReplicaSerializationException {
-        _stateHolder = stateHolder;
+        stateHolder = holder;
         try {
-            if (_channel.getState(null, 0)) {
+            if (channel.getState(null, 0)) {
                 Object received = null;
                 do {
-                    received = _channel.receive(0);
+                    received = channel.receive(0);
                 } while (!(received instanceof SetStateEvent));
                 return (Serializable) Util.objectFromByteBuffer(
                         ((SetStateEvent) received).getArg());
             }
-            return  _stateHolder.takeCheckpoint();
+            return  stateHolder.takeCheckpoint();
         } catch (ChannelException e) {
             throw new ReplicaIOException(e);
         } catch (TimeoutException e) {
@@ -112,7 +112,7 @@ public class JGroupsPersistentQueue implements PersistentQueue {
      * @see PersistentQueue#getId()
      */
     public ProcessId getId() {
-        return new JGroupsProcessId(_channel.getLocalAddress()); 
+        return new JGroupsProcessId(channel.getLocalAddress()); 
     }
     
     /**
@@ -120,7 +120,7 @@ public class JGroupsPersistentQueue implements PersistentQueue {
      */
     public void sendMessage(Serializable message) throws ReplicaIOException {
         try {
-            _channel.send(new Message(null, null, message));
+            channel.send(new Message(null, null, message));
         } catch (ChannelException e) {
             throw new ReplicaIOException(e);
         }
@@ -134,12 +134,12 @@ public class JGroupsPersistentQueue implements PersistentQueue {
         Serializable message = null;
         while (message == null) {
             try {
-                Object received = _channel.receive(0);
+                Object received = channel.receive(0);
                 if (received instanceof Message) {
                     message = (Serializable) ((Message) received).getObject();
                 } else if (received instanceof GetStateEvent) {
-                    _channel.returnState(Util.objectToByteBuffer(
-                            _stateHolder.takeCheckpoint()));
+                    channel.returnState(Util.objectToByteBuffer(
+                            stateHolder.takeCheckpoint()));
                 } 
             } catch (ChannelException e) {
                 throw new ReplicaIOException(e);

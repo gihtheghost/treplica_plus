@@ -31,20 +31,20 @@ public class PositiveBank implements Serializable {
     
     private static final long serialVersionUID = 1855888504826200733L;
 
-    private int _balance;
+    private int balance;
     
     public PositiveBank() {
-        _balance = 0;
+        balance = 0;
     }
 
     public int getBalance() {
-        return _balance;
+        return balance;
     }
     
     public void deposit(int amount) {
         if (amount >= 0) {
-            _balance += amount;
-            System.out.println("Deposited: " + amount + " Balance: " + _balance);
+            balance += amount;
+            System.out.println("Deposited: " + amount + " Balance: " + balance);
             synchronized (this) {
                     notifyAll();
             }
@@ -55,9 +55,9 @@ public class PositiveBank implements Serializable {
     }
     
     public void withdraw(int amount) {
-        if (amount >= 0 && _balance - amount >= 0) {
-            _balance -= amount;
-            System.out.println("Withdrawn: " + amount + " Balance: " + _balance);
+        if (amount >= 0 && balance - amount >= 0) {
+            balance -= amount;
+            System.out.println("Withdrawn: " + amount + " Balance: " + balance);
         } else {
             throw new NoYouDontException("Failed withdraw: " + amount);
         }
@@ -72,10 +72,10 @@ public class PositiveBank implements Serializable {
 
     protected abstract class BankCommand implements Command, Serializable {
 
-        protected int _amount;
+        protected int amount;
         
         public BankCommand(int amount) {
-            _amount = amount;
+            this.amount = amount;
         }
         
         public void executeOn(Object root) {
@@ -95,7 +95,7 @@ public class PositiveBank implements Serializable {
         }
         
         protected void executeOnBank(PositiveBank bank) {
-            bank.deposit(_amount);
+            bank.deposit(amount);
         }
     }
 
@@ -107,7 +107,7 @@ public class PositiveBank implements Serializable {
         }
         
         protected void executeOnBank(PositiveBank bank) {
-            bank.withdraw(_amount);
+            bank.withdraw(amount);
         }
     }
 }

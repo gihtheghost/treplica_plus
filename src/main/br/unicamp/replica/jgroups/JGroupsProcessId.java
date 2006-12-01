@@ -37,17 +37,17 @@ public class JGroupsProcessId implements ProcessId {
 
     private static final long serialVersionUID = -8884863246292905989L;
     
-    private Address _address;
+    private Address address;
 
     public JGroupsProcessId(Address address) {
-        _address = address;
+        this.address = address;
     }
 
     /**
      * @see java.lang.Comparable#compareTo(java.lang.Object)
      */
     public int compareTo(Object o) {
-        return _address.compareTo(((JGroupsProcessId)o)._address);
+        return address.compareTo(((JGroupsProcessId)o).address);
     }
 
     /**
@@ -55,7 +55,7 @@ public class JGroupsProcessId implements ProcessId {
      */
     public boolean equals(Object o) {
         if (o instanceof JGroupsProcessId) {
-            return _address.equals(((JGroupsProcessId)o)._address);
+            return address.equals(((JGroupsProcessId)o).address);
         }
         return false;
     }

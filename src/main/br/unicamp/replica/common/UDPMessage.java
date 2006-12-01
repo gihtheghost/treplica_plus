@@ -34,9 +34,9 @@ import br.unicamp.replica.ProcessId;
  */
 public class UDPMessage implements Message {
 
-    private Serializable _payload;
-    private UDPProcessId _sender;
-    private UDPProcessId _receiver;
+    private Serializable payload;
+    private UDPProcessId sender;
+    private UDPProcessId receiver;
     
     /**
      * Creates a new UDP message. <p>
@@ -47,30 +47,30 @@ public class UDPMessage implements Message {
      */
     public UDPMessage(Serializable payload, UDPProcessId sender,
                       UDPProcessId receiver) {
-        _payload = payload;
-        _sender = sender;
-        _receiver = receiver;
+        this.payload = payload;
+        this.sender = sender;
+        this.receiver = receiver;
     }
     
     /**
      * @see Message#getPayload()
      */
     public Serializable getPayload() {
-        return _payload;
+        return payload;
     }
     
     /**
      * @see Message#getSender()
      */
     public ProcessId getSender() {
-        return _sender;
+        return sender;
     }
 
     /**
      * @see Message#getReceiver()
      */
     public ProcessId getReceiver() {
-        return _receiver;
+        return receiver;
     }
     
 }

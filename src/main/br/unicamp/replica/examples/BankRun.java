@@ -34,28 +34,28 @@ import br.unicamp.replica.ReplicaException;
 
 public class BankRun implements Runnable {
     
-    private String _type;
-    private PositiveBank _branch;
-    private DistributedStateMachine _stateMachine;
+    private String type;
+    private PositiveBank branch;
+    private DistributedStateMachine stateMachine;
     
     public BankRun(String type) throws ReplicaException {
-        _type = type;
-        _stateMachine = 
+        this.type = type;
+        stateMachine = 
             DistributedStateMachine.createJGroupsDSM(new PositiveBank(), "BankRun");
-        _branch = (PositiveBank) _stateMachine.getStateMachine();
+        branch = (PositiveBank) stateMachine.getStateMachine();
     }
     
     public int getBalance() {
-        return _branch.getBalance();
+        return branch.getBalance();
     }
     
     public void run() {
         try {
-            if ("normal".equals(_type)) {
+            if ("normal".equals(type)) {
                 normalBank();
-            } else if ("ran".equals(_type)) {
+            } else if ("ran".equals(type)) {
                 ranBank();
-            } else if ("magic".equals(_type)) {
+            } else if ("magic".equals(type)) {
                 magicBank();
             }
         } catch (ReplicaException e) {
@@ -80,17 +80,17 @@ public class BankRun implements Runnable {
             if ("q".equals(operation)) {
                 System.exit(0);
             } else if ('b' == operation.charAt(0)) {
-                System.out.println(_branch.getBalance());
+                System.out.println(branch.getBalance());
             } else if ('d' == operation.charAt(0) && operation.length() > 2) {
                 Command t =
-                    _branch.new DepositCommand(
+                    branch.new DepositCommand(
                             Integer.parseInt(operation.substring(2)));
-                _stateMachine.execute(t);
+                stateMachine.execute(t);
             } else if ('w' == operation.charAt(0) && operation.length() > 2) {
                 Command t =
-                    _branch.new WithdrawCommand(
+                    branch.new WithdrawCommand(
                             Integer.parseInt(operation.substring(2)));
-                _stateMachine.execute(t);
+                stateMachine.execute(t);
             } 
         }
     }
@@ -99,14 +99,14 @@ public class BankRun implements Runnable {
         int change = new Random().nextInt(100) + 1;
         System.out.println("My change is: " + change);
         while (true) {
-            if (_branch.getBalance() > 100) { // Put while here to see sync vs async
+            if (branch.getBalance() > 100) { // Put while here to see sync vs async
                 Command t =
-                    _branch.new WithdrawCommand(_branch.getBalance() - change);
-                _stateMachine.execute(t);
+                    branch.new WithdrawCommand(branch.getBalance() - change);
+                stateMachine.execute(t);
             }
-            synchronized (_branch) {
+            synchronized (branch) {
                 try {
-                    _branch.wait();
+                    branch.wait();
                 } catch (InterruptedException e) {
                 }
             }
@@ -115,8 +115,8 @@ public class BankRun implements Runnable {
 
     private void magicBank() throws ReplicaException {
         for (int i = 0; i < 200; i++) {
-            Command t = _branch.new DepositCommand(1000);
-            _stateMachine.execute(t);
+            Command t = branch.new DepositCommand(1000);
+            stateMachine.execute(t);
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {

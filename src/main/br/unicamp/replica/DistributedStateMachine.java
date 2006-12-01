@@ -37,10 +37,10 @@ import br.unicamp.replica.jgroups.JGroupsPersistentQueue;
  */
 public class DistributedStateMachine implements Runnable, PersistentStateHolder {
 
-    private PersistentQueue _queue;
-    private Serializable _stateMachine;
-    private int _lastMessage;
-    private HashMap _waiting;
+    private PersistentQueue queue;
+    private Serializable stateMachine;
+    private int lastMessage;
+    private HashMap waiting;
     
     /**
      * Creates a new distributed state machine. If there isn't any previous
@@ -57,11 +57,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      */
     public DistributedStateMachine(Serializable stateMachine, PersistentQueue queue)
             throws ReplicaIOException, ReplicaSerializationException {
-        _queue = queue;
-        _stateMachine = stateMachine;
-        _stateMachine = _queue.bind(this);
-        _lastMessage = 0;
-        _waiting = new HashMap();
+        this.queue = queue;
+        this.stateMachine = stateMachine;
+        this.stateMachine = this.queue.bind(this);
+        lastMessage = 0;
+        waiting = new HashMap();
         Thread receiver = new Thread(this);
         receiver.setDaemon(true);
         receiver.start();
@@ -73,7 +73,7 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * @return the local state machine.
      */
     public Serializable getStateMachine() {
-        return _stateMachine;
+        return stateMachine;
     }
     
     /**
@@ -98,7 +98,7 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
         message.put("command", command);
         Object monitor = createMonitor(message);
         synchronized (monitor) {
-            _queue.sendMessage(message);
+            queue.sendMessage(message);
             try {
                 // Message sends are asynchronous, but commands are
                 // synchronous. This thread will sleep now to be woke up
@@ -116,8 +116,8 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      */
     private void executeOrdered(Command command) {
         try {
-            synchronized (_stateMachine) {
-                command.executeOn(_stateMachine);
+            synchronized (stateMachine) {
+                command.executeOn(stateMachine);
             }
         } catch (Throwable t) {
             // FIXME: Catch and route exception to original caller.
@@ -133,7 +133,7 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
     public void run() {
         try {
             while (true) {
-                HashMap message = (HashMap) _queue.receiveMessage();
+                HashMap message = (HashMap) queue.receiveMessage();
                 executeOrdered((Command) message.get("command"));
                 Object monitor = destroyMonitor(message);
                 if (monitor != null) {
@@ -156,11 +156,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * @return the created monitor.
      */
     private Object createMonitor(HashMap message) {
-        Integer counter = new Integer(_lastMessage++);
+        Integer counter = new Integer(lastMessage++);
         Boolean monitor = new Boolean(true);
-        _waiting.put(counter, monitor);
+        waiting.put(counter, monitor);
         message.put("counter", counter);
-        message.put("id", _queue.getId());
+        message.put("id", queue.getId());
         return monitor;
     }
 
@@ -174,10 +174,10 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
     private Object destroyMonitor(HashMap message) {
         Object monitor = null;
         Object id = message.get("id");
-        if (_queue.getId().equals(id)) {
+        if (queue.getId().equals(id)) {
             Object counter = message.get("counter");
-            monitor = _waiting.get(counter);
-            _waiting.remove(counter);
+            monitor = waiting.get(counter);
+            waiting.remove(counter);
         }
         return monitor;
     }

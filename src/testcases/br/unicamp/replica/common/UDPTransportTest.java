@@ -130,18 +130,18 @@ public class UDPTransportTest extends TestCase {
 
     private class TimedSender implements Runnable {
 
-        private UDPTransport _transport;
-        private int _timeout;
+        private UDPTransport transport;
+        private int timeout;
 
         protected TimedSender(UDPTransport transport, int timeout) {
-            _transport = transport;
-            _timeout = timeout;
+            this.transport = transport;
+            this.timeout = timeout;
         }
 
         public void run() {
             try {
-                Thread.sleep(_timeout);
-                _transport.sendMessage(new Integer(4));
+                Thread.sleep(timeout);
+                transport.sendMessage(new Integer(4));
             } catch (Exception e) {
             }
         }

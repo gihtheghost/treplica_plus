@@ -75,13 +75,13 @@ public class UDPTransport implements Transport {
     private static String DEFAULT_MULT_IP = "225.0.0.0";
     private static int DEFAULT_MULT_PORT = 6666;
     
-    private String multicastIP;
-    private int multicastPort;
-    private ByteArrayOutputStream _outBuffer;
-    private DatagramSocket _uSocket;
-    private MulticastSocket _mSocket;
-    private UDPProcessId _id;
-    protected LinkedList _messageQueue;
+    private String mIP;
+    private int mPort;
+    private ByteArrayOutputStream outBuffer;
+    private DatagramSocket uSocket;
+    private MulticastSocket mSocket;
+    private UDPProcessId id;
+    protected LinkedList messageQueue;
 
     
     /**
@@ -102,18 +102,18 @@ public class UDPTransport implements Transport {
      */
     public UDPTransport(String address, int port) throws ReplicaIOException {
         try {
-            multicastIP = address;
-            multicastPort = port;
-            _outBuffer = new ByteArrayOutputStream();
-            _uSocket = new DatagramSocket();
-            _mSocket = new MulticastSocket(multicastPort);
-            _mSocket.joinGroup(InetAddress.getByName(multicastIP));
-            _id = discoverTransportId();
-            _messageQueue = new LinkedList();
-            Thread t = new Thread(new Receiver(_uSocket, _id));
+            mIP = address;
+            mPort = port;
+            outBuffer = new ByteArrayOutputStream();
+            uSocket = new DatagramSocket();
+            mSocket = new MulticastSocket(mPort);
+            mSocket.joinGroup(InetAddress.getByName(mIP));
+            id = discoverTransportId();
+            messageQueue = new LinkedList();
+            Thread t = new Thread(new Receiver(uSocket, id));
             t.setDaemon(true);
             t.start();
-            t = new Thread(new Receiver(_mSocket, null));
+            t = new Thread(new Receiver(mSocket, null));
             t.setDaemon(true);
             t.start();
         } catch (IOException e) {
@@ -125,7 +125,7 @@ public class UDPTransport implements Transport {
      * @see Transport#getId()
      */
     public ProcessId getId() {
-        return _id;
+        return id;
     }
     
     /**
@@ -139,17 +139,17 @@ public class UDPTransport implements Transport {
      * @see Transport#receiveMessage(int)
      */
     public Message receiveMessage(int timeout) {
-        synchronized (_messageQueue) {
-            if (_messageQueue.size() == 0) {
+        synchronized (messageQueue) {
+            if (messageQueue.size() == 0) {
                 try {
-                    _messageQueue.wait(timeout);
+                    messageQueue.wait(timeout);
                 } catch (InterruptedException e) {
                 }
             }
-            if (_messageQueue.size() == 0) {
+            if (messageQueue.size() == 0) {
                 return null; /* Timeout */
             }
-            return (Message) _messageQueue.removeFirst();
+            return (Message) messageQueue.removeFirst();
         }
     }
     
@@ -171,13 +171,13 @@ public class UDPTransport implements Transport {
             DatagramPacket packet;
             if (destination == null) {
                 packet = new DatagramPacket(buffer, buffer.length,
-                        InetAddress.getByName(multicastIP), multicastPort);
+                        InetAddress.getByName(mIP), mPort);
             } else {
-                UDPProcessId id = (UDPProcessId) destination;
+                UDPProcessId destId = (UDPProcessId) destination;
                 packet = new DatagramPacket(buffer, buffer.length,
-                        id.getAddress(), id.getPort());
+                        destId.getAddress(), destId.getPort());
             }
-            _uSocket.send(packet);
+            uSocket.send(packet);
         } catch (IOException e) {
             throw new ReplicaIOException(e);
         }
@@ -191,15 +191,15 @@ public class UDPTransport implements Transport {
      * @throws ReplicaSerializationException if a serialization error occurs.
      */
     protected byte[] marshall(Serializable o) throws ReplicaSerializationException {
-        synchronized (_outBuffer) {
-            _outBuffer.reset();
+        synchronized (outBuffer) {
+            outBuffer.reset();
             try {
-                ObjectOutputStream out = new ObjectOutputStream(_outBuffer);
+                ObjectOutputStream out = new ObjectOutputStream(outBuffer);
                 out.writeObject(o);
             } catch (IOException e) {
                 throw new ReplicaSerializationException(e);
             }
-            return _outBuffer.toByteArray();
+            return outBuffer.toByteArray();
         }
     }
     
@@ -231,12 +231,12 @@ public class UDPTransport implements Transport {
      */
     private class Receiver implements Runnable {
 
-        private DatagramSocket _socket;
-        private UDPProcessId _receiver;
+        private DatagramSocket socket;
+        private UDPProcessId receiver;
 
         protected Receiver(DatagramSocket socket, UDPProcessId receiver) {
-            _socket = socket;
-            _receiver = receiver;
+            this.socket = socket;
+            this.receiver = receiver;
         }
 
         public void run() {
@@ -245,16 +245,16 @@ public class UDPTransport implements Transport {
                 new DatagramPacket(receiveBuffer, receiveBuffer.length);
             while (true) {
                 try {
-                    _socket.receive(receivePacket);
+                    socket.receive(receivePacket);
                     UDPMessage message = 
                         new UDPMessage(unmarshall(receivePacket.getData(), 
                                                   receivePacket.getLength()),
                                        new UDPProcessId(receivePacket.getAddress(),
                                                         receivePacket.getPort()),
-                                       _receiver);
-                    synchronized (_messageQueue) {
-                        _messageQueue.addLast(message);
-                        _messageQueue.notify();
+                                       receiver);
+                    synchronized (messageQueue) {
+                        messageQueue.addLast(message);
+                        messageQueue.notify();
                     }
                 } catch (IOException e) {
                     throw new RuntimeException(
@@ -278,14 +278,14 @@ public class UDPTransport implements Transport {
      */
     private UDPProcessId discoverTransportId()
             throws IOException, UnknownHostException {
-        int port = multicastPort;
-        while (port == multicastPort) {
+        int port = mPort;
+        while (port == mPort) {
             port = new Random().nextInt(28000) + 2000;
         }
         MulticastSocket dummy = new MulticastSocket(port);
-        dummy.joinGroup(InetAddress.getByName(multicastIP));
-        Thread t = new Thread(new UDPSpammer(_uSocket, 
-                InetAddress.getByName(multicastIP), port));
+        dummy.joinGroup(InetAddress.getByName(mIP));
+        Thread t = new Thread(new UDPSpammer(uSocket, 
+                InetAddress.getByName(mIP), port));
         t.start();
         byte[] dummyBuffer = new byte[16];
         DatagramPacket dummyPacket =
@@ -327,24 +327,24 @@ public class UDPTransport implements Transport {
      */
     private class UDPSpammer implements Runnable {
 
-        private DatagramSocket _socket;
-        private InetAddress _destination;
-        private int _port;
+        private DatagramSocket socket;
+        private InetAddress destination;
+        private int port;
 
         protected UDPSpammer(DatagramSocket socket, InetAddress destination,
                              int port) {
-            _socket = socket;
-            _destination = destination;
-            _port = port;
+            this.socket = socket;
+            this.destination = destination;
+            this.port = port;
         }
 
         public void run() {
             byte[] buffer = new byte[1];
             DatagramPacket packet = 
-                new DatagramPacket(buffer, buffer.length, _destination, _port);
+                new DatagramPacket(buffer, buffer.length, destination, port);
             while (true) {
                 try {
-                    _socket.send(packet);
+                    socket.send(packet);
                     Thread.sleep(1000);
                 } catch (IOException e) {
                 } catch (InterruptedException e) {
