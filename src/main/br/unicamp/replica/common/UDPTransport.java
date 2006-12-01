@@ -46,26 +46,26 @@ import br.unicamp.replica.ReplicaSerializationException;
 
 /**
  * This class implements a UDP multicast transport. It allows to send and
- * receive multicast and unicast messages. Unicast adressing is done using
+ * receive multicast and unicast messages. Unicast addressing is done using
  * the process id object returned by <code>getId()</code>. <p>
  * 
- * Size limit for UDP packets 64KB. Sender will fail with "IOException: Message too long"
- * if this limit is reached. Size of receive or send buffers seem not to
- * affect this limit.
+ * This class needs a functional UDP multicast route to work. Multicast routing
+ * is no different than unicast routing: packets are routed accordingly to the
+ * routes netmasks and the multicast IP. As it is very uncommon to have explicit
+ * multicast routes, multicast packets will be usually routed to the default
+ * gateway subnet. For hosts with only one interface, it is necessary that this
+ * subnet delivers multicast packets correctly (not firewalled). If the host has
+ * two or more interfaces and the default gateway subnet isn't suitable for
+ * multicast, an explicit route for multicast traffic must be created pointing
+ * to a suitable subnet. For example, in Linux a route could be set with this
+ * command: <p>
+ * <code>   route add -net 224.0.0.0/4 eth0</code> <p>
  * 
- * It seems to be possible to reuse receive packets.
- * 
- * Packet length is exactly the length of the sending buffer, not the receiving.
- * 
- * When sending to multicast addresses, packets are sent to the default gateway
- * subnet (assuming there isn't an explicit multicast route). If this subnet
- * isn't suitable for multicast (firewalled) and the host has more interfaces,
- * an explicit route for multicast traffic can be created:
- *    route add -net 224.0.0.0/4 eth0
- * Binding to a specific interface complicates matters unecessarily.
- * 
- * FIXME: Document class.
- * FIXME: Stablish a maximum size for the receive queue.
+ * FIXME: Messages must be smaller than the size limit for UDP packets (64KB).
+ *        Sender will fail with "IOException: Message too long" if this limit
+ *        is reached. Implement message fragmentation. <p>
+ * FIXME: Receive queue is unbounded. Establish a maximum size for the receive
+ *        queue. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
@@ -82,6 +82,8 @@ public class UDPTransport implements Transport {
     protected LinkedList _messageQueue;
 
     /**
+     * Creates a new UDP transport. <p>
+     * 
      * @throws ReplicaIOException if an I/O error occurs.
      */
     public UDPTransport() throws ReplicaIOException {
@@ -103,14 +105,23 @@ public class UDPTransport implements Transport {
         }
     }
 
+    /**
+     * @see Transport#getId()
+     */
     public ProcessId getId() {
         return _id;
     }
     
+    /**
+     * @see Transport#receiveMessage()
+     */
     public Message receiveMessage() {
         return receiveMessage(0);
     }
     
+    /**
+     * @see Transport#receiveMessage(int)
+     */
     public Message receiveMessage(int timeout) {
         synchronized (_messageQueue) {
             if (_messageQueue.size() == 0) {
@@ -126,11 +137,17 @@ public class UDPTransport implements Transport {
         }
     }
     
+    /**
+     * @see Transport#sendMessage(Serializable)
+     */
     public void sendMessage(Serializable message) 
             throws ReplicaIOException, ReplicaSerializationException {
         sendMessage(message, null);
     }
     
+    /**
+     * @see Transport#sendMessage(Serializable, ProcessId)
+     */
     public void sendMessage(Serializable message, ProcessId destination)
             throws ReplicaIOException, ReplicaSerializationException {
         try {
@@ -150,6 +167,13 @@ public class UDPTransport implements Transport {
         }
     }
     
+    /**
+     * Marshalls a serializable object into a byte array. <p>
+     * 
+     * @param o the object to the marshalled.
+     * @return a newly allocated byte array contaning the marshalled object. 
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     */
     protected byte[] marshall(Serializable o) throws ReplicaSerializationException {
         synchronized (_outBuffer) {
             _outBuffer.reset();
@@ -163,6 +187,14 @@ public class UDPTransport implements Transport {
         }
     }
     
+    /**
+     * Unmarshalls a serializable object from a byte array. <p>
+     * 
+     * @param buffer the byte array.
+     * @param length the number of bytes in the array to be unmarshalled.
+     * @return the unmarshalled object. 
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     */
     protected Serializable unmarshall(byte[] buffer, int length)
             throws ReplicaSerializationException {
         try {
@@ -176,6 +208,11 @@ public class UDPTransport implements Transport {
         }
     }
     
+    /**
+     * This class implements a message receiver for a UDP socket. It listens
+     * to messages, receives them, unmarshalls the payload, and put then
+     * in the receive queue. <p>
+     */
     private class Receiver implements Runnable {
 
         private DatagramSocket _socket;
@@ -208,9 +245,7 @@ public class UDPTransport implements Transport {
                             "Exception in message receiver thread. "
                             + "Thread stopped!", e);
                 } catch (ReplicaSerializationException e) {
-                    throw new RuntimeException(
-                            "Exception in message receiver thread. "
-                            + "Thread stopped!", e);
+                    /* Corrupted message: discard. */
                 }
             }
         }
@@ -223,14 +258,14 @@ public class UDPTransport implements Transport {
      * local id is the same as the sending address of our multicast messages.
      * <p>
      * 
-     * FIXME: Avoid the current multicast port.
-     * 
-     * @throws IOException
-     * @throws UnknownHostException
+     * @return the process ID that will appear in sent multicast messages.
      */
     private UDPProcessId discoverTransportId()
             throws IOException, UnknownHostException {
-        int port = new Random().nextInt(28000) + 2000;
+        int port = multicastPort;
+        while (port == multicastPort) {
+            port = new Random().nextInt(28000) + 2000;
+        }
         MulticastSocket dummy = new MulticastSocket(port);
         dummy.joinGroup(InetAddress.getByName(multicastIP));
         Thread t = new Thread(new UDPSpammer(_uSocket, 
@@ -248,12 +283,12 @@ public class UDPTransport implements Transport {
     }
 
     /**
-     * Checks if a internet protocol address belongs to some interface in
+     * Checks if an internet protocol address belongs to some interface in
      * this host. <p>
      *  
-     * @param address
-     * @return
-     * @throws SocketException 
+     * @param address the address to check.
+     * @return <code>true</code> if this adress is local;
+     *         <code>false</code> otherwise.
      */
     private boolean isLocalAddress(InetAddress address) throws SocketException {
         Enumeration interfaces = NetworkInterface.getNetworkInterfaces();
@@ -270,6 +305,10 @@ public class UDPTransport implements Transport {
         return false;
     }
 
+    /**
+     * This class sends UDP messages to a determined IP and port, through a
+     * provided socket until it is interrupted. <p>
+     */
     private class UDPSpammer implements Runnable {
 
         private DatagramSocket _socket;
