@@ -258,7 +258,7 @@ public class UDPTransport implements Transport {
                     }
                 } catch (IOException e) {
                     throw new RuntimeException(
-                            "Exception in message receiver thread. "
+                            "Exception in UDPTransport message receiver thread. "
                             + "Thread stopped!", e);
                 } catch (ReplicaSerializationException e) {
                     /* Corrupted message: discard. */

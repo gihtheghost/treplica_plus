@@ -23,83 +23,95 @@
 
 package br.unicamp.replica.paxos;
 
+import java.io.Serializable;
+
 import br.unicamp.replica.ProcessId;
 import br.unicamp.replica.ReplicaException;
-import br.unicamp.replica.common.Message;
 import br.unicamp.replica.common.Transport;
-import br.unicamp.replica.common.UDPTransport;
 
 
 /**
- * This class... <p>
+ * This class implements a leader election service. This service is a
+ * $\Omega$ failure detector. It just guarantees that exists a process p and
+ * a time t such as after t all processes trust p. <p>
+ * 
+ * The current implementation uses a delta to indicate the interval between
+ * leader I-am-alive messages. It detects (or misdetects) a leader crash
+ * in delta milliseconds. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Leader {
+public class Leader  {
     
     protected Transport transport;
-    protected int timeout;
+    protected int delta;
     protected ProcessId leader;
     protected long leaderTimestamp;
 
-    public Leader(Transport transport, int timeout) {
+    /**
+     * Creates a leader election service that sends messages through the
+     * provided transport and has the provided delta. <p>
+     * 
+     * @param transport the transport to send messages.
+     * @param delta the delta between I-am-alive messages in milliseconds.
+     */
+    public Leader(Transport transport, int delta) {
         this.transport = transport;
-        this.timeout = timeout;
+        this.delta = delta;
         leader = transport.getId();
-        System.out.println("I'm the leader!");
         Thread tick = new Thread(new Tick());
         tick.setDaemon(true);
         tick.start();
     }
     
+    /**
+     * Return the current leader. <p>
+     * 
+     * @return the current leader.
+     */
     public ProcessId getLeader() {
         return leader;
     }
-    
-    public Message receiveMessage() throws ReplicaException {
-        Message message = transport.receiveMessage();
-        ProcessId sender = message.getSender();
-        if (sender.compareTo(leader) > 0) {
-            System.out.println("Leader is " + sender);
-            leader = sender;
+
+    /**
+     * Processes a leader election message received by the protocol. <p>
+     * 
+     * @param message the message.
+     * @param sender the sender.
+     */
+    public void processMessage(Serializable message, ProcessId sender) {
+        synchronized (leader) {
+            if (sender.compareTo(leader) > 0) {
+                leader = sender;
+            }
+            if (sender.equals(leader)) {
+                leaderTimestamp = System.currentTimeMillis();
+            }
         }
-        if (sender.equals(leader)) {
-            leaderTimestamp = System.currentTimeMillis();
-        }
-        return message;
     }
-
-    private class Tick implements Runnable {
-
+    
+    protected class Tick implements Runnable {
         public void run() {
             while (true) {
-                if (leader.equals(transport.getId())) {
-                    try {
-                        transport.sendMessage(leader);
-                    } catch (ReplicaException e) {
-                        // TODO Auto-generated catch block
-                        e.printStackTrace();
-                    }
-                } else if (leaderTimestamp < (System.currentTimeMillis() - 2*timeout)) {
-                    System.out.println("I'm the leader!");
-                    leader = transport.getId();
-                }
                 try {
-                    Thread.sleep(timeout);
-                } catch (InterruptedException e) {
+                    synchronized (leader) {
+                        if (leader.equals(transport.getId())) {
+                            transport.sendMessage(leader);
+                        } else if (leaderTimestamp < (System.currentTimeMillis() - delta)) {
+                            leader = transport.getId();
+                        }
+                    }
+                    try {
+                        Thread.sleep(delta);
+                    } catch (InterruptedException e) {
+                    }
+                } catch (ReplicaException e) {
+                    throw new RuntimeException(
+                            "Exception in Leader message receiver thread. "
+                            + "Thread stopped!", e);
                 }
             }
         }
-        
-    }
-    
-    public static void main(String[] args) throws ReplicaException {
-        
-        Leader l = new Leader(new UDPTransport(), 1000);
-        while (true) {
-            l.receiveMessage();
-        }
-        
     }
     
 }
