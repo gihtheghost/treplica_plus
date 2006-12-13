@@ -23,6 +23,8 @@
 
 package br.unicamp.replica.paxos;
 
+import java.io.Serializable;
+
 
 /**
  * This class ... <p>
@@ -34,4 +36,43 @@ public class Ledger {
     public Ledger() {
     }
 
+    public long getLastTried(long decreeNumber) {
+        return 0;
+    }
+    
+    public void setLastTried(long decreeNumber, long ballotNumber) {
+        
+    }
+    
+    public Serializable getPrevVote(long decreeNumber) {
+        return null;
+    }
+    
+    public void setPrevVote(long decreeNumber, Serializable vote) {
+        
+    }
+    
+    public long getNextBallot(long decreeNumber) {
+        return 0;
+    }
+    
+    public void setNextBallot(long decreeNumber, long ballotNumber) {
+        
+    }
+    
+    public Serializable read(long decreeNumber) {
+        return null;
+    }
+
+    public void write(long decreeNumber, Serializable decree) {
+        
+    }
+    
+    public long firstFreeDecree() {
+        return 0;
+    }
+    
+    public long firstActiveDecree() {
+        return 0;
+    }
 }
