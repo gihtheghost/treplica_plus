@@ -34,6 +34,10 @@ import br.unicamp.replica.ReplicaSerializationException;
 /**
  * This class implements a persistent queue... <p>
  * 
+ * Due to leader crashes, it may be possible for the same message to be
+ * ordered two or more times. We must check if a message was delivered
+ * before. (The companion task to retransmission.)
+ * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class PaxosPersistentQueue implements PersistentQueue {

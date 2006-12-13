@@ -25,6 +25,7 @@ package br.unicamp.replica;
 
 import br.unicamp.replica.common.UDPTransportTest;
 import br.unicamp.replica.paxos.PaxosLeaderTest;
+import br.unicamp.replica.paxos.PaxosLedgerTest;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
@@ -45,6 +46,7 @@ public class ReplicaTestSuite extends TestCase {
         TestSuite suite = new TestSuite("Replica Test Suite");
         suite.addTest(new TestSuite(UDPTransportTest.class));
         suite.addTest(new TestSuite(PaxosLeaderTest.class));
+        suite.addTest(new TestSuite(PaxosLedgerTest.class));
         return suite;
     }
 }
