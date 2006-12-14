@@ -23,6 +23,8 @@
 
 package br.unicamp.replica.paxos;
 
+import java.io.Serializable;
+
 import junit.framework.TestCase;
 import br.unicamp.replica.common.TestProcessId;
 
@@ -88,5 +90,69 @@ public class PaxosLedgerTest extends TestCase {
         assertEquals(b2, l.getInactiveLastTried());
         assertEquals(b1, l.getLastTried(1));
         assertEquals(b2, l.getLastTried(2));
+    }
+    
+    public void testNextBallot() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        Ballot b1 = new Ballot(new TestProcessId(1), 23);
+        Ballot b2 = new Ballot(new TestProcessId(1), 42);
+        
+        l.setNextBallot(1, b1);
+        assertEquals(b1, l.getNextBallot(1));
+        l.setNextBallot(1, b2);
+        assertEquals(b2, l.getNextBallot(1));
+        assertNull(l.getNextBallot(3));
+    }
+    
+    public void testInactiveNextBallot() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        Ballot b1 = new Ballot(new TestProcessId(1), 23);
+        Ballot b2 = new Ballot(new TestProcessId(1), 42);
+
+        l.setInactiveNextBallot(b1);
+        assertEquals(b1, l.getInactiveNextBallot());
+        assertEquals(b1, l.getNextBallot(1));
+        l.setInactiveNextBallot(b2);
+        assertEquals(b2, l.getInactiveNextBallot());
+        assertEquals(b1, l.getNextBallot(1));
+        assertEquals(b2, l.getNextBallot(2));
+    }
+
+    public void testPrevVote() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        Serializable v1 = new Integer(666);
+        Serializable v2 = new Integer(42);
+        
+        l.setPrevVote(1, v1);
+        assertNull(l.getPrevVote(1));
+        l.setNextBallot(1, null);
+        assertNull(l.getPrevVote(1));
+        l.setPrevVote(1, v1);
+        assertEquals(v1, l.getPrevVote(1));
+        l.setPrevVote(1, v2);
+        assertEquals(v2, l.getPrevVote(1));
+    }
+    
+    public void testReadWrite() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        Serializable v1 = new Integer(666);
+        Serializable v2 = new Integer(42);
+        
+        l.write(1, v1);
+        assertEquals(v1, l.read(1));
+        l.write(1, v2);
+        assertEquals(v2, l.read(1));
+        assertNull(l.read(0));
+        assertNull(l.read(3));
+    }
+
+    public void testActive() {
+        Ledger l = new Ledger(new TestProcessId(1));
+
+        assertFalse(l.isActive(1));
+        l.setNextBallot(2, null);
+        assertFalse(l.isActive(1));
+        l.setNextBallot(1, null);
+        assertTrue(l.isActive(1));
     }
 }

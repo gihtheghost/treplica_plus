@@ -43,6 +43,7 @@ public class Ledger {
     private long nextBallotCounter;
     private ArrayList decrees;
     private Ballot inactiveLastTried;
+    private Ballot inactiveNextBallot;
     
     /**
      * Creates a new ledger. <p>
@@ -77,8 +78,7 @@ public class Ledger {
      */
     public void setLastTried(long decreeNumber, Ballot ballot) {
         activateDecree(decreeNumber);
-        int index = decreeNumberToIndex(decreeNumber);
-        Decree decree = (Decree) decrees.get(index);
+        Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
         decree.lastTried = ballot;
     }
 
@@ -103,30 +103,6 @@ public class Ledger {
     }
     
     /**
-     * Returns the last vote the owner of this ledger has cast for a
-     * specified decree. <p> 
-     * 
-     * @param decreeNumber the decree number.
-     * @return the last vote the owner of this ledger has cast;
-     *         <code>null</code> if no vote was cast or if the decree
-     *         is inactive.
-     */
-    public Serializable getPrevVote(long decreeNumber) {
-        return null;
-    }
-    
-    /**
-     * Returns the last vote the owner of this ledger has cast for a
-     * specified decree. This method does nothing if the decree is inactive. <p>
-     * 
-     * @param decreeNumber the decree number.
-     * @param vote the vote.
-     */
-    public void setPrevVote(long decreeNumber, Serializable vote) {
-        
-    }
-    
-    /**
      * Returns the current ballot the owner of this ledger has promised to vote,
      * for a specified decree. If the decree isn't active, it is activated. <p>  
      * 
@@ -134,7 +110,8 @@ public class Ledger {
      * @return the ballot the owner of this ledger has promised to vote.
      */
     public Ballot getNextBallot(long decreeNumber) {
-        return null;
+        activateDecree(decreeNumber);
+        return ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).nextBallot;
     }
     
     /**
@@ -145,7 +122,9 @@ public class Ledger {
      * @param ballot the ballot.
      */
     public void setNextBallot(long decreeNumber, Ballot ballot) {
-        
+        activateDecree(decreeNumber);
+        Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
+        decree.nextBallot = ballot;
     }
     
     /**
@@ -155,7 +134,7 @@ public class Ledger {
      * @return the current ballot the owner of this ledger has promised to vote.
      */
     public Ballot getInactiveNextBallot() {
-        return null;
+        return inactiveNextBallot;
     }
     
     /**
@@ -165,7 +144,38 @@ public class Ledger {
      * @param ballot the ballot.
      */
     public void setInactiveNextBallot(Ballot ballot) {
-        
+        inactiveNextBallot = ballot;
+    }
+    
+    /**
+     * Returns the last vote the owner of this ledger has cast for a
+     * specified decree. <p> 
+     * 
+     * @param decreeNumber the decree number.
+     * @return the last vote the owner of this ledger has cast;
+     *         <code>null</code> if no vote was cast or if the decree
+     *         is inactive.
+     */
+    public Serializable getPrevVote(long decreeNumber) {
+        Serializable vote = null;
+        if (isActive(decreeNumber)) {
+            vote = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).prevVote;
+        }
+        return vote;
+    }
+    
+    /**
+     * Returns the last vote the owner of this ledger has cast for a
+     * specified decree. This method does nothing if the decree is inactive. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @param vote the vote.
+     */
+    public void setPrevVote(long decreeNumber, Serializable vote) {
+        if (isActive(decreeNumber)) {
+            Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
+            decree.prevVote = vote;
+        }        
     }
     
     /**
@@ -177,7 +187,11 @@ public class Ledger {
      *         is inactive.
      */
     public Serializable read(long decreeNumber) {
-        return null;
+        Serializable vote = null;
+        if (isActive(decreeNumber)) {
+            vote = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).finalVote;
+        }
+        return vote;
     }
 
     /**
@@ -185,10 +199,12 @@ public class Ledger {
      * it is activated. <p>
      * 
      * @param decreeNumber the decree number.
-     * @param decree the winning vote.
+     * @param vote the winning vote.
      */
-    public void write(long decreeNumber, Serializable decree) {
-        
+    public void write(long decreeNumber, Serializable vote) {
+        activateDecree(decreeNumber);
+        Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
+        decree.finalVote = vote;
     }
     
     /**
@@ -255,12 +271,11 @@ public class Ledger {
      */
     private void activateDecree(long decreeNumber) {
         if (! isActive(decreeNumber)) {
-            /*
-             * Sets next ballot to inactiveBallotNumber, last tried to inactiveLastTried,
-             * prev vote to null. decree to null
-             */
             Decree decree = new Decree();
             decree.lastTried = inactiveLastTried;
+            decree.nextBallot = inactiveNextBallot;
+            decree.prevVote = null;
+            decree.finalVote = null;
             int index = decreeNumberToIndex(decreeNumber);
             for (int i = decrees.size(); i <= index; i++) {
                 decrees.add(null);
@@ -285,5 +300,8 @@ public class Ledger {
      */
     protected class Decree {
         protected Ballot lastTried;
+        protected Ballot nextBallot;
+        protected Serializable prevVote;
+        protected Serializable finalVote;
     }
 }
