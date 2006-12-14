@@ -64,4 +64,29 @@ public class PaxosLedgerTest extends TestCase {
         assertTrue(b2.compareTo(l.generateNextBallotNumber(b2)) < 0);
     }
 
+    public void testLastTried() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        Ballot b1 = new Ballot(new TestProcessId(1), 23);
+        Ballot b2 = new Ballot(new TestProcessId(1), 42);
+        
+        l.setLastTried(1, b1);
+        assertEquals(b1, l.getLastTried(1));
+        l.setLastTried(1, b2);
+        assertEquals(b2, l.getLastTried(1));
+        assertNull(l.getLastTried(3));
+    }
+    
+    public void testInactiveLastTried() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        Ballot b1 = new Ballot(new TestProcessId(1), 23);
+        Ballot b2 = new Ballot(new TestProcessId(1), 42);
+
+        l.setInactiveLastTried(b1);
+        assertEquals(b1, l.getInactiveLastTried());
+        assertEquals(b1, l.getLastTried(1));
+        l.setInactiveLastTried(b2);
+        assertEquals(b2, l.getInactiveLastTried());
+        assertEquals(b1, l.getLastTried(1));
+        assertEquals(b2, l.getLastTried(2));
+    }
 }

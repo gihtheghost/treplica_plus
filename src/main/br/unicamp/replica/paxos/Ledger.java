@@ -24,6 +24,7 @@
 package br.unicamp.replica.paxos;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 
 import br.unicamp.replica.ProcessId;
 
@@ -40,6 +41,8 @@ public class Ledger {
     
     private ProcessId id;
     private long nextBallotCounter;
+    private ArrayList decrees;
+    private Ballot inactiveLastTried;
     
     /**
      * Creates a new ledger. <p>
@@ -49,6 +52,8 @@ public class Ledger {
     public Ledger(ProcessId id) {
         this.id = id;
         nextBallotCounter = FIRST_COUNTER;
+        decrees = new ArrayList();
+        inactiveLastTried = null;
     }
 
     /**
@@ -59,7 +64,8 @@ public class Ledger {
      * @return the last ballot the owner of this ledger has initiated.
      */
     public Ballot getLastTried(long decreeNumber) {
-        return null;
+        activateDecree(decreeNumber);
+        return ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).lastTried;
     }
     
     /**
@@ -70,7 +76,10 @@ public class Ledger {
      * @param ballot the ballot.
      */
     public void setLastTried(long decreeNumber, Ballot ballot) {
-        
+        activateDecree(decreeNumber);
+        int index = decreeNumberToIndex(decreeNumber);
+        Decree decree = (Decree) decrees.get(index);
+        decree.lastTried = ballot;
     }
 
     /**
@@ -80,7 +89,7 @@ public class Ledger {
      * @return the last ballot the owner of this ledger has initiated.
      */
     public Ballot getInactiveLastTried() {
-        return null;
+        return inactiveLastTried;
     }
     
     /**
@@ -90,7 +99,7 @@ public class Ledger {
      * @param ballot the ballot.
      */
     public void setInactiveLastTried(Ballot ballot) {
-        
+        inactiveLastTried = ballot;
     }
     
     /**
@@ -209,18 +218,18 @@ public class Ledger {
     }
 
     /**
-     * Returns the active decree with the highest number. <p>
+     * Returns the number of the active decree with the highest number. <p>
      *  
-     * @return the active decree with the highest number.
+     * @return the number of the active decree with the highest number.
      */
     public long lastActiveDecree() {
         return 0;
     }
     
     /**
-     * Returns the written decree with the highest number. <p>
+     * Returns the number of the written decree with the highest number. <p>
      * 
-     * @return the written decree with the highest number.
+     * @return the number of the written decree with the highest number.
      */
     public long lastWrittenDecree() {
         return 0;
@@ -229,24 +238,52 @@ public class Ledger {
     /**
      * Indicates if a decree is active. <p>
      * 
-     * @param decree the decree number.
+     * @param decreeNumber the decree number.
      * @return <code>true</code> if the decree is active;
      *         <code>false</code> otherwise.
      */
-    public boolean isActive(long decree) {
-        return false;
+    public boolean isActive(long decreeNumber) {
+        int index = decreeNumberToIndex(decreeNumber);
+        return index < decrees.size() && decrees.get(index) != null;
     }
     
     /**
      * Activates a decree, initializing its data to values consistent with
      * previous promises. <p> 
      * 
-     * @param decree the decree number.
+     * @param decreeNumber the decree number.
      */
-    private void activateDecree(long decree) {
-        /*
-         * Sets next ballot to inactiveBallotNumber, last tried to inactiveLastTried,
-         * prev vote to null. decree to null
-         */
+    private void activateDecree(long decreeNumber) {
+        if (! isActive(decreeNumber)) {
+            /*
+             * Sets next ballot to inactiveBallotNumber, last tried to inactiveLastTried,
+             * prev vote to null. decree to null
+             */
+            Decree decree = new Decree();
+            decree.lastTried = inactiveLastTried;
+            int index = decreeNumberToIndex(decreeNumber);
+            for (int i = decrees.size(); i <= index; i++) {
+                decrees.add(null);
+            }
+            decrees.add(index, decree);
+        }
+    }
+    
+    /**
+     * Converts a decree number to the index in local data structure used
+     * to store it. <p>
+     *   
+     * @param decreeNumber the decree number.
+     * @return the index in local data structure used to store a decree.
+     */
+    private int decreeNumberToIndex(long decreeNumber) {
+        return (int) decreeNumber;
+    }
+    
+    /**
+     * This class holds the data for a decree. <p>
+     */
+    protected class Decree {
+        protected Ballot lastTried;
     }
 }
