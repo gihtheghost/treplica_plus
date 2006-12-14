@@ -44,6 +44,8 @@ public class Ledger {
     private ArrayList decrees;
     private Ballot inactiveLastTried;
     private Ballot inactiveNextBallot;
+    private long lastActiveDecree;
+    private long firstUndecidedDecree;
     
     /**
      * Creates a new ledger. <p>
@@ -55,6 +57,9 @@ public class Ledger {
         nextBallotCounter = FIRST_COUNTER;
         decrees = new ArrayList();
         inactiveLastTried = null;
+        inactiveNextBallot = null;
+        lastActiveDecree = NULL_COUNTER;
+        firstUndecidedDecree = FIRST_COUNTER;
     }
 
     /**
@@ -205,6 +210,16 @@ public class Ledger {
         activateDecree(decreeNumber);
         Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
         decree.finalVote = vote;
+        if (decreeNumber == firstUndecidedDecree) {
+            firstUndecidedDecree++;
+            while (firstUndecidedDecree <= lastActiveDecree
+                   && ((Decree) decrees.get(
+                         decreeNumberToIndex(firstUndecidedDecree))).finalVote
+                      != null) {
+                firstUndecidedDecree++;
+            }
+            
+        }
     }
     
     /**
@@ -239,16 +254,16 @@ public class Ledger {
      * @return the number of the active decree with the highest number.
      */
     public long lastActiveDecree() {
-        return 0;
+        return lastActiveDecree;
     }
     
     /**
-     * Returns the number of the written decree with the highest number. <p>
+     * Returns the number of the undecided decree with the lowest number. <p>
      * 
-     * @return the number of the written decree with the highest number.
+     * @return the number of the undecided decree with the lowest number.
      */
-    public long lastWrittenDecree() {
-        return 0;
+    public long firstUndecidedDecree() {
+        return firstUndecidedDecree;
     }
 
     /**
@@ -281,6 +296,9 @@ public class Ledger {
                 decrees.add(null);
             }
             decrees.add(index, decree);
+            if (decreeNumber > lastActiveDecree) {
+                lastActiveDecree = decreeNumber;
+            }
         }
     }
     

@@ -155,4 +155,36 @@ public class PaxosLedgerTest extends TestCase {
         l.setNextBallot(1, null);
         assertTrue(l.isActive(1));
     }
+    
+    public void testLastActive() {
+        Ledger l = new Ledger(new TestProcessId(1));
+
+        assertEquals(Ledger.NULL_COUNTER, l.lastActiveDecree());
+        l.setNextBallot(2, null);
+        assertEquals(2, l.lastActiveDecree());
+        l.write(2, new Integer(666));
+        assertEquals(2, l.lastActiveDecree());
+        l.setLastTried(4, null);
+        assertEquals(4, l.lastActiveDecree());
+        l.write(6, new Integer(666));
+        assertEquals(6, l.lastActiveDecree());
+        l.read(23);
+        l.setPrevVote(23, null);
+        l.getPrevVote(23);
+        assertEquals(6, l.lastActiveDecree());
+    }
+    
+    public void testFirstUndecidedDecree() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        
+        assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
+        l.setNextBallot(Ledger.FIRST_COUNTER + 2, null);
+        assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
+        l.write(Ledger.FIRST_COUNTER + 2, new Integer(666));
+        assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
+        l.write(Ledger.FIRST_COUNTER, new Integer(666));
+        assertEquals(Ledger.FIRST_COUNTER + 1, l.firstUndecidedDecree());
+        l.write(Ledger.FIRST_COUNTER + 1, new Integer(666));
+        assertEquals(Ledger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
+    }
 }
