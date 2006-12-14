@@ -25,6 +25,8 @@ package br.unicamp.replica.paxos;
 
 import java.io.Serializable;
 
+import br.unicamp.replica.ProcessId;
+
 
 /**
  * This class implements the paxos ledger. <p>
@@ -36,7 +38,17 @@ public class Ledger {
     public static final long NULL_COUNTER = -1;
     public static final long FIRST_COUNTER = 0;
     
-    public Ledger() {
+    private ProcessId id;
+    private long nextBallotCounter;
+    
+    /**
+     * Creates a new ledger. <p>
+     * 
+     * @param id this process id, used to create ballots.
+     */
+    public Ledger(ProcessId id) {
+        this.id = id;
+        nextBallotCounter = FIRST_COUNTER;
     }
 
     /**
@@ -172,46 +184,69 @@ public class Ledger {
     
     /**
      * Generates a unique ballot higher than all ballots created by previous
-     * invocations of this method.
+     * invocations of this method. <p>
      * 
      * @return a unique ballot higher than all ballots created by previous
      *         invocations of this method.
      */
     public Ballot generateNextBallotNumber() {
-       return null; 
+        return new Ballot(id, nextBallotCounter++);
     }
     
     /**
-     * Returns the number of the last active decree. 
-     * @return
+     * Generates a unique ballot higher than all ballots created by previous
+     * invocations of this method and higher than the provided ballot. <p>
+     * 
+     * @param ballot the reference ballot. 
+     * @return a unique ballot higher than all ballots created by previous
+     *         invocations of this method.
+     */
+    public Ballot generateNextBallotNumber(Ballot ballot) {
+        if (ballot.getCounter() >= nextBallotCounter) {
+            nextBallotCounter = ballot.getCounter() + 1;
+        }
+        return generateNextBallotNumber(); 
+    }
+
+    /**
+     * Returns the active decree with the highest number. <p>
+     *  
+     * @return the active decree with the highest number.
      */
     public long lastActiveDecree() {
         return 0;
     }
     
     /**
-     * Returns the number of the last written decree. 
-     * @return
+     * Returns the written decree with the highest number. <p>
+     * 
+     * @return the written decree with the highest number.
      */
     public long lastWrittenDecree() {
         return 0;
     }
 
     /**
-     * Indicates if a decree is active.
-     * @param decree
-     * @return
+     * Indicates if a decree is active. <p>
+     * 
+     * @param decree the decree number.
+     * @return <code>true</code> if the decree is active;
+     *         <code>false</code> otherwise.
      */
     public boolean isActive(long decree) {
         return false;
     }
     
     /**
-     * Sets next ballot to inactiveBallotNumber, last tried to inactiveLastTried,
-     * prev vote to null. decree to null
-     * @return
+     * Activates a decree, initializing its data to values consistent with
+     * previous promises. <p> 
+     * 
+     * @param decree the decree number.
      */
-    private long activateDecree() {
-        return 0;
+    private void activateDecree(long decree) {
+        /*
+         * Sets next ballot to inactiveBallotNumber, last tried to inactiveLastTried,
+         * prev vote to null. decree to null
+         */
     }
 }

@@ -51,13 +51,30 @@ public class Ballot implements Serializable, Comparable {
     }
 
     /**
+     * Returns the local counter of this ballot. <p>
+     * 
+     * @return the local counter of this ballot
+     */
+    public long getCounter() {
+        return counter;
+    }
+
+    /**
+     * Returns the id of the owner of this ballot. <p>
+     * 
+     * @return the id of the owner of this ballot
+     */
+    public long getId() {
+        return counter;
+    }
+    
+    /**
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
         if (o instanceof Ballot) {
             Ballot ballot = (Ballot) o;
-            return id.equals(ballot.id) && 
-                   counter == ballot.counter;
+            return counter == ballot.counter && id.equals(ballot.id);
         }
         return false;
     }
@@ -67,16 +84,12 @@ public class Ballot implements Serializable, Comparable {
      */
     public int compareTo(Object o) {
         Ballot ballot = (Ballot) o;
-        int compare = id.compareTo(ballot.id);
-        if (compare != 0) {
-            return compare;
-        }
         if (counter > ballot.counter) {
             return 1;
         } else if (counter < ballot.counter) {
             return -1;
         }
-        return 0;
+        return id.compareTo(ballot.id);
     }
 
     public String toString() {

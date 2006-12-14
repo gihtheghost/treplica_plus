@@ -36,6 +36,7 @@ public class PaxosLedgerTest extends TestCase {
         Ballot b2 = new Ballot(new TestProcessId(1), 5);
         Ballot b3 = new Ballot(new TestProcessId(2), 23);
         Ballot b4 = new Ballot(new TestProcessId(1), 23);
+        Ballot b5 = new Ballot(new TestProcessId(3), 7);
         
         assertTrue(b1.equals(b4));
         assertFalse(b1.equals(b2));
@@ -43,6 +44,24 @@ public class PaxosLedgerTest extends TestCase {
         assertEquals(0, b1.compareTo(b4));
         assertTrue(b1.compareTo(b2) > 0);
         assertTrue(b1.compareTo(b3) < 0);
+        assertTrue(b1.compareTo(b5) > 0);
+    }
+
+    public void testGenerateBallot() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        Ballot b1 = l.generateNextBallotNumber();
+        Ballot b2 = l.generateNextBallotNumber();
+        
+        assertTrue(b1.compareTo(b2) < 0);
+    }
+    
+    public void testGenerateBallotWithReference() {
+        Ledger l = new Ledger(new TestProcessId(1));
+        Ballot b1 = new Ballot(new TestProcessId(3), 7);
+        Ballot b2 = new Ballot(new TestProcessId(2), 23);
+        
+        assertTrue(b1.compareTo(l.generateNextBallotNumber(b1)) < 0);
+        assertTrue(b2.compareTo(l.generateNextBallotNumber(b2)) < 0);
     }
 
 }
