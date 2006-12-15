@@ -212,7 +212,7 @@ public class Ledger {
         decree.finalVote = vote;
         if (decreeNumber == firstUndecidedDecree) {
             firstUndecidedDecree++;
-            while (firstUndecidedDecree <= lastActiveDecree
+            while (isActive(firstUndecidedDecree)
                    && ((Decree) decrees.get(
                          decreeNumberToIndex(firstUndecidedDecree))).finalVote
                       != null) {
@@ -295,7 +295,7 @@ public class Ledger {
             for (int i = decrees.size(); i <= index; i++) {
                 decrees.add(null);
             }
-            decrees.add(index, decree);
+            decrees.set(index, decree);
             if (decreeNumber > lastActiveDecree) {
                 lastActiveDecree = decreeNumber;
             }
