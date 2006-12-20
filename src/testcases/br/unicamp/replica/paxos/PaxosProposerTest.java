@@ -26,7 +26,7 @@ package br.unicamp.replica.paxos;
 import junit.framework.TestCase;
 import br.unicamp.replica.common.TestProcessId;
 
-public class PaxosElectionTest extends TestCase {
+public class PaxosProposerTest extends TestCase {
 
     protected void setUp() {
     }
@@ -40,7 +40,7 @@ public class PaxosElectionTest extends TestCase {
         Vote v2 = new Vote(new TestProcessId(3), 1, new Integer(42));
         Vote v3 = new Vote(new TestProcessId(3), 2, new Integer(69));
 
-        long timestamp = e.getLastTimestamp();
+        long timestamp = e.getTimestamp();
         Thread.sleep(10);
         assertEquals(0, e.receivedLastVote());
         assertNull(e.winningVote());
@@ -56,6 +56,23 @@ public class PaxosElectionTest extends TestCase {
         e.registerLastVote(b3, new TestProcessId(4), v3);
         assertEquals(3, e.receivedLastVote());
         assertEquals(v3, e.winningVote());
-        assertTrue(timestamp < e.getLastTimestamp());
+        assertTrue(timestamp < e.getTimestamp());
     }
+    
+    public void testVoted() throws InterruptedException {
+        Election e = new Election();
+
+        assertEquals(0, e.receivedVoted());
+        e.registerVoted(new TestProcessId(2));
+        assertEquals(1, e.receivedVoted());
+        long timestamp = e.getTimestamp();
+        Thread.sleep(10);
+        e.registerVoted(new TestProcessId(2));
+        assertEquals(1, e.receivedVoted());
+        assertTrue(timestamp == e.getTimestamp());
+        e.registerVoted(new TestProcessId(3));
+        assertEquals(2, e.receivedVoted());
+        assertTrue(timestamp < e.getTimestamp());
+    }
+
 }

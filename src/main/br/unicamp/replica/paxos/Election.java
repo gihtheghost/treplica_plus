@@ -23,7 +23,6 @@
 
 package br.unicamp.replica.paxos;
 
-import java.util.HashMap;
 import java.util.HashSet;
 
 import br.unicamp.replica.ProcessId;
@@ -39,52 +38,120 @@ public class Election {
     public final static int WAITING_VOTED = 1;
     
     private int state;
-    private long lastTimestamp;
+    private long timestamp;
     private HashSet lastVoteQuorum;
     private Ballot latestBallot;
     private Vote winningVote;
-    private HashMap votedQuorum;
-    
+    private HashSet votedQuorum;
+   
+    /**
+     * Creates the volatile data about an election. <p>
+     */
     public Election() {
         state = WAITING_PREV_VOTE;
         lastVoteQuorum = new HashSet();
         latestBallot = null;
         winningVote = null;
-        votedQuorum = new HashMap();
-        setLastTimestamp();
+        votedQuorum = new HashSet();
+        setTimestamp();
     }
     
-    private void setLastTimestamp() {
-        lastTimestamp = System.currentTimeMillis();
-    }
-    
-    public long getLastTimestamp() {
-        return lastTimestamp;
+    /**
+     * Sets the timestamp to the current time. <p>
+     */
+    private void setTimestamp() {
+        timestamp = System.currentTimeMillis();
     }
 
+    /**
+     * Returns the timestamp of the last message related change to this
+     * election. <p>
+     * 
+     * @return the timestamp of the last message related change to this
+     *         election.
+     */
+    public long getTimestamp() {
+        return timestamp;
+    }
+
+    /**
+     * Returns the state of this election. Possible values are
+     * <code>Election.WAITING_PREV_VOTE</code> and
+     * <code>Election.WAITING_VOTED</code>. <p>
+     * 
+     * @return the state of this election.
+     */
     public int getState() {
         return state;
     }
 
+    /**
+     * Records the state of this election. Possible values are
+     * <code>Election.WAITING_PREV_VOTE</code> and
+     * <code>Election.WAITING_VOTED</code>. <p>
+     * 
+     * @param state the state of this election.
+     */
     public void setState(int state) {
         this.state = state;
     }
 
+    /**
+     * Registers a last vote message. If the process has already sent a last
+     * vote message for this election, this method does nothing. <p>
+     * 
+     * @param ballot the ballot the last vote was cast.
+     * @param process the process who cast the last vote.
+     * @param vote the last vote.
+     */
     public void registerLastVote(Ballot ballot, ProcessId process, Vote vote) {
         if (lastVoteQuorum.add(process)) {
             if (latestBallot == null || latestBallot.compareTo(ballot) < 0) {
                 latestBallot = ballot;
                 winningVote = vote;
             }
-            setLastTimestamp();
+            setTimestamp();
         } 
     }
 
+    /**
+     * Returns the number of last votes registered for this election. <p>
+     * 
+     * @return the number of last votes registered for this election.
+     */
     public int receivedLastVote() {
         return lastVoteQuorum.size();
     }
     
+    /**
+     * Returns the winning vote among all last votes received. The winning vote
+     * is the one with the largest ballot number. <p>
+     * 
+     * @return the winning vote among all last votes received.
+     */
     public Vote winningVote() {
         return winningVote;
     }
+    
+    /**
+     * Registers a voted message. If the process has already sent a
+     * voted message for this election, this method does nothing. <p>
+     * 
+     * @param process the process who voted.
+     */
+    public void registerVoted(ProcessId process) {
+        if (votedQuorum.add(process)) {
+            setTimestamp();
+        } 
+    }
+    
+    /**
+     * Returns the number of voted messages registered for this election. <p>
+     * 
+     * @return the number of voted messages registered for this election.
+     */
+    public int receivedVoted() {
+        return votedQuorum.size();
+    }
+    
 }
