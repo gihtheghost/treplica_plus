@@ -23,10 +23,10 @@
 
 package br.unicamp.replica.paxos;
 
-import br.unicamp.replica.common.TestMessage;
+import junit.framework.TestCase;
+import br.unicamp.replica.ProcessId;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
-import junit.framework.TestCase;
 
 public class PaxosLeaderTest extends TestCase {
 
@@ -35,7 +35,7 @@ public class PaxosLeaderTest extends TestCase {
     
     protected void setUp() {
         t = new TestTransport();
-        l = new Leader(t, 100);
+        l = new Leader(t, 50);
     }
 
     public void testSingleLeader() {
@@ -52,7 +52,14 @@ public class PaxosLeaderTest extends TestCase {
 
     public void testNewFollower() {
         TestProcessId follower = new TestProcessId(5);
-        t.injectMessage(new TestMessage(new Integer(23), follower, t.getId()));
+        l.processMessage(new Integer(23), follower);
         assertEquals(t.getId(), l.getLeader());
+    }
+    
+    public class Client implements LeaderClient {
+        public int counter = 0;
+        public void leaderChange(ProcessId newLeader) {
+            counter++;
+        }
     }
 }

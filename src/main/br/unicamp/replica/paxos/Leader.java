@@ -80,7 +80,7 @@ public class Leader  {
      * @param sender the sender.
      */
     public void processMessage(Serializable message, ProcessId sender) {
-        synchronized (leader) {
+        synchronized (this) {
             if (sender.compareTo(leader) > 0) {
                 leader = sender;
             }
@@ -94,16 +94,16 @@ public class Leader  {
         public void run() {
             while (true) {
                 try {
-                    synchronized (leader) {
+                    try {
+                        Thread.sleep(delta);
+                    } catch (InterruptedException e) {
+                    }
+                    synchronized (this) {
                         if (leader.equals(transport.getId())) {
                             transport.sendMessage(leader);
                         } else if (leaderTimestamp < (System.currentTimeMillis() - delta)) {
                             leader = transport.getId();
                         }
-                    }
-                    try {
-                        Thread.sleep(delta);
-                    } catch (InterruptedException e) {
                     }
                 } catch (ReplicaException e) {
                     throw new RuntimeException(

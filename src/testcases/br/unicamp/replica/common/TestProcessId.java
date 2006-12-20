@@ -68,4 +68,8 @@ public class TestProcessId implements ProcessId {
         return 0;
     }
     
+    public String toString() {
+        return Integer.toString(id);
+    }
+
 }
