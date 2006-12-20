@@ -23,9 +23,8 @@
 
 package br.unicamp.replica.paxos;
 
-import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.common.TestProcessId;
 import junit.framework.TestCase;
+import br.unicamp.replica.common.TestProcessId;
 
 public class PaxosElectionTest extends TestCase {
 
@@ -48,9 +47,9 @@ public class PaxosElectionTest extends TestCase {
         e.registerLastVote(b1, new TestProcessId(2), v1);
         assertEquals(1, e.receivedLastVote());
         assertEquals(v1, e.winningVote());
-//        e.registerLastVote(b1, new TestProcessId(2), v1);
-//        assertEquals(1, e.receivedLastVote());
-//        assertEquals(v1, e.winningVote());
+        e.registerLastVote(b1, new TestProcessId(2), v1);
+        assertEquals(1, e.receivedLastVote());
+        assertEquals(v1, e.winningVote());
         e.registerLastVote(b2, new TestProcessId(3), v2);
         assertEquals(2, e.receivedLastVote());
         assertEquals(v1, e.winningVote());
