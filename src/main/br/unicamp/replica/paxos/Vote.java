@@ -89,4 +89,11 @@ public class Vote {
         return false;
     }
 
+    /**
+     * @see Object#hashCode()
+     */
+    public int hashCode() {
+        return (id.hashCode() << 16) + (int) counter;
+    }
+
 }
