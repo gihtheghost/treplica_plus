@@ -23,7 +23,6 @@
 
 package br.unicamp.replica.paxos;
 
-import java.io.Serializable;
 import java.util.ArrayList;
 
 import br.unicamp.replica.ProcessId;
@@ -161,8 +160,8 @@ public class Ledger {
      *         <code>null</code> if no vote was cast or if the decree
      *         is inactive.
      */
-    public Serializable getPrevVote(long decreeNumber) {
-        Serializable vote = null;
+    public Vote getPrevVote(long decreeNumber) {
+        Vote vote = null;
         if (isActive(decreeNumber)) {
             vote = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).prevVote;
         }
@@ -176,7 +175,7 @@ public class Ledger {
      * @param decreeNumber the decree number.
      * @param vote the vote.
      */
-    public void setPrevVote(long decreeNumber, Serializable vote) {
+    public void setPrevVote(long decreeNumber, Vote vote) {
         if (isActive(decreeNumber)) {
             Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
             decree.prevVote = vote;
@@ -191,8 +190,8 @@ public class Ledger {
      *         <code>null</code> if no vote has won or if the decree
      *         is inactive.
      */
-    public Serializable read(long decreeNumber) {
-        Serializable vote = null;
+    public Vote read(long decreeNumber) {
+        Vote vote = null;
         if (isActive(decreeNumber)) {
             vote = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).finalVote;
         }
@@ -206,7 +205,7 @@ public class Ledger {
      * @param decreeNumber the decree number.
      * @param vote the winning vote.
      */
-    public void write(long decreeNumber, Serializable vote) {
+    public void write(long decreeNumber, Vote vote) {
         activateDecree(decreeNumber);
         Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
         decree.finalVote = vote;
@@ -319,7 +318,7 @@ public class Ledger {
     protected class Decree {
         protected Ballot lastTried;
         protected Ballot nextBallot;
-        protected Serializable prevVote;
-        protected Serializable finalVote;
+        protected Vote prevVote;
+        protected Vote finalVote;
     }
 }

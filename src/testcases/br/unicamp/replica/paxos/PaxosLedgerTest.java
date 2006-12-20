@@ -23,8 +23,6 @@
 
 package br.unicamp.replica.paxos;
 
-import java.io.Serializable;
-
 import junit.framework.TestCase;
 import br.unicamp.replica.common.TestProcessId;
 
@@ -120,8 +118,8 @@ public class PaxosLedgerTest extends TestCase {
 
     public void testPrevVote() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Serializable v1 = new Integer(666);
-        Serializable v2 = new Integer(42);
+        Vote v1 = new Vote(new TestProcessId(2), 1, new Integer(666));
+        Vote v2 = new Vote(new TestProcessId(3), 1, new Integer(42));
         
         l.setPrevVote(1, v1);
         assertNull(l.getPrevVote(1));
@@ -135,8 +133,8 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testReadWrite() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Serializable v1 = new Integer(666);
-        Serializable v2 = new Integer(42);
+        Vote v1 = new Vote(new TestProcessId(2), 1, new Integer(666));
+        Vote v2 = new Vote(new TestProcessId(3), 1, new Integer(42));
         
         l.write(1, v1);
         assertEquals(v1, l.read(1));
@@ -162,11 +160,11 @@ public class PaxosLedgerTest extends TestCase {
         assertEquals(Ledger.NULL_COUNTER, l.lastActiveDecree());
         l.setNextBallot(2, null);
         assertEquals(2, l.lastActiveDecree());
-        l.write(2, new Integer(666));
+        l.write(2, new Vote(new TestProcessId(2), 1, new Integer(666)));
         assertEquals(2, l.lastActiveDecree());
         l.setLastTried(4, null);
         assertEquals(4, l.lastActiveDecree());
-        l.write(6, new Integer(666));
+        l.write(6, new Vote(new TestProcessId(2), 1, new Integer(666)));
         assertEquals(6, l.lastActiveDecree());
         l.read(23);
         l.setPrevVote(23, null);
@@ -176,15 +174,16 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testFirstUndecidedDecree() {
         Ledger l = new Ledger(new TestProcessId(1));
+        Vote v = new Vote(new TestProcessId(2), 1, new Integer(666));
         
         assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
         l.setNextBallot(Ledger.FIRST_COUNTER + 2, null);
         assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
-        l.write(Ledger.FIRST_COUNTER + 2, new Integer(666));
+        l.write(Ledger.FIRST_COUNTER + 2, v);
         assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
-        l.write(Ledger.FIRST_COUNTER, new Integer(666));
+        l.write(Ledger.FIRST_COUNTER, v);
         assertEquals(Ledger.FIRST_COUNTER + 1, l.firstUndecidedDecree());
-        l.write(Ledger.FIRST_COUNTER + 1, new Integer(666));
+        l.write(Ledger.FIRST_COUNTER + 1, v);
         assertEquals(Ledger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
     }
 }
