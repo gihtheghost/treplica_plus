@@ -47,6 +47,7 @@ public class Leader  {
     protected int delta;
     protected ProcessId leader;
     protected long leaderTimestamp;
+    protected Boolean monitor;
 
     /**
      * Creates a leader election service that sends messages through the
@@ -58,6 +59,7 @@ public class Leader  {
     public Leader(Transport transport, int delta) {
         this.transport = transport;
         this.delta = delta;
+        monitor = new Boolean(true);
         leader = transport.getId();
         Thread tick = new Thread(new Tick());
         tick.setDaemon(true);
@@ -80,7 +82,7 @@ public class Leader  {
      * @param sender the sender.
      */
     public void processMessage(Serializable message, ProcessId sender) {
-        synchronized (this) {
+        synchronized (monitor) {
             if (sender.compareTo(leader) > 0) {
                 leader = sender;
             }
@@ -98,7 +100,7 @@ public class Leader  {
                         Thread.sleep(delta);
                     } catch (InterruptedException e) {
                     }
-                    synchronized (this) {
+                    synchronized (monitor) {
                         if (leader.equals(transport.getId())) {
                             transport.sendMessage(leader);
                         } else if (leaderTimestamp < (System.currentTimeMillis() - delta)) {
