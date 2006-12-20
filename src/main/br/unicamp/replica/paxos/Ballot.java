@@ -80,6 +80,13 @@ public class Ballot implements Serializable, Comparable {
     }
 
     /**
+     * @see Object#hashCode()
+     */
+    public int hashCode() {
+        return (id.hashCode() << 16) + (int) counter;
+    }
+
+    /**
      * @see java.lang.Comparable#compareTo(java.lang.Object)
      */
     public int compareTo(Object o) {

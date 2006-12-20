@@ -39,8 +39,11 @@ public class PaxosLedgerTest extends TestCase {
         Ballot b5 = new Ballot(new TestProcessId(3), 7);
         
         assertTrue(b1.equals(b4));
+        assertTrue(b1.hashCode() == b4.hashCode());
         assertFalse(b1.equals(b2));
+        assertFalse(b1.hashCode() == b2.hashCode());
         assertFalse(b1.equals(b3));
+        assertFalse(b1.hashCode() == b3.hashCode());
         assertEquals(0, b1.compareTo(b4));
         assertTrue(b1.compareTo(b2) > 0);
         assertTrue(b1.compareTo(b3) < 0);
