@@ -50,6 +50,13 @@ public class TestProcessId implements ProcessId {
     }
 
     /**
+     * @see Object#hashCode()
+     */
+    public int hashCode() {
+        return id;
+    }
+
+    /**
      * @see java.lang.Comparable#compareTo(java.lang.Object)
      */
     public int compareTo(Object o) {

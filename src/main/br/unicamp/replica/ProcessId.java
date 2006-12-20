@@ -30,6 +30,10 @@ import java.io.Serializable;
  * of process id has to be comparable (consistent with equals) to establish
  * a total order among the processes and it must be serializable so it can be
  * send inside messages. <p>
+ * 
+ * To create a comparable class fully consistent with equals it is necessary
+ * to provide implementations for the <code>compareTo</code>,
+ * <code>equals</code> and <code>hashCode</code> methods.
  *
  * @author Gustavo Maciel Dias Vieira
  */

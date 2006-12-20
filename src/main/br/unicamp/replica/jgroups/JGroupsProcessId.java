@@ -59,4 +59,12 @@ public class JGroupsProcessId implements ProcessId {
         }
         return false;
     }
+
+    /**
+     * @see Object#hashCode()
+     */
+    public int hashCode() {
+        return address.hashCode();
+    }
+    
 }

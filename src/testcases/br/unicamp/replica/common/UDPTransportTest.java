@@ -49,8 +49,11 @@ public class UDPTransportTest extends TestCase {
         assertEquals(InetAddress.getByName("127.0.0.1"), id1.getAddress());
         assertEquals(23, id1.getPort());
         assertTrue(id1.equals(id4));
+        assertTrue(id1.hashCode() == id4.hashCode());
         assertFalse(id1.equals(id2));
+        assertFalse(id1.hashCode() == id2.hashCode());
         assertFalse(id1.equals(id3));
+        assertFalse(id1.hashCode() == id3.hashCode());
         assertEquals(0, id1.compareTo(id4));
         assertTrue(id1.compareTo(id2) > 0);
         assertTrue(id1.compareTo(id3) < 0);

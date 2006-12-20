@@ -81,6 +81,13 @@ public class UDPProcessId implements ProcessId {
     }
 
     /**
+     * @see Object#hashCode()
+     */
+    public int hashCode() {
+        return (address.hashCode() << 16) + port;
+    }
+
+    /**
      * @see java.lang.Comparable#compareTo(java.lang.Object)
      */
     public int compareTo(Object o) {

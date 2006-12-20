@@ -24,6 +24,9 @@
 package br.unicamp.replica.paxos;
 
 import java.util.HashMap;
+import java.util.HashSet;
+
+import br.unicamp.replica.ProcessId;
 
 /**
  * This class holds the volatile data about an election. <p>
@@ -32,21 +35,56 @@ import java.util.HashMap;
  */
 public class Election {
     
+    public final static int WAITING_PREV_VOTE = 0;
+    public final static int WAITING_VOTED = 1;
+    
+    private int state;
     private long lastTimestamp;
-    private HashMap lastVoteQuorum;
+    private HashSet lastVoteQuorum;
+    private Ballot latestBallot;
+    private Vote winningVote;
     private HashMap votedQuorum;
     
     public Election() {
-        lastTimestamp = System.currentTimeMillis();
-        lastVoteQuorum = new HashMap();
+        state = WAITING_PREV_VOTE;
+        lastVoteQuorum = new HashSet();
+        latestBallot = null;
+        winningVote = null;
         votedQuorum = new HashMap();
+        setLastTimestamp();
+    }
+    
+    private void setLastTimestamp() {
+        lastTimestamp = System.currentTimeMillis();
     }
     
     public long getLastTimestamp() {
         return lastTimestamp;
     }
 
-    public void registerLastVote() {
-        
+    public int getState() {
+        return state;
+    }
+
+    public void setState(int state) {
+        this.state = state;
+    }
+
+    public void registerLastVote(Ballot ballot, ProcessId process, Vote vote) {
+        if (lastVoteQuorum.add(process)) {
+            if (latestBallot == null || latestBallot.compareTo(ballot) < 0) {
+                latestBallot = ballot;
+                winningVote = vote;
+            }
+            setLastTimestamp();
+        } 
+    }
+
+    public int receivedLastVote() {
+        return lastVoteQuorum.size();
+    }
+    
+    public Vote winningVote() {
+        return winningVote;
     }
 }
