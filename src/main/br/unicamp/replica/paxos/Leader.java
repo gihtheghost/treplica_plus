@@ -45,6 +45,7 @@ public class Leader  {
     
     protected Transport transport;
     protected int delta;
+    protected LeaderClient client;
     protected ProcessId leader;
     protected long leaderTimestamp;
     protected Boolean monitor;
@@ -55,10 +56,12 @@ public class Leader  {
      * 
      * @param transport the transport to send messages.
      * @param delta the delta between I-am-alive messages in milliseconds.
+     * @param client the client of this leader service.
      */
-    public Leader(Transport transport, int delta) {
+    public Leader(Transport transport, int delta, LeaderClient client) {
         this.transport = transport;
         this.delta = delta;
+        this.client = client;
         monitor = new Boolean(true);
         leader = null;
         leaderTimestamp = System.currentTimeMillis();
@@ -84,17 +87,27 @@ public class Leader  {
      * @param sender the sender.
      */
     public void processMessage(Serializable message, ProcessId sender) {
+        ProcessId newLeader = null;
         synchronized (monitor) {
             if ((leader == null && sender.compareTo(transport.getId()) > 0)
                 || (leader != null && sender.compareTo(leader) > 0)) {
                 leader = sender;
+                newLeader = leader;
             }
             if (sender.equals(leader)) {
                 leaderTimestamp = System.currentTimeMillis();
             }
         }
+        if (newLeader != null) {
+            client.leaderChange(newLeader);
+        }
     }
-    
+
+    /**
+     * This class implements the leader timeout. Every delta milliseconds
+     * it sends a I-am-alive message if it is a leader or it elects itself 
+     * as a leader if it has not received a message from the leader. <p>
+     */
     protected class Tick implements Runnable {
         public void run() {
             while (true) {
@@ -103,12 +116,21 @@ public class Leader  {
                         Thread.sleep(delta);
                     } catch (InterruptedException e) {
                     }
+                    Serializable message = null;
+                    ProcessId newLeader = null;
                     synchronized (monitor) {
                         if (transport.getId().equals(leader)) {
-                            transport.sendMessage(leader);
+                            message = transport.getId();
                         } else if (leaderTimestamp <= (System.currentTimeMillis() - delta)) {
                             leader = transport.getId();
+                            newLeader = leader;
                         }
+                    }
+                    if (message != null) {
+                        transport.sendMessage(message);
+                    }
+                    if (newLeader != null) {
+                        client.leaderChange(newLeader);
                     }
                 } catch (ReplicaException e) {
                     throw new RuntimeException(

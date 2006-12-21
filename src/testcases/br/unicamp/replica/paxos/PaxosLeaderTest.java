@@ -35,16 +35,19 @@ public class PaxosLeaderTest extends TestCase {
 
     public void testSingleLeader() throws InterruptedException {
         TestTransport t = new TestTransport();
-        Leader l = new Leader(t, 50);
+        Client lc = new Client();
+        Leader l = new Leader(t, 50, lc);
 
         assertNull(l.getLeader());
         Thread.sleep(110);
         assertEquals(t.getId(), l.getLeader());
+        assertEquals(1, lc.counter);
     }
 
     public void testNewLeader() throws InterruptedException {
         TestTransport t = new TestTransport();
-        Leader l = new Leader(t, 50);
+        Client lc = new Client();
+        Leader l = new Leader(t, 50, lc);
 
         TestProcessId leader = new TestProcessId(15);
         l.processMessage(new Integer(23), leader);
@@ -53,11 +56,13 @@ public class PaxosLeaderTest extends TestCase {
         assertEquals(t.getId(), l.getLeader());
         l.processMessage(new Integer(23), leader);
         assertEquals(leader, l.getLeader());
+        assertEquals(3, lc.counter);
     }
 
     public void testNewFollower() throws InterruptedException {
         TestTransport t = new TestTransport();
-        Leader l = new Leader(t, 50);
+        Client lc = new Client();
+        Leader l = new Leader(t, 50, lc);
 
         TestProcessId follower = new TestProcessId(5);
         l.processMessage(new Integer(23), follower);
@@ -65,6 +70,7 @@ public class PaxosLeaderTest extends TestCase {
         Thread.sleep(110);
         l.processMessage(new Integer(23), follower);
         assertEquals(t.getId(), l.getLeader());
+        assertEquals(1, lc.counter);
     }
     
     public class Client implements LeaderClient {
