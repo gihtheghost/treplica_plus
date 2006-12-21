@@ -23,7 +23,6 @@
 
 package br.unicamp.replica.paxos;
 
-import java.io.Serializable;
 import java.util.HashMap;
 
 import br.unicamp.replica.ProcessId;
@@ -88,10 +87,9 @@ public class Leader  {
     /**
      * Processes a leader election message received by the protocol. <p>
      * 
-     * @param message the message.
      * @param sender the sender.
      */
-    public void processMessage(Serializable message, ProcessId sender) {
+    public void processMessage(ProcessId sender) {
         ProcessId newLeader = null;
         synchronized (monitor) {
             if ((leader == null && sender.compareTo(transport.getId()) > 0)

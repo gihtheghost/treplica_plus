@@ -50,11 +50,11 @@ public class PaxosLeaderTest extends TestCase {
         Leader l = new Leader(t, 50, lc);
 
         TestProcessId leader = new TestProcessId(15);
-        l.processMessage(new Integer(23), leader);
+        l.processMessage(leader);
         assertEquals(leader, l.getLeader());
         Thread.sleep(110);
         assertEquals(t.getId(), l.getLeader());
-        l.processMessage(new Integer(23), leader);
+        l.processMessage(leader);
         assertEquals(leader, l.getLeader());
         assertEquals(3, lc.counter);
     }
@@ -65,10 +65,10 @@ public class PaxosLeaderTest extends TestCase {
         Leader l = new Leader(t, 50, lc);
 
         TestProcessId follower = new TestProcessId(5);
-        l.processMessage(new Integer(23), follower);
+        l.processMessage(follower);
         assertNull(l.getLeader());
         Thread.sleep(110);
-        l.processMessage(new Integer(23), follower);
+        l.processMessage(follower);
         assertEquals(t.getId(), l.getLeader());
         assertEquals(1, lc.counter);
     }
