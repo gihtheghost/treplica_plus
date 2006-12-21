@@ -24,6 +24,7 @@
 package br.unicamp.replica.paxos;
 
 import java.io.Serializable;
+import java.util.HashMap;
 
 import br.unicamp.replica.ProcessId;
 import br.unicamp.replica.ReplicaException;
@@ -38,6 +39,10 @@ import br.unicamp.replica.common.Transport;
  * The current implementation uses a delta to indicate the interval between
  * leader I-am-alive messages. It detects (or misdetects) a leader crash
  * in delta milliseconds. <p>
+ * 
+ * FIXME: It might be interesting to completely implement Chen's algorithm
+ *        with delta and ni, to determine QoS for this failure detector.
+ * FIXME: Implement a basic form of stability using uptimes in leader messages. 
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -116,11 +121,13 @@ public class Leader  {
                         Thread.sleep(delta);
                     } catch (InterruptedException e) {
                     }
-                    Serializable message = null;
+                    HashMap message = null;
                     ProcessId newLeader = null;
                     synchronized (monitor) {
                         if (transport.getId().equals(leader)) {
-                            message = transport.getId();
+                            message = new HashMap();
+                            message.put(PaxosPersistentQueue.FIELD_TYPE,
+                                        PaxosPersistentQueue.TYPE_LEADER);
                         } else if (leaderTimestamp <= (System.currentTimeMillis() - delta)) {
                             leader = transport.getId();
                             newLeader = leader;

@@ -42,6 +42,10 @@ import br.unicamp.replica.ReplicaSerializationException;
  */
 public class PaxosPersistentQueue implements PersistentQueue {
 
+    public static final Integer FIELD_TYPE = new Integer(0);
+
+    public static final Integer TYPE_LEADER = new Integer(0);
+
     public PaxosPersistentQueue() {
     }
 
