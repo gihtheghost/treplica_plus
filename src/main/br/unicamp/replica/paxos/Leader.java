@@ -60,7 +60,8 @@ public class Leader  {
         this.transport = transport;
         this.delta = delta;
         monitor = new Boolean(true);
-        leader = transport.getId();
+        leader = null;
+        leaderTimestamp = System.currentTimeMillis();
         Thread tick = new Thread(new Tick());
         tick.setDaemon(true);
         tick.start();
@@ -69,7 +70,8 @@ public class Leader  {
     /**
      * Return the current leader. <p>
      * 
-     * @return the current leader.
+     * @return the current leader; <code>null</code> if no leader is elected
+     *         yet.
      */
     public ProcessId getLeader() {
         return leader;
@@ -83,7 +85,8 @@ public class Leader  {
      */
     public void processMessage(Serializable message, ProcessId sender) {
         synchronized (monitor) {
-            if (sender.compareTo(leader) > 0) {
+            if ((leader == null && sender.compareTo(transport.getId()) > 0)
+                || (leader != null && sender.compareTo(leader) > 0)) {
                 leader = sender;
             }
             if (sender.equals(leader)) {
@@ -101,9 +104,9 @@ public class Leader  {
                     } catch (InterruptedException e) {
                     }
                     synchronized (monitor) {
-                        if (leader.equals(transport.getId())) {
+                        if (transport.getId().equals(leader)) {
                             transport.sendMessage(leader);
-                        } else if (leaderTimestamp < (System.currentTimeMillis() - delta)) {
+                        } else if (leaderTimestamp <= (System.currentTimeMillis() - delta)) {
                             leader = transport.getId();
                         }
                     }

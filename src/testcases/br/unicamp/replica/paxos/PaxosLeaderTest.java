@@ -30,28 +30,39 @@ import br.unicamp.replica.common.TestTransport;
 
 public class PaxosLeaderTest extends TestCase {
 
-    Leader l;
-    TestTransport t;
-    
     protected void setUp() {
-        t = new TestTransport();
-        l = new Leader(t, 50);
     }
 
-    public void testSingleLeader() {
+    public void testSingleLeader() throws InterruptedException {
+        TestTransport t = new TestTransport();
+        Leader l = new Leader(t, 50);
+
+        assertNull(l.getLeader());
+        Thread.sleep(110);
         assertEquals(t.getId(), l.getLeader());
     }
 
     public void testNewLeader() throws InterruptedException {
+        TestTransport t = new TestTransport();
+        Leader l = new Leader(t, 50);
+
         TestProcessId leader = new TestProcessId(15);
         l.processMessage(new Integer(23), leader);
         assertEquals(leader, l.getLeader());
-        Thread.sleep(150);
+        Thread.sleep(110);
         assertEquals(t.getId(), l.getLeader());
+        l.processMessage(new Integer(23), leader);
+        assertEquals(leader, l.getLeader());
     }
 
-    public void testNewFollower() {
+    public void testNewFollower() throws InterruptedException {
+        TestTransport t = new TestTransport();
+        Leader l = new Leader(t, 50);
+
         TestProcessId follower = new TestProcessId(5);
+        l.processMessage(new Integer(23), follower);
+        assertNull(l.getLeader());
+        Thread.sleep(110);
         l.processMessage(new Integer(23), follower);
         assertEquals(t.getId(), l.getLeader());
     }
