@@ -23,18 +23,97 @@
 
 package br.unicamp.replica.paxos;
 
+import java.util.HashMap;
+
+import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.common.Transport;
+
 
 /**
- * This class holds the volatile data about an election. <p>
+ * This class implements the proposer abstraction of Paxos. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Proposer {
     
+    protected Transport transport;
+    protected Ledger ledger;
+    protected HashMap elections;
+    
     /**
-     * Creates the volatile data about an election. <p>
+     * Creates a proposer that sends messages through the provided
+     * transport and uses the provided ledger. <p>
+     * 
+     * @param transport the transport to send messages.
+     * @param ledger the ledger.
      */
-    public Proposer() {
+    public Proposer(Transport transport, Ledger ledger) {
+        this.transport = transport;
+        this.ledger = ledger;
     }
     
+    public void activate() {
+        elections = new HashMap();
+        /* Search the ledger to discover all elections that need to be
+         * started and start them
+         */
+        synchronized (ledger) {
+            Ballot newBallot = ledger.generateNextBallotNumber();
+            for (long i = ledger.firstUndecidedDecree();
+                 i <= ledger.lastActiveDecree(); i++) {
+                /* Create ledger.isDecided */
+                if (ledger.isActive(i)) {
+                    Election election = new Election();
+                    elections.put(new Long(i), election);
+                    ledger.setLastTried(i, newBallot);
+                    /* Send message */
+                }
+            }
+        }
+        /*
+         * Start the timeout timer
+         */
+    }
+    
+    public void deactivate() {
+        /*
+         * Stop the timeout timer
+         */
+        elections = null;
+    }
+    
+    /**
+     * Processes a leader election message received by the protocol. <p>
+     * 
+     * @param sender the sender.
+     */
+    public void processMessage(HashMap message, ProcessId sender) {
+        
+    }
+    
+    
+    
+    /**
+     * This class implements the proposer timeout. Every roudtrip milliseconds
+     * it restarts all elections that have not received a message for
+     * roundtrip milliseconds. <p>
+     */
+    protected class Tick implements Runnable {
+        public void run() {
+            while (true) {
+//                try {
+//                    try {
+//                        Thread.sleep(1);
+//                    } catch (InterruptedException e) {
+//                    }
+//                    
+//                } catch (ReplicaException e) {
+//                    throw new RuntimeException(
+//                            "Exception in Proposer message receiver thread. "
+//                            + "Thread stopped!", e);
+//                }
+            }
+        }
+    }
+
 }
