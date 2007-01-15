@@ -23,6 +23,7 @@
 
 package br.unicamp.replica.paxos;
 
+import java.io.Serializable;
 import java.util.HashMap;
 
 import br.unicamp.replica.ProcessId;
@@ -38,7 +39,7 @@ public class Proposer {
     
     protected Transport transport;
     protected Ledger ledger;
-    protected HashMap elections;
+    protected HashMap ballots;
     
     /**
      * Creates a proposer that sends messages through the provided
@@ -53,22 +54,28 @@ public class Proposer {
     }
     
     public void activate() {
-        elections = new HashMap();
+        ballots = new HashMap();
         /* Search the ledger to discover all elections that need to be
          * started and start them
          */
         synchronized (ledger) {
-            BallotNumber newBallot = ledger.generateNextBallotNumber();
+            BallotNumber ballotNumber = ledger.generateNextBallotNumber();
             for (long i = ledger.firstUndecidedDecree();
                  i <= ledger.lastActiveDecree(); i++) {
+                Ballot ballot = new Ballot();
+                ballots.put(new Long(i), ballot);
+                ledger.setLastTried(i, ballotNumber);
+                Serializable proposal;
                 /* Create ledger.isDecided */
                 if (ledger.isActive(i)) {
-                    Ballot election = new Ballot();
-                    elections.put(new Long(i), election);
-                    ledger.setLastTried(i, newBallot);
-                    /* Send message */
+                    proposal = null;
+                } else {
+                    proposal = null;
                 }
+                /* Send message */
             }
+            ledger.setInactiveLastTried(ballotNumber);
+            /* Send special next ballot message for all greater than last active */ 
         }
         /*
          * Start the timeout timer
@@ -79,7 +86,7 @@ public class Proposer {
         /*
          * Stop the timeout timer
          */
-        elections = null;
+        ballots = null;
     }
     
     /**

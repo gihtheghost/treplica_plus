@@ -1,0 +1,128 @@
+/*
+ * Replica - A Replicated Objects Testbed
+ *
+ * Copyright © 2006 Gustavo Maciel Dias Vieira
+ *
+ * This file is part of Replica.
+ *
+ * Replica is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the
+ * Free Software Foundation; either version 2 of the License, or (at
+ * your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this program; if not, write to the
+ * Free Software Foundation, Inc., 59 Temple Place - Suite 330,
+ * Boston, MA 02111-1307, USA.
+ */
+
+package br.unicamp.replica.paxos;
+
+import java.util.Map;
+
+/**
+ * This class implements all messages sent by the Paxos protocol. <p>
+ * 
+ * @author Gustavo Maciel Dias Vieira
+ */
+public class PaxosMessage {
+    
+    public static final int LEADER               = 0;
+    public static final int NEXT_BALLOT          = 1;
+    public static final int NEXT_BALLOT_INACTIVE = 2;
+    public static final int LAST_VOTE            = 3;
+    public static final int LAST_VOTE_INACTIVE   = 4;
+    public static final int BEGIN_BALLOT         = 5;
+    public static final int VOTED                = 6;
+    public static final int SUCCESS              = 7;
+
+    private int type;
+    private long decreeNumber;
+    private BallotNumber ballotNumber;
+    private Vote vote;
+    private Map extraData;
+   
+    /**
+     * Creates a Paxos message with extra data. <p>
+     * 
+     * @param type the type of this message.
+     * @param decreeNumber the decree number this message refers to.
+     * @param ballotNumber the ballot number, if applicable.
+     * @param vote the vote or decree, if applicable.
+     * @param extraData a map holding extra data, if applicable.
+     */
+    public PaxosMessage(int type, long decreeNumber, BallotNumber ballotNumber,
+            Vote vote, Map extraData) {
+        this.type = type;
+        this.decreeNumber = decreeNumber;
+        this.ballotNumber = ballotNumber;
+        this.vote = vote;
+        this.extraData = extraData;
+    }
+
+    /**
+     * Creates a Paxos message without extra data. <p>
+     * 
+     * @param type the type of this message.
+     * @param decreeNumber the decree number this message refers to.
+     * @param ballotNumber the ballot number, if applicable.
+     * @param vote the vote or decree, if applicable.
+     */
+    public PaxosMessage(int type, long decreeNumber, BallotNumber ballotNumber,
+            Vote vote) {
+        this(type, decreeNumber, ballotNumber, vote, null);
+    }
+
+    /**
+     * Returns the type of this message. <p>
+     * @return the type of this message.
+     */
+    public int getType() {
+        return type;
+    }
+
+    /**
+     * Returns the decree number this message refers to. <p>
+     * 
+     * @return the decree number this message refers to.
+     */
+    public long getDecreeNumber() {
+        return decreeNumber;
+    }
+
+    /**
+     * Returns the ballot number, if applicable. <p>
+     * 
+     * @return the ballot number; <code>null</code> if this type of message
+     *         don't hold a ballot number.
+     */
+    public BallotNumber getBallotNumber() {
+        return ballotNumber;
+    }
+
+    /**
+     * Returns the vote or decree, if applicable. <p>
+     * 
+     * @return the vote or decree; <code>null</code> if this type of message
+     *         don't hold a vote or decree.
+     */
+   public Vote getVote() {
+        return vote;
+    }
+
+   /**
+    * Returns the extra data, if applicable. <p>
+    * 
+    * @return a map holding extra data; <code>null</code> if this type of message
+    *         don't hold extra data.
+    */
+    public Map getExtraData() {
+        return extraData;
+    }
+
+}
