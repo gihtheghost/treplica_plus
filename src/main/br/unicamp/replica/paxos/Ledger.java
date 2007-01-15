@@ -41,8 +41,8 @@ public class Ledger {
     private ProcessId id;
     private long nextBallotCounter;
     private ArrayList decrees;
-    private Ballot inactiveLastTried;
-    private Ballot inactiveNextBallot;
+    private BallotNumber inactiveLastTried;
+    private BallotNumber inactiveNextBallot;
     private long lastActiveDecree;
     private long firstUndecidedDecree;
     
@@ -66,9 +66,9 @@ public class Ledger {
      * specified decree. If the decree isn't active, it is activated. <p>
      * 
      * @param decreeNumber the decree number.
-     * @return the last ballot the owner of this ledger has initiated.
+     * @return the last ballot number the owner of this ledger has initiated.
      */
-    public Ballot getLastTried(long decreeNumber) {
+    public BallotNumber getLastTried(long decreeNumber) {
         activateDecree(decreeNumber);
         return ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).lastTried;
     }
@@ -78,9 +78,9 @@ public class Ledger {
      * specified decree. If the decree isn't active, it is activated. <p>  
      * 
      * @param decreeNumber the decree number.
-     * @param ballot the ballot.
+     * @param ballot the ballot number.
      */
-    public void setLastTried(long decreeNumber, Ballot ballot) {
+    public void setLastTried(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
         Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
         decree.lastTried = ballot;
@@ -90,9 +90,9 @@ public class Ledger {
      * Returns the last ballot the owner of this ledger has initiated for
      * all inactive decrees. <p>
      * 
-     * @return the last ballot the owner of this ledger has initiated.
+     * @return the last ballot number the owner of this ledger has initiated.
      */
-    public Ballot getInactiveLastTried() {
+    public BallotNumber getInactiveLastTried() {
         return inactiveLastTried;
     }
     
@@ -100,9 +100,9 @@ public class Ledger {
      * Registers the last ballot the owner of this ledger has initiated for
      * all inactive decrees. <p>
      * 
-     * @param ballot the ballot.
+     * @param ballot the ballot number.
      */
-    public void setInactiveLastTried(Ballot ballot) {
+    public void setInactiveLastTried(BallotNumber ballot) {
         inactiveLastTried = ballot;
     }
     
@@ -111,9 +111,9 @@ public class Ledger {
      * for a specified decree. If the decree isn't active, it is activated. <p>  
      * 
      * @param decreeNumber the decree number.
-     * @return the ballot the owner of this ledger has promised to vote.
+     * @return the ballot number the owner of this ledger has promised to vote.
      */
-    public Ballot getNextBallot(long decreeNumber) {
+    public BallotNumber getNextBallot(long decreeNumber) {
         activateDecree(decreeNumber);
         return ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).nextBallot;
     }
@@ -123,9 +123,9 @@ public class Ledger {
      * for a specified decree. If the decree isn't active, it is activated. <p>
      * 
      * @param decreeNumber the decree number.
-     * @param ballot the ballot.
+     * @param ballot the ballot number.
      */
-    public void setNextBallot(long decreeNumber, Ballot ballot) {
+    public void setNextBallot(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
         Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
         decree.nextBallot = ballot;
@@ -135,9 +135,9 @@ public class Ledger {
      * Returns the current ballot the owner of this ledger has promised to vote,
      * for all inactive decrees. <p>
      * 
-     * @return the current ballot the owner of this ledger has promised to vote.
+     * @return the current ballot number the owner of this ledger has promised to vote.
      */
-    public Ballot getInactiveNextBallot() {
+    public BallotNumber getInactiveNextBallot() {
         return inactiveNextBallot;
     }
     
@@ -145,9 +145,9 @@ public class Ledger {
      * Registers the current ballot the owner of this ledger has promised to vote,
      * for all inactive decrees. <p>
      * 
-     * @param ballot the ballot.
+     * @param ballot the ballot number.
      */
-    public void setInactiveNextBallot(Ballot ballot) {
+    public void setInactiveNextBallot(BallotNumber ballot) {
         inactiveNextBallot = ballot;
     }
     
@@ -228,8 +228,8 @@ public class Ledger {
      * @return a unique ballot higher than all ballots created by previous
      *         invocations of this method.
      */
-    public Ballot generateNextBallotNumber() {
-        return new Ballot(id, nextBallotCounter++);
+    public BallotNumber generateNextBallotNumber() {
+        return new BallotNumber(id, nextBallotCounter++);
     }
     
     /**
@@ -240,7 +240,7 @@ public class Ledger {
      * @return a unique ballot higher than all ballots created by previous
      *         invocations of this method.
      */
-    public Ballot generateNextBallotNumber(Ballot ballot) {
+    public BallotNumber generateNextBallotNumber(BallotNumber ballot) {
         if (ballot.getCounter() >= nextBallotCounter) {
             nextBallotCounter = ballot.getCounter() + 1;
         }
@@ -316,8 +316,8 @@ public class Ledger {
      * This class holds the data for a decree. <p>
      */
     protected class Decree {
-        protected Ballot lastTried;
-        protected Ballot nextBallot;
+        protected BallotNumber lastTried;
+        protected BallotNumber nextBallot;
         protected Vote prevVote;
         protected Vote finalVote;
     }

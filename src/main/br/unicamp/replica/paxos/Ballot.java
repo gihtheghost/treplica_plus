@@ -23,84 +23,135 @@
 
 package br.unicamp.replica.paxos;
 
-import java.io.Serializable;
+import java.util.HashSet;
 
 import br.unicamp.replica.ProcessId;
 
-
 /**
- * This class implements a paxos ballot number. <p>
+ * This class holds the volatile data about a ballot. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Ballot implements Serializable, Comparable {
-    private static final long serialVersionUID = -362042029001804396L;
+public class Ballot {
     
-    private ProcessId id;
-    private long counter;
-
+    public final static int WAITING_PREV_VOTE = 0;
+    public final static int WAITING_VOTED = 1;
+    
+    private int state;
+    private long timestamp;
+    private HashSet lastVoteQuorum;
+    private BallotNumber latestBallot;
+    private Vote winningVote;
+    private HashSet votedQuorum;
+   
     /**
-     * Creates a new ballot number. <p>
-     * 
-     * @param id the id of this process.
-     * @param counter the local counter.
+     * Creates the volatile data about a ballot. <p>
      */
-    public Ballot(ProcessId id, long counter) {
-        this.id = id;
-        this.counter = counter;
-    }
-
-    /**
-     * Returns the local counter of this ballot. <p>
-     * 
-     * @return the local counter of this ballot
-     */
-    public long getCounter() {
-        return counter;
-    }
-
-    /**
-     * Returns the id of the owner of this ballot. <p>
-     * 
-     * @return the id of the owner of this ballot
-     */
-    public long getId() {
-        return counter;
+    public Ballot() {
+        state = WAITING_PREV_VOTE;
+        lastVoteQuorum = new HashSet();
+        latestBallot = null;
+        winningVote = null;
+        votedQuorum = new HashSet();
+        setTimestamp();
     }
     
     /**
-     * @see Object#equals(Object)
+     * Sets the timestamp to the current time. <p>
      */
-    public boolean equals(Object o) {
-        if (o instanceof Ballot) {
-            Ballot ballot = (Ballot) o;
-            return counter == ballot.counter && id.equals(ballot.id);
-        }
-        return false;
+    private void setTimestamp() {
+        timestamp = System.currentTimeMillis();
     }
 
     /**
-     * @see Object#hashCode()
+     * Returns the timestamp of the last message related change to this
+     * ballot. <p>
+     * 
+     * @return the timestamp of the last message related change to this
+     *         ballot.
      */
-    public int hashCode() {
-        return (id.hashCode() << 16) + (int) counter;
+    public long getTimestamp() {
+        return timestamp;
     }
 
     /**
-     * @see java.lang.Comparable#compareTo(java.lang.Object)
+     * Returns the state of this ballot. Possible values are
+     * <code>Ballot.WAITING_PREV_VOTE</code> and
+     * <code>Ballot.WAITING_VOTED</code>. <p>
+     * 
+     * @return the state of this ballot.
      */
-    public int compareTo(Object o) {
-        Ballot ballot = (Ballot) o;
-        if (counter > ballot.counter) {
-            return 1;
-        } else if (counter < ballot.counter) {
-            return -1;
-        }
-        return id.compareTo(ballot.id);
+    public int getState() {
+        return state;
     }
 
-    public String toString() {
-        return id + "|" + counter;
+    /**
+     * Records the state of this ballot. Possible values are
+     * <code>Ballot.WAITING_PREV_VOTE</code> and
+     * <code>Ballot.WAITING_VOTED</code>. <p>
+     * 
+     * @param state the state of this ballot.
+     */
+    public void setState(int state) {
+        this.state = state;
+    }
+
+    /**
+     * Registers a last vote message. If the process has already sent a last
+     * vote message for this ballot, this method does nothing. <p>
+     * 
+     * @param ballot the ballot the last vote was cast.
+     * @param process the process who cast the last vote.
+     * @param vote the last vote.
+     */
+    public void registerLastVote(BallotNumber ballot, ProcessId process, Vote vote) {
+        if (lastVoteQuorum.add(process)) {
+            if (latestBallot == null || latestBallot.compareTo(ballot) < 0) {
+                latestBallot = ballot;
+                winningVote = vote;
+            }
+            setTimestamp();
+        } 
+    }
+
+    /**
+     * Returns the number of last votes registered for this ballot. <p>
+     * 
+     * @return the number of last votes registered for this ballot.
+     */
+    public int receivedLastVote() {
+        return lastVoteQuorum.size();
+    }
+    
+    /**
+     * Returns the winning vote among all last votes received. The winning vote
+     * is the one with the largest ballot number. <p>
+     * 
+     * @return the winning vote among all last votes received.
+     */
+    public Vote winningVote() {
+        return winningVote;
+    }
+    
+    /**
+     * Registers a voted message. If the process has already sent a
+     * voted message for this ballot, this method does nothing. <p>
+     * 
+     * @param process the process who voted.
+     */
+    public void registerVoted(ProcessId process) {
+        if (votedQuorum.add(process)) {
+            setTimestamp();
+        } 
+    }
+    
+    /**
+     * Returns the number of voted messages registered for this ballot. <p>
+     * 
+     * @return the number of voted messages registered for this ballot.
+     */
+    public int receivedVoted() {
+        return votedQuorum.size();
     }
     
 }

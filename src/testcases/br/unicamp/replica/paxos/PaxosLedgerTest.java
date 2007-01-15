@@ -32,11 +32,11 @@ public class PaxosLedgerTest extends TestCase {
     }
 
     public void testBallot() {
-        Ballot b1 = new Ballot(new TestProcessId(1), 23);
-        Ballot b2 = new Ballot(new TestProcessId(1), 5);
-        Ballot b3 = new Ballot(new TestProcessId(2), 23);
-        Ballot b4 = new Ballot(new TestProcessId(1), 23);
-        Ballot b5 = new Ballot(new TestProcessId(3), 7);
+        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
+        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
+        BallotNumber b3 = new BallotNumber(new TestProcessId(2), 23);
+        BallotNumber b4 = new BallotNumber(new TestProcessId(1), 23);
+        BallotNumber b5 = new BallotNumber(new TestProcessId(3), 7);
         
         assertTrue(b1.equals(b4));
         assertTrue(b1.hashCode() == b4.hashCode());
@@ -52,16 +52,16 @@ public class PaxosLedgerTest extends TestCase {
 
     public void testGenerateBallot() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Ballot b1 = l.generateNextBallotNumber();
-        Ballot b2 = l.generateNextBallotNumber();
+        BallotNumber b1 = l.generateNextBallotNumber();
+        BallotNumber b2 = l.generateNextBallotNumber();
         
         assertTrue(b1.compareTo(b2) < 0);
     }
     
     public void testGenerateBallotWithReference() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Ballot b1 = new Ballot(new TestProcessId(3), 7);
-        Ballot b2 = new Ballot(new TestProcessId(2), 23);
+        BallotNumber b1 = new BallotNumber(new TestProcessId(3), 7);
+        BallotNumber b2 = new BallotNumber(new TestProcessId(2), 23);
         
         assertTrue(b1.compareTo(l.generateNextBallotNumber(b1)) < 0);
         assertTrue(b2.compareTo(l.generateNextBallotNumber(b2)) < 0);
@@ -69,8 +69,8 @@ public class PaxosLedgerTest extends TestCase {
 
     public void testLastTried() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Ballot b1 = new Ballot(new TestProcessId(1), 23);
-        Ballot b2 = new Ballot(new TestProcessId(1), 42);
+        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
+        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 42);
         
         l.setLastTried(1, b1);
         assertEquals(b1, l.getLastTried(1));
@@ -81,8 +81,8 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testInactiveLastTried() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Ballot b1 = new Ballot(new TestProcessId(1), 23);
-        Ballot b2 = new Ballot(new TestProcessId(1), 42);
+        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
+        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 42);
 
         l.setInactiveLastTried(b1);
         assertEquals(b1, l.getInactiveLastTried());
@@ -95,8 +95,8 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testNextBallot() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Ballot b1 = new Ballot(new TestProcessId(1), 23);
-        Ballot b2 = new Ballot(new TestProcessId(1), 42);
+        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
+        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 42);
         
         l.setNextBallot(1, b1);
         assertEquals(b1, l.getNextBallot(1));
@@ -107,8 +107,8 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testInactiveNextBallot() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Ballot b1 = new Ballot(new TestProcessId(1), 23);
-        Ballot b2 = new Ballot(new TestProcessId(1), 42);
+        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
+        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 42);
 
         l.setInactiveNextBallot(b1);
         assertEquals(b1, l.getInactiveNextBallot());

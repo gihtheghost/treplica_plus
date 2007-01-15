@@ -32,10 +32,10 @@ public class PaxosProposerTest extends TestCase {
     }
 
     public void testLastVote() throws InterruptedException {
-        Election e = new Election();
-        Ballot b1 = new Ballot(new TestProcessId(1), 23);
-        Ballot b2 = new Ballot(new TestProcessId(1), 5);
-        Ballot b3 = new Ballot(new TestProcessId(2), 23);
+        Ballot e = new Ballot();
+        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
+        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
+        BallotNumber b3 = new BallotNumber(new TestProcessId(2), 23);
         Vote v1 = new Vote(new TestProcessId(2), 1, new Integer(666));
         Vote v2 = new Vote(new TestProcessId(3), 1, new Integer(42));
         Vote v3 = new Vote(new TestProcessId(3), 2, new Integer(69));
@@ -60,7 +60,7 @@ public class PaxosProposerTest extends TestCase {
     }
     
     public void testVoted() throws InterruptedException {
-        Election e = new Election();
+        Ballot e = new Ballot();
 
         assertEquals(0, e.receivedVoted());
         e.registerVoted(new TestProcessId(2));

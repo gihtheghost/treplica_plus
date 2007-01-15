@@ -58,12 +58,12 @@ public class Proposer {
          * started and start them
          */
         synchronized (ledger) {
-            Ballot newBallot = ledger.generateNextBallotNumber();
+            BallotNumber newBallot = ledger.generateNextBallotNumber();
             for (long i = ledger.firstUndecidedDecree();
                  i <= ledger.lastActiveDecree(); i++) {
                 /* Create ledger.isDecided */
                 if (ledger.isActive(i)) {
-                    Election election = new Election();
+                    Ballot election = new Ballot();
                     elections.put(new Long(i), election);
                     ledger.setLastTried(i, newBallot);
                     /* Send message */
