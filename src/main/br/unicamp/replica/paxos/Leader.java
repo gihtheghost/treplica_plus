@@ -23,8 +23,6 @@
 
 package br.unicamp.replica.paxos;
 
-import java.util.HashMap;
-
 import br.unicamp.replica.ProcessId;
 import br.unicamp.replica.ReplicaException;
 import br.unicamp.replica.common.Transport;
@@ -119,13 +117,12 @@ public class Leader  {
                         Thread.sleep(delta);
                     } catch (InterruptedException e) {
                     }
-                    HashMap message = null;
+                    PaxosMessage message = null;
                     ProcessId newLeader = null;
                     synchronized (monitor) {
                         if (transport.getId().equals(leader)) {
-                            message = new HashMap();
-                            message.put(PaxosPersistentQueue.FIELD_TYPE,
-                                        PaxosPersistentQueue.TYPE_LEADER);
+                            message = new PaxosMessage(PaxosMessage.LEADER,
+                                    -1, null, null);
                         } else if (leaderTimestamp <= (System.currentTimeMillis() - delta)) {
                             leader = transport.getId();
                             newLeader = leader;

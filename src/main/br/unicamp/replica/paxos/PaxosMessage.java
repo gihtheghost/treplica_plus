@@ -23,6 +23,7 @@
 
 package br.unicamp.replica.paxos;
 
+import java.io.Serializable;
 import java.util.Map;
 
 /**
@@ -30,7 +31,8 @@ import java.util.Map;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class PaxosMessage {
+public class PaxosMessage implements Serializable {
+    private static final long serialVersionUID = 2378059232461128664L;
     
     public static final int LEADER               = 0;
     public static final int NEXT_BALLOT          = 1;
