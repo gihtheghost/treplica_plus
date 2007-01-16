@@ -45,6 +45,7 @@ public class Proposer {
     protected int state;
     protected Transport transport;
     protected Ledger ledger;
+    protected int majority;
     protected HashMap ballots;
     
     /**
@@ -53,11 +54,13 @@ public class Proposer {
      * 
      * @param transport the transport to send messages.
      * @param ledger the ledger.
+     * @param majority the number of processes that stabish a majority.
      */
-    public Proposer(Transport transport, Ledger ledger) {
+    public Proposer(Transport transport, Ledger ledger, int majority) {
         state = INACTIVE;
         this.transport = transport;
         this.ledger = ledger;
+        this.majority = majority;
     }
     
     public void activate() {
@@ -120,11 +123,44 @@ public class Proposer {
                 Ballot ballot = new Ballot(vote);
                 ballots.put(new Long(decreeNumber), ballot);
                 PaxosMessage reply = new PaxosMessage(PaxosMessage.BEGIN_BALLOT,
-                        decreeNumber, ballotNumber, vote);
+                        decreeNumber, ballotNumber, vote, null);
                 transport.sendMessage(reply);
                 break;
             case PaxosMessage.LAST_VOTE:
+                decreeNumber = message.getDecreeNumber();
+                ballotNumber = ledger.getLastTried(decreeNumber);
+                if (ballotNumber.equals(message.getBallotNumber())) {
+                    ballot = (Ballot) ballots.get(new Long(decreeNumber));
+                    if (ballot != null &&
+                        ballot.getState() == Ballot.WAITING_PREV_VOTE) {
+                        ballot.registerLastVote(message.getVoteBallotNumber(),
+                                sender, message.getVote());
+                        if (ballot.receivedLastVote() >= majority) {
+                            reply = new PaxosMessage(PaxosMessage.BEGIN_BALLOT,
+                                    decreeNumber, ballotNumber,
+                                    ballot.winningVote(), null);
+                            transport.sendMessage(reply);
+                            ballot.setState(Ballot.WAITING_VOTED);
+                        }
+                    }
+                }
             case PaxosMessage.VOTED:
+                decreeNumber = message.getDecreeNumber();
+                ballotNumber = ledger.getLastTried(decreeNumber);
+                if (ballotNumber.equals(message.getBallotNumber())) {
+                    ballot = (Ballot) ballots.get(new Long(decreeNumber));
+                    if (ballot != null &&
+                        ballot.getState() == Ballot.WAITING_VOTED) {
+                        ballot.registerVoted(sender);
+                        if (ballot.receivedVoted() >= majority) {
+                            ledger.write(decreeNumber, ballot.winningVote());
+                            reply = new PaxosMessage(PaxosMessage.SUCCESS,
+                                    decreeNumber, null,
+                                    ballot.winningVote(), null);
+                            transport.sendMessage(reply);
+                        }                        
+                    }
+                }
             }
         } else if (state == ACTIVATING) {
             switch (message.getType()) {

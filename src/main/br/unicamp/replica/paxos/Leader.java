@@ -122,7 +122,7 @@ public class Leader  {
                     synchronized (monitor) {
                         if (transport.getId().equals(leader)) {
                             message = new PaxosMessage(PaxosMessage.LEADER,
-                                    -1, null, null);
+                                    -1, null, null, null);
                         } else if (leaderTimestamp <= (System.currentTimeMillis() - delta)) {
                             leader = transport.getId();
                             newLeader = leader;

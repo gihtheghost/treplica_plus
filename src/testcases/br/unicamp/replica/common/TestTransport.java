@@ -26,6 +26,7 @@ package br.unicamp.replica.common;
 import java.io.Serializable;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import br.unicamp.replica.ProcessId;
 
@@ -61,7 +62,11 @@ public class TestTransport implements Transport {
      * @see Transport#receiveMessage(int)
      */
     public synchronized Message receiveMessage(int timeout) {
-        return (Message) messages.removeFirst();
+        try {
+            return (Message) messages.removeFirst();
+        } catch (NoSuchElementException e) {
+            return null;
+        }
     }
     
     /**

@@ -81,25 +81,54 @@ public class PaxosProposerTest extends TestCase {
     public void testActivation() {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = new Proposer(t, l);
+        Proposer proposer = new Proposer(t, l, 2);
         activate(proposer);
         /* Check in the message history if it is active. */
     }
     
-    public void testPassMessage() throws ReplicaException {
+    public void testFastVoteSequence() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = new Proposer(t, l);
+        Proposer proposer = new Proposer(t, l, 2);
         activate(proposer);
+        BallotNumber nextBallot = l.getInactiveLastTried();
+        long decreeNumber = l.lastActiveDecree() + 1;
         Vote v = new Vote(t.getId(), 1, new Integer(666));
+        
         PaxosMessage m = new PaxosMessage(PaxosMessage.PASS,
-                Ledger.NULL_COUNTER, null, v);
+                Ledger.NULL_COUNTER, null, v, null);
         proposer.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
-        assertTrue(m.getDecreeNumber() != Ledger.NULL_COUNTER);
-        assertNotNull(m.getBallotNumber());
+        assertEquals(decreeNumber, m.getDecreeNumber());
+        assertEquals(nextBallot, m.getBallotNumber());
         assertEquals(v, m.getVote());
+        
+        m = new PaxosMessage(PaxosMessage.VOTED, decreeNumber, nextBallot,
+                null, null);
+        proposer.processMessage(m, t.getId());
+        assertNull(t.receiveMessage());
+        proposer.processMessage(m, t.getId());
+        assertNull(t.receiveMessage());
+        proposer.processMessage(m, new TestProcessId(2));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.SUCCESS, m.getType());
+        assertEquals(decreeNumber, m.getDecreeNumber());
+        assertNull(m.getBallotNumber());
+        assertEquals(v, m.getVote());
+    }
+
+    public void testSlowVoteSequence() {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = new Proposer(t, l, 2);
+        activate(proposer);
+    
+        // Start ballot
+        
+        // lastvoted
+        
+        // Voted?
     }
     
     private static void activate(Proposer proposer) {

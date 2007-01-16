@@ -48,6 +48,7 @@ public class PaxosMessage implements Serializable {
     private long decreeNumber;
     private BallotNumber ballotNumber;
     private Vote vote;
+    private BallotNumber voteBallotNumber;
     private Map extraData;
    
     /**
@@ -57,14 +58,16 @@ public class PaxosMessage implements Serializable {
      * @param decreeNumber the decree number this message refers to.
      * @param ballotNumber the ballot number, if applicable.
      * @param vote the vote or decree, if applicable.
+     * @param voteBallotNumber the ballot number the vote was cast, if applicable.
      * @param extraData a map holding extra data, if applicable.
      */
     public PaxosMessage(int type, long decreeNumber, BallotNumber ballotNumber,
-            Vote vote, Map extraData) {
+            Vote vote, BallotNumber voteBallotNumber, Map extraData) {
         this.type = type;
         this.decreeNumber = decreeNumber;
         this.ballotNumber = ballotNumber;
         this.vote = vote;
+        this.voteBallotNumber = voteBallotNumber;
         this.extraData = extraData;
     }
 
@@ -75,10 +78,11 @@ public class PaxosMessage implements Serializable {
      * @param decreeNumber the decree number this message refers to.
      * @param ballotNumber the ballot number, if applicable.
      * @param vote the vote or decree, if applicable.
+     * @param voteBallotNumber the ballot number the vote was cast, if applicable.
      */
     public PaxosMessage(int type, long decreeNumber, BallotNumber ballotNumber,
-            Vote vote) {
-        this(type, decreeNumber, ballotNumber, vote, null);
+            Vote vote, BallotNumber voteBallotNumber) {
+        this(type, decreeNumber, ballotNumber, vote, voteBallotNumber, null);
     }
 
     /**
@@ -117,6 +121,16 @@ public class PaxosMessage implements Serializable {
    public Vote getVote() {
         return vote;
     }
+
+   /**
+    * Returns the vote or decree, if applicable. <p>
+    * 
+    * @return the ballot number the vote was cast; <code>null</code> if this
+    *         type of message don't hold this ballot number.
+    */
+  public BallotNumber getVoteBallotNumber() {
+       return voteBallotNumber;
+   }
 
    /**
     * Returns the extra data, if applicable. <p>
