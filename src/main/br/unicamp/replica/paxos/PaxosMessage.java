@@ -35,13 +35,14 @@ public class PaxosMessage implements Serializable {
     private static final long serialVersionUID = 2378059232461128664L;
     
     public static final int LEADER               = 0;
-    public static final int NEXT_BALLOT          = 1;
-    public static final int NEXT_BALLOT_INACTIVE = 2;
-    public static final int LAST_VOTE            = 3;
-    public static final int LAST_VOTE_INACTIVE   = 4;
-    public static final int BEGIN_BALLOT         = 5;
-    public static final int VOTED                = 6;
-    public static final int SUCCESS              = 7;
+    public static final int PASS                 = 1;
+    public static final int NEXT_BALLOT          = 2;
+    public static final int NEXT_BALLOT_INACTIVE = 3;
+    public static final int LAST_VOTE            = 4;
+    public static final int LAST_VOTE_INACTIVE   = 5;
+    public static final int BEGIN_BALLOT         = 6;
+    public static final int VOTED                = 7;
+    public static final int SUCCESS              = 8;
 
     private int type;
     private long decreeNumber;

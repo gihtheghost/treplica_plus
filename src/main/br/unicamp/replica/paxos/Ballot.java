@@ -45,7 +45,8 @@ public class Ballot {
     private HashSet votedQuorum;
    
     /**
-     * Creates the volatile data about a ballot. <p>
+     * Creates the volatile data about a ballot in the
+     * <code>Ballot.WAITING_PREV_VOTE</code> state. <p>
      */
     public Ballot() {
         state = WAITING_PREV_VOTE;
@@ -55,7 +56,20 @@ public class Ballot {
         votedQuorum = new HashSet();
         setTimestamp();
     }
-    
+
+    /**
+     * Creates the volatile data about a ballot in the
+     * <code>Ballot.WAITING_VOTED</code> state, registering the winning
+     * vote. <p>
+     * 
+     * @param winningVote the winning vote waiting to be voted.
+     */
+    public Ballot(Vote winningVote) {
+        this();
+        state = WAITING_VOTED;
+        this.winningVote = winningVote;
+    }
+
     /**
      * Sets the timestamp to the current time. <p>
      */

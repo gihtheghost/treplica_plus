@@ -24,14 +24,17 @@
 package br.unicamp.replica.paxos;
 
 import junit.framework.TestCase;
+import br.unicamp.replica.ReplicaException;
 import br.unicamp.replica.common.TestProcessId;
+import br.unicamp.replica.common.TestTransport;
+import br.unicamp.replica.common.Transport;
 
 public class PaxosProposerTest extends TestCase {
 
     protected void setUp() {
     }
 
-    public void testLastVote() throws InterruptedException {
+    public void testLastVoteCounting() throws InterruptedException {
         Ballot e = new Ballot();
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
@@ -59,7 +62,7 @@ public class PaxosProposerTest extends TestCase {
         assertTrue(timestamp < e.getTimestamp());
     }
     
-    public void testVoted() throws InterruptedException {
+    public void testVotedCounting() throws InterruptedException {
         Ballot e = new Ballot();
 
         assertEquals(0, e.receivedVoted());
@@ -75,4 +78,31 @@ public class PaxosProposerTest extends TestCase {
         assertTrue(timestamp < e.getTimestamp());
     }
 
+    public void testActivation() {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = new Proposer(t, l);
+        activate(proposer);
+        /* Check in the message history if it is active. */
+    }
+    
+    public void testPassMessage() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = new Proposer(t, l);
+        activate(proposer);
+        Vote v = new Vote(t.getId(), 1, new Integer(666));
+        PaxosMessage m = new PaxosMessage(PaxosMessage.PASS,
+                Ledger.NULL_COUNTER, null, v);
+        proposer.processMessage(m, t.getId());
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertTrue(m.getDecreeNumber() != Ledger.NULL_COUNTER);
+        assertNotNull(m.getBallotNumber());
+        assertEquals(v, m.getVote());
+    }
+    
+    private static void activate(Proposer proposer) {
+        proposer.activate();
+    }
 }

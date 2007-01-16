@@ -23,10 +23,11 @@
 
 package br.unicamp.replica.paxos;
 
-import java.io.Serializable;
 import java.util.HashMap;
 
 import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.ReplicaIOException;
+import br.unicamp.replica.ReplicaSerializationException;
 import br.unicamp.replica.common.Transport;
 
 
@@ -37,6 +38,11 @@ import br.unicamp.replica.common.Transport;
  */
 public class Proposer {
     
+    protected static final int ACTIVE     = 0;
+    protected static final int INACTIVE   = 1;
+    protected static final int ACTIVATING = 2;
+
+    protected int state;
     protected Transport transport;
     protected Ledger ledger;
     protected HashMap ballots;
@@ -49,37 +55,42 @@ public class Proposer {
      * @param ledger the ledger.
      */
     public Proposer(Transport transport, Ledger ledger) {
+        state = INACTIVE;
         this.transport = transport;
         this.ledger = ledger;
     }
     
     public void activate() {
         ballots = new HashMap();
-        /* Search the ledger to discover all elections that need to be
-         * started and start them
-         */
-        synchronized (ledger) {
-            BallotNumber ballotNumber = ledger.generateNextBallotNumber();
-            for (long i = ledger.firstUndecidedDecree();
-                 i <= ledger.lastActiveDecree(); i++) {
-                Ballot ballot = new Ballot();
-                ballots.put(new Long(i), ballot);
-                ledger.setLastTried(i, ballotNumber);
-                Serializable proposal;
-                /* Create ledger.isDecided */
-                if (ledger.isActive(i)) {
-                    proposal = null;
-                } else {
-                    proposal = null;
-                }
-                /* Send message */
-            }
-            ledger.setInactiveLastTried(ballotNumber);
-            /* Send special next ballot message for all greater than last active */ 
-        }
-        /*
-         * Start the timeout timer
-         */
+        ledger.setInactiveLastTried(ledger.generateNextBallotNumber());
+        
+//        /* Search the ledger to discover all elections that need to be
+//         * started and start them
+//         */
+//        synchronized (ledger) {
+//            BallotNumber ballotNumber = ledger.generateNextBallotNumber();
+//            for (long i = ledger.firstUndecidedDecree();
+//                 i <= ledger.lastActiveDecree(); i++) {
+//                Ballot ballot = new Ballot();
+//                ballots.put(new Long(i), ballot);
+//                ledger.setLastTried(i, ballotNumber);
+//                Serializable proposal;
+//                /* Create ledger.isDecided */
+//                if (ledger.isActive(i)) {
+//                    proposal = null;
+//                } else {
+//                    proposal = null;
+//                }
+//                /* Send message */
+//            }
+//            ledger.setInactiveLastTried(ballotNumber);
+//            /* Send special next ballot message for all greater than last active */ 
+//        }
+//        /*
+//         * Start the timeout timer
+//         */
+        
+        state = ACTIVE;
     }
     
     public void deactivate() {
@@ -87,15 +98,39 @@ public class Proposer {
          * Stop the timeout timer
          */
         ballots = null;
+        state = INACTIVE;
     }
     
     /**
-     * Processes a leader election message received by the protocol. <p>
+     * Processes a proposer message received by the protocol. <p>
      * 
-     * @param sender the sender.
+     * @param message the message received.
+     * @param sender the message sender.
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws ReplicaIOException if an I/O error occurs.
      */
-    public void processMessage(HashMap message, ProcessId sender) {
-        
+    public void processMessage(PaxosMessage message, ProcessId sender)
+            throws ReplicaIOException, ReplicaSerializationException {
+        if (state == ACTIVE) {
+            switch (message.getType()) {
+            case PaxosMessage.PASS:
+                long decreeNumber = ledger.lastActiveDecree() + 1;
+                BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
+                Vote vote = message.getVote();
+                Ballot ballot = new Ballot(vote);
+                ballots.put(new Long(decreeNumber), ballot);
+                PaxosMessage reply = new PaxosMessage(PaxosMessage.BEGIN_BALLOT,
+                        decreeNumber, ballotNumber, vote);
+                transport.sendMessage(reply);
+                break;
+            case PaxosMessage.LAST_VOTE:
+            case PaxosMessage.VOTED:
+            }
+        } else if (state == ACTIVATING) {
+            switch (message.getType()) {
+            case PaxosMessage.LAST_VOTE_INACTIVE:
+            }
+        }
     }
     
     
