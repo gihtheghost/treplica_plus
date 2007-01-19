@@ -28,7 +28,8 @@ import java.util.HashSet;
 import br.unicamp.replica.ProcessId;
 
 /**
- * This class holds the volatile data about a ballot. <p>
+ * This class holds the volatile data about a ballot. A winning vote of
+ * <code>null</code> indicates a no-op decree. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -45,29 +46,33 @@ public class Ballot {
     private HashSet votedQuorum;
    
     /**
-     * Creates the volatile data about a ballot in the
-     * <code>Ballot.WAITING_PREV_VOTE</code> state. <p>
+     * Creates the volatile data about a ballot in a provided state and
+     * sets the winning vote. Possible states are
+     * <code>Ballot.WAITING_PREV_VOTE</code> and
+     * <code>Ballot.WAITING_VOTED</code>. <p>
+     * 
+     * @param state the state.
+     * @param winningVote the winning vote.
      */
-    public Ballot() {
-        state = WAITING_PREV_VOTE;
+    public Ballot(int state, Vote winningVote) {
+        this.state = state;
         lastVoteQuorum = new HashSet();
         latestBallot = null;
-        winningVote = null;
+        this.winningVote = winningVote;
         votedQuorum = new HashSet();
         setTimestamp();
     }
 
     /**
-     * Creates the volatile data about a ballot in the
-     * <code>Ballot.WAITING_VOTED</code> state, registering the winning
-     * vote. <p>
+     * Creates the volatile data about a ballot in a provided state.
+     * Possible states are <code>Ballot.WAITING_PREV_VOTE</code> and
+     * <code>Ballot.WAITING_VOTED</code>. <p>
      * 
-     * @param winningVote the winning vote waiting to be voted.
+     * @param state the state.
+     * @param winningVote the winning vote.
      */
-    public Ballot(Vote winningVote) {
-        this();
-        state = WAITING_VOTED;
-        this.winningVote = winningVote;
+    public Ballot(int state) {
+        this(state, null);
     }
 
     /**
@@ -114,6 +119,8 @@ public class Ballot {
      * Registers a last vote message. If the process has already sent a last
      * vote message for this ballot, this method does nothing. <p>
      * 
+     * FIXME: Count never voted (null) correctly. And test it.
+     * 
      * @param ballot the ballot the last vote was cast.
      * @param process the process who cast the last vote.
      * @param vote the last vote.
@@ -143,10 +150,19 @@ public class Ballot {
      * 
      * @return the winning vote among all last votes received.
      */
-    public Vote winningVote() {
+    public Vote getWinningVote() {
         return winningVote;
     }
     
+    /**
+     * Forcibly sets the winning vote regardless of the last votes received. <p>
+     * 
+     * @param winningVote the new winning vote.
+     */
+    public void setWinningVote(Vote winningVote) {
+        this.winningVote = winningVote;
+    }
+
     /**
      * Registers a voted message. If the process has already sent a
      * voted message for this ballot, this method does nothing. <p>
