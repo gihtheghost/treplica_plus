@@ -28,8 +28,7 @@ import java.util.HashSet;
 import br.unicamp.replica.ProcessId;
 
 /**
- * This class holds the volatile data about a ballot. A winning vote of
- * <code>null</code> indicates a no-op decree. <p>
+ * This class holds the volatile data about a ballot. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -49,7 +48,14 @@ public class Ballot {
      * Creates the volatile data about a ballot in a provided state and
      * sets the winning proposal. Possible states are
      * <code>Ballot.WAITING_PREV_VOTE</code> and
-     * <code>Ballot.WAITING_VOTED</code>. <p>
+     * <code>Ballot.WAITING_VOTED</code>. A <code>null</code> proposal
+     * is considered to be an empty message. <p>
+     * 
+     * When created in the state <code>Ballot.WAITING_PREV_VOTE</code>, a
+     * winning proposal set in this constructor will remain if all members
+     * of a majority sent LAST_VOTE messages with <code>null</code> votes.
+     * When created in the state <code>Ballot.WAITING_VOTED</code>, the
+     * winning proposal is considered to be consistent and ready to vote.
      * 
      * @param state the state.
      * @param winningProposal the winning proposal.
@@ -64,8 +70,9 @@ public class Ballot {
     }
 
     /**
-     * Creates the volatile data about a ballot in a provided state.
-     * Possible states are <code>Ballot.WAITING_PREV_VOTE</code> and
+     * Creates the volatile data about a ballot in a provided state and
+     * with <code>null</code> as proposal. Possible states are
+     * <code>Ballot.WAITING_PREV_VOTE</code> and
      * <code>Ballot.WAITING_VOTED</code>. <p>
      * 
      * @param state the state.
@@ -118,8 +125,6 @@ public class Ballot {
      * Registers a last vote message. If the process has already sent a last
      * vote message for this ballot, this method does nothing. <p>
      * 
-     * FIXME: Count never voted (null) correctly. And test it.
-     * 
      * @param process the process who cast the last vote.
      * @param vote the last vote.
      */
@@ -148,9 +153,9 @@ public class Ballot {
     /**
      * Returns the winning proposal. The winning proposal is the one present
      * in the vote with the largest ballot number, or the proposal set in the
-     * constructor if all votes were to the <code>null</code> proposal. <p>
+     * constructor if all last votes received were <code>null</code>. <p>
      * 
-     * @return the winning vote among all last votes received.
+     * @return the winning proposal.
      */
     public Proposal getWinningProposal() {
         return winningProposal;
