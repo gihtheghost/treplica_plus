@@ -121,12 +121,13 @@ public class PaxosLedgerTest extends TestCase {
 
     public void testPrevVote() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Vote v1 = new Vote(new TestProcessId(2), 1, new Integer(666));
-        Vote v2 = new Vote(new TestProcessId(3), 1, new Integer(42));
+        BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
+        Vote v1 = new Vote(b, new Proposal(new TestProcessId(2), 1, new Integer(666)));
+        Vote v2 = new Vote(b, new Proposal(new TestProcessId(3), 1, new Integer(42)));
         
         l.setPrevVote(1, v1);
         assertNull(l.getPrevVote(1));
-        l.setNextBallot(1, null);
+        l.setNextBallot(1, b);
         assertNull(l.getPrevVote(1));
         l.setPrevVote(1, v1);
         assertEquals(v1, l.getPrevVote(1));
@@ -136,8 +137,9 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testReadWrite() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Vote v1 = new Vote(new TestProcessId(2), 1, new Integer(666));
-        Vote v2 = new Vote(new TestProcessId(3), 1, new Integer(42));
+        BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
+        Vote v1 = new Vote(b, new Proposal(new TestProcessId(2), 1, new Integer(666)));
+        Vote v2 = new Vote(b, new Proposal(new TestProcessId(3), 1, new Integer(42)));
         
         l.write(1, v1);
         assertEquals(v1, l.read(1));
@@ -159,15 +161,17 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testLastActive() {
         Ledger l = new Ledger(new TestProcessId(1));
+        BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
+        Vote v = new Vote(b, new Proposal(new TestProcessId(2), 1, new Integer(666)));
 
         assertEquals(Ledger.NULL_COUNTER, l.lastActiveDecree());
         l.setNextBallot(2, null);
         assertEquals(2, l.lastActiveDecree());
-        l.write(2, new Vote(new TestProcessId(2), 1, new Integer(666)));
+        l.write(2, v);
         assertEquals(2, l.lastActiveDecree());
         l.setLastTried(4, null);
         assertEquals(4, l.lastActiveDecree());
-        l.write(6, new Vote(new TestProcessId(2), 1, new Integer(666)));
+        l.write(6, v);
         assertEquals(6, l.lastActiveDecree());
         l.read(23);
         l.setPrevVote(23, null);
@@ -177,7 +181,8 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testFirstUndecidedDecree() {
         Ledger l = new Ledger(new TestProcessId(1));
-        Vote v = new Vote(new TestProcessId(2), 1, new Integer(666));
+        BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
+        Vote v = new Vote(b, new Proposal(new TestProcessId(2), 1, new Integer(666)));
         
         assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
         l.setNextBallot(Ledger.FIRST_COUNTER + 2, null);

@@ -133,6 +133,9 @@ public class Proposer {
      * Processes a <code>PaxosMessage.PASS</code> message received by the
      * proposer. <p>
      * 
+     * FIXME: Make a resquest for a proposal to be for a specific decree
+     * number, so the requester can know if it was passed.
+     * 
      * @param message the message received.
      * @throws ReplicaSerializationException if a serialization error occurs.
      * @throws ReplicaIOException if an I/O error occurs.
@@ -213,6 +216,15 @@ public class Proposer {
     
     /**
      * This class implements the recovery process. <p>
+     * 
+     * FIXME: The recovery process has a major problem that affects performance.
+     * It is possible for a leader to receive a majority of LAST_VOTES_INACTIVE
+     * just before a non-leader (but believing its a leader) does the same
+     * with a *greater* ballot number. In this case, all new ballots will
+     * timeout at least once until the current leader discovers it must
+     * increase its ballot number and start again. That is the normal operation
+     * of the algorithm, but the fact that leader has to restart *all* new
+     * elections, even with no failures, seriously hits performance. 
      */
     protected class Recovery implements Runnable {
         
@@ -308,6 +320,9 @@ public class Proposer {
                     }
                 }
             }
+            /**
+             * FIXME: Check if this loop males sense in all boundary conditions.
+             */
             for (long i = ledger.firstUndecidedDecree();
                  i <= ledger.lastActiveDecree(); i++) {
                 if (ledger.isActive(i) && ledger.read(i) == null) {

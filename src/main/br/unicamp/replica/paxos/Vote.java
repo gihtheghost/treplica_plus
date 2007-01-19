@@ -23,68 +23,54 @@
 
 package br.unicamp.replica.paxos;
 
-import java.io.Serializable;
-
-import br.unicamp.replica.ProcessId;
 
 /**
- * This class represents a vote for some decree. <p>
+ * This class represents a vote in a ballot for some decree. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Vote {
     
-    private ProcessId id;
-    private long counter;
-    private Serializable message;
+    private BallotNumber ballotNumber;
+    private Proposal proposal;
 
     /**
      * Creates a new vote. <p>
      * 
-     * @param id the id of the process proposing this vote.
-     * @param counter the counter of this vote, unique for <code>id</code>.
-     * @param message the message this vote proposes.
+     * @param ballotNumber the ballot number for which this vote was cast.
+     * @param proposal the proposal voted.
      */
-    public Vote(ProcessId id, long counter, Serializable message) {
-        this.id = id;
-        this.counter = counter;
-        this.message = message;
+    public Vote(BallotNumber ballotNumber, Proposal proposal) {
+        this.ballotNumber = ballotNumber;
+        this.proposal = proposal;
     }
 
     /**
-     * Returns the process proposing this vote. <p>
+     * Returns the ballot number for which this vote was cast. <p>
      * 
-     * @return the process proposing this vote.
+     * @return the ballot number for which this vote was cast.
      */
-    public ProcessId getId() {
-        return id;
+    public BallotNumber getBallotNumber() {
+        return ballotNumber;
     }
 
     /**
-     * Returns the counter of this vote. <p>
+     * Returns the proposal voted. <p>
      * 
-     * @return the counter of this vote.
+     * @return the proposal voted.
      */
-    public long getCounter() {
-        return counter;
+    public Proposal getProposal() {
+        return proposal;
     }
 
-    /**
-     * Returns the message this vote proposes. <p>
-     * 
-     * @return the message this vote proposes.
-     */
-    public Serializable getMessage() {
-        return message;
-    }
-    
     /**
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
         if (o instanceof Vote) {
             Vote vote = (Vote) o;
-            return counter == vote.counter && id.equals(vote.id);
+            return ballotNumber.equals(vote.ballotNumber)
+                   && proposal.equals(vote.proposal);
         }
         return false;
     }
@@ -93,7 +79,7 @@ public class Vote {
      * @see Object#hashCode()
      */
     public int hashCode() {
-        return (id.hashCode() << 16) + (int) counter;
+        return (ballotNumber.hashCode() << 16) + proposal.hashCode();
     }
 
 }

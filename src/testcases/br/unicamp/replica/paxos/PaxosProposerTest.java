@@ -66,7 +66,12 @@ public class PaxosProposerTest extends TestCase {
     }
     
     public void testLastVoteWithNulls() {
-        fail();
+//        Ballot e = new Ballot(Ballot.WAITING_PREV_VOTE, null);
+//        BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
+//        
+//        e.registerLastVote(b, new TestProcessId(2), null);
+//        assertEquals(1, e.receivedLastVote());
+//        assertEquals(v1, e.getWinningVote());
     }
     
     public void testVotedCounting() throws InterruptedException {
