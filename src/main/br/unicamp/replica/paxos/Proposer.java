@@ -145,7 +145,7 @@ public class Proposer {
         long decreeNumber = ledger.lastActiveDecree() + 1;
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         Vote vote = message.getVote();
-        Ballot ballot = new Ballot(Ballot.WAITING_VOTED, vote);
+        Ballot ballot = new Ballot(Ballot.WAITING_VOTED, vote.getProposal());
         ballots.put(new Long(decreeNumber), ballot);
         PaxosMessage reply = new PaxosMessage(PaxosMessage.BEGIN_BALLOT,
                 decreeNumber, ballotNumber, vote, null);
@@ -169,16 +169,16 @@ public class Proposer {
             Ballot ballot = (Ballot) ballots.get(new Long(decreeNumber));
             if (ballot != null &&
                 ballot.getState() == Ballot.WAITING_PREV_VOTE) {
-                ballot.registerLastVote(message.getVoteBallotNumber(),
-                        sender, message.getVote());
+                ballot.registerLastVote(sender, message.getVote());
                 if (ballot.receivedLastVote() >= majority) {
-                    if (ballot.getWinningVote() == null) {
+                    if (ballot.getWinningProposal() == null) {
                         /* FIXME: Generate no-op vote using standard mechanism. */
-                        ballot.setWinningVote(new Vote(transport.getId(), -1, null));
+                        //ballot.setWinningVote(new Vote(transport.getId(), -1, null));
                     }
+                    /* FIXME: This reply is wrong. */
                     PaxosMessage reply = new PaxosMessage(
                             PaxosMessage.BEGIN_BALLOT, decreeNumber, 
-                            ballotNumber, ballot.getWinningVote(), null);
+                            ballotNumber, null, null);
                     transport.sendMessage(reply);
                     ballot.setState(Ballot.WAITING_VOTED);
                 }
@@ -205,10 +205,11 @@ public class Proposer {
                 ballot.getState() == Ballot.WAITING_VOTED) {
                 ballot.registerVoted(sender);
                 if (ballot.receivedVoted() >= majority) {
-                    ledger.write(decreeNumber, ballot.getWinningVote());
-                    PaxosMessage reply = new PaxosMessage(PaxosMessage.SUCCESS,
-                            decreeNumber, null, ballot.getWinningVote(), null);
-                    transport.sendMessage(reply);
+                    /* FIXME: These two are wrong. */
+//                    ledger.write(decreeNumber, ballot.getWinningVote());
+//                    PaxosMessage reply = new PaxosMessage(PaxosMessage.SUCCESS,
+//                            decreeNumber, null, ballot.getWinningVote(), null);
+//                    transport.sendMessage(reply);
                 }                        
             }
         }
@@ -384,7 +385,7 @@ public class Proposer {
                                 null, null);
                     transport.sendMessage(reply);
                     ballot = new Ballot(Ballot.WAITING_PREV_VOTE,
-                                        ballot.getWinningVote());
+                                        ballot.getWinningProposal());
                     ballots.put(new Long(decreeNumber), ballot);
                 }
             }

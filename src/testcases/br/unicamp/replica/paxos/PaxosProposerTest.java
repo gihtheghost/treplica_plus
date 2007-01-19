@@ -42,36 +42,43 @@ public class PaxosProposerTest extends TestCase {
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
         BallotNumber b3 = new BallotNumber(new TestProcessId(2), 23);
-        Vote v1 = new Vote(new TestProcessId(2), 1, new Integer(666));
-        Vote v2 = new Vote(new TestProcessId(3), 1, new Integer(42));
-        Vote v3 = new Vote(new TestProcessId(3), 2, new Integer(69));
+        Proposal p1 = new Proposal(new TestProcessId(2), 1, new Integer(666));
+        Proposal p2 = new Proposal(new TestProcessId(3), 1, new Integer(42));
+        Proposal p3 = new Proposal(new TestProcessId(3), 2, new Integer(69));
+        Vote v1 = new Vote(b1, p1);
+        Vote v2 = new Vote(b2, p2);
+        Vote v3 = new Vote(b3, p3);
 
         long timestamp = e.getTimestamp();
         Thread.sleep(10);
         assertEquals(0, e.receivedLastVote());
-        assertNull(e.getWinningVote());
-        e.registerLastVote(b1, new TestProcessId(2), v1);
+        assertNull(e.getWinningProposal());
+        e.registerLastVote(new TestProcessId(2), v1);
         assertEquals(1, e.receivedLastVote());
-        assertEquals(v1, e.getWinningVote());
-        e.registerLastVote(b1, new TestProcessId(2), v1);
+        assertEquals(p1, e.getWinningProposal());
+        assertEquals(new Integer(666), e.getWinningProposal().getMessage());
+        e.registerLastVote(new TestProcessId(2), v1);
         assertEquals(1, e.receivedLastVote());
-        assertEquals(v1, e.getWinningVote());
-        e.registerLastVote(b2, new TestProcessId(3), v2);
+        assertEquals(p1, e.getWinningProposal());
+        assertEquals(new Integer(666), e.getWinningProposal().getMessage());
+        e.registerLastVote(new TestProcessId(3), v2);
         assertEquals(2, e.receivedLastVote());
-        assertEquals(v1, e.getWinningVote());
-        e.registerLastVote(b3, new TestProcessId(4), v3);
+        assertEquals(p1, e.getWinningProposal());
+        assertEquals(new Integer(666), e.getWinningProposal().getMessage());
+        e.registerLastVote(new TestProcessId(4), v3);
         assertEquals(3, e.receivedLastVote());
-        assertEquals(v3, e.getWinningVote());
+        assertEquals(p3, e.getWinningProposal());
+        assertEquals(new Integer(69), e.getWinningProposal().getMessage());
         assertTrue(timestamp < e.getTimestamp());
     }
     
     public void testLastVoteWithNulls() {
-//        Ballot e = new Ballot(Ballot.WAITING_PREV_VOTE, null);
-//        BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
-//        
-//        e.registerLastVote(b, new TestProcessId(2), null);
-//        assertEquals(1, e.receivedLastVote());
-//        assertEquals(v1, e.getWinningVote());
+        Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
+        Ballot e = new Ballot(Ballot.WAITING_PREV_VOTE, p);
+        
+        e.registerLastVote(new TestProcessId(2), null);
+        assertEquals(1, e.receivedLastVote());
+        assertEquals(p, e.getWinningProposal());
     }
     
     public void testVotedCounting() throws InterruptedException {
@@ -110,7 +117,8 @@ public class PaxosProposerTest extends TestCase {
                 nextBallot, null, null, extraData);
         proposer.processMessage(m, new TestProcessId(1));
         proposer.processMessage(m, new TestProcessId(2));
-        Vote v = new Vote(t.getId(), 1, new Integer(666));
+        /** FIXME: We ask to pass a *proposal* */
+        Vote v = new Vote(null, new Proposal(t.getId(), 1, new Integer(666)));
         m = new PaxosMessage(PaxosMessage.PASS,
                 Ledger.NULL_COUNTER, null, v, null);
         proposer.processMessage(m, t.getId());
@@ -128,7 +136,8 @@ public class PaxosProposerTest extends TestCase {
         activate(t, proposer);
         BallotNumber nextBallot = l.getInactiveLastTried();
         long decreeNumber = l.lastActiveDecree() + 1;
-        Vote v = new Vote(t.getId(), 1, new Integer(666));
+        /** FIXME: We ask to pass a *proposal* */
+        Vote v = new Vote(null, new Proposal(t.getId(), 1, new Integer(666)));
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.PASS,
                 Ledger.NULL_COUNTER, null, v, null);

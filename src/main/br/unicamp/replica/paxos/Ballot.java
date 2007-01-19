@@ -41,24 +41,24 @@ public class Ballot {
     private int state;
     private long timestamp;
     private HashSet lastVoteQuorum;
-    private BallotNumber latestBallot;
     private Vote winningVote;
+    private Proposal winningProposal;
     private HashSet votedQuorum;
    
     /**
      * Creates the volatile data about a ballot in a provided state and
-     * sets the winning vote. Possible states are
+     * sets the winning proposal. Possible states are
      * <code>Ballot.WAITING_PREV_VOTE</code> and
      * <code>Ballot.WAITING_VOTED</code>. <p>
      * 
      * @param state the state.
-     * @param winningVote the winning vote.
+     * @param winningProposal the winning proposal.
      */
-    public Ballot(int state, Vote winningVote) {
+    public Ballot(int state, Proposal winningProposal) {
         this.state = state;
         lastVoteQuorum = new HashSet();
-        latestBallot = null;
-        this.winningVote = winningVote;
+        winningVote = null;
+        this.winningProposal = winningProposal;
         votedQuorum = new HashSet();
         setTimestamp();
     }
@@ -69,7 +69,6 @@ public class Ballot {
      * <code>Ballot.WAITING_VOTED</code>. <p>
      * 
      * @param state the state.
-     * @param winningVote the winning vote.
      */
     public Ballot(int state) {
         this(state, null);
@@ -121,15 +120,17 @@ public class Ballot {
      * 
      * FIXME: Count never voted (null) correctly. And test it.
      * 
-     * @param ballot the ballot the last vote was cast.
      * @param process the process who cast the last vote.
      * @param vote the last vote.
      */
-    public void registerLastVote(BallotNumber ballot, ProcessId process, Vote vote) {
+    public void registerLastVote(ProcessId process, Vote vote) {
         if (lastVoteQuorum.add(process)) {
-            if (latestBallot == null || latestBallot.compareTo(ballot) < 0) {
-                latestBallot = ballot;
+            if (vote != null 
+                && (winningVote == null 
+                    || winningVote.getBallotNumber().compareTo(
+                            vote.getBallotNumber()) < 0)) {
                 winningVote = vote;
+                winningProposal = vote.getProposal();
             }
             setTimestamp();
         } 
@@ -145,24 +146,16 @@ public class Ballot {
     }
     
     /**
-     * Returns the winning vote among all last votes received. The winning vote
-     * is the one with the largest ballot number. <p>
+     * Returns the winning proposal. The winning proposal is the one present
+     * in the vote with the largest ballot number, or the proposal set in the
+     * constructor if all votes were to the <code>null</code> proposal. <p>
      * 
      * @return the winning vote among all last votes received.
      */
-    public Vote getWinningVote() {
-        return winningVote;
+    public Proposal getWinningProposal() {
+        return winningProposal;
     }
     
-    /**
-     * Forcibly sets the winning vote regardless of the last votes received. <p>
-     * 
-     * @param winningVote the new winning vote.
-     */
-    public void setWinningVote(Vote winningVote) {
-        this.winningVote = winningVote;
-    }
-
     /**
      * Registers a voted message. If the process has already sent a
      * voted message for this ballot, this method does nothing. <p>
