@@ -183,19 +183,24 @@ public class Ledger {
     }
     
     /**
-     * Returns the winning vote for a decree. <p>
+     * Returns the winning proposal for a decree. This method returns 
+     * <code>null</code> when the decree is undecided, however it also
+     * returns <code>null</code> when the <code>null</code> proposal
+     * is decided. To discover is a decree is decided use the
+     * <code>isDecided(long)</code> method. <p>
      * 
      * @param decreeNumber the decree number.
-     * @return the winning vote for a decree;
-     *         <code>null</code> if no vote has won or if the decree
-     *         is inactive.
+     * @return the winning proposal for a decree;
+     *         <code>null</code> if no vote has won, if the decree
+     *         is inactive or if the <code>null</code> proposal was decided.
+     * @see Ledger#isDecided(long)
      */
-    public Vote read(long decreeNumber) {
-        Vote vote = null;
+    public Proposal read(long decreeNumber) {
+        Proposal proposal = null;
         if (isActive(decreeNumber)) {
-            vote = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).finalVote;
+            proposal = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).finalProposal;
         }
-        return vote;
+        return proposal;
     }
 
     /**
@@ -203,18 +208,16 @@ public class Ledger {
      * it is activated. <p>
      * 
      * @param decreeNumber the decree number.
-     * @param vote the winning vote.
+     * @param proposal the winning proposal.
      */
-    public void write(long decreeNumber, Vote vote) {
+    public void write(long decreeNumber, Proposal proposal) {
         activateDecree(decreeNumber);
         Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
-        decree.finalVote = vote;
+        decree.finalProposal = proposal;
+        decree.isDecided = true;
         if (decreeNumber == firstUndecidedDecree) {
             firstUndecidedDecree++;
-            while (isActive(firstUndecidedDecree)
-                   && ((Decree) decrees.get(
-                         decreeNumberToIndex(firstUndecidedDecree))).finalVote
-                      != null) {
+            while (isDecided(firstUndecidedDecree)) {
                 firstUndecidedDecree++;
             }
             
@@ -278,6 +281,21 @@ public class Ledger {
     }
     
     /**
+     * Indicates is a decree is decided. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @return <code>true</code> if the decree is decided;
+     *         <code>false</code> otherwise.
+     */
+    public boolean isDecided(long decreeNumber) {
+        boolean decided = false;
+        if (isActive(decreeNumber)) {
+            decided = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).isDecided;
+        }
+        return decided;
+    }
+    
+    /**
      * Activates a decree, initializing its data to values consistent with
      * previous promises. <p> 
      * 
@@ -289,7 +307,8 @@ public class Ledger {
             decree.lastTried = inactiveLastTried;
             decree.nextBallot = inactiveNextBallot;
             decree.prevVote = null;
-            decree.finalVote = null;
+            decree.finalProposal = null;
+            decree.isDecided = false;
             int index = decreeNumberToIndex(decreeNumber);
             for (int i = decrees.size(); i <= index; i++) {
                 decrees.add(null);
@@ -319,6 +338,7 @@ public class Ledger {
         protected BallotNumber lastTried;
         protected BallotNumber nextBallot;
         protected Vote prevVote;
-        protected Vote finalVote;
+        protected Proposal finalProposal;
+        protected boolean isDecided;
     }
 }

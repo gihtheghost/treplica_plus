@@ -50,7 +50,7 @@ public class PaxosMessage implements Serializable {
     private long decreeNumber;
     private BallotNumber ballotNumber;
     private Vote vote;
-    private BallotNumber voteBallotNumber;
+    private Proposal proposal;
     private Map extraData;
    
     /**
@@ -59,17 +59,17 @@ public class PaxosMessage implements Serializable {
      * @param type the type of this message.
      * @param decreeNumber the decree number this message refers to.
      * @param ballotNumber the ballot number, if applicable.
-     * @param vote the vote or decree, if applicable.
-     * @param voteBallotNumber the ballot number the vote was cast, if applicable.
+     * @param vote the vote, if applicable.
+     * @param proposal the proposal, if applicable.
      * @param extraData a map holding extra data, if applicable.
      */
     public PaxosMessage(int type, long decreeNumber, BallotNumber ballotNumber,
-            Vote vote, BallotNumber voteBallotNumber, Map extraData) {
+            Vote vote, Proposal proposal, Map extraData) {
         this.type = type;
         this.decreeNumber = decreeNumber;
         this.ballotNumber = ballotNumber;
         this.vote = vote;
-        this.voteBallotNumber = voteBallotNumber;
+        this.proposal = proposal;
         this.extraData = extraData;
     }
 
@@ -79,12 +79,12 @@ public class PaxosMessage implements Serializable {
      * @param type the type of this message.
      * @param decreeNumber the decree number this message refers to.
      * @param ballotNumber the ballot number, if applicable.
-     * @param vote the vote or decree, if applicable.
-     * @param voteBallotNumber the ballot number the vote was cast, if applicable.
+     * @param vote the vote, if applicable.
+     * @param proposal the proposal, if applicable.
      */
     public PaxosMessage(int type, long decreeNumber, BallotNumber ballotNumber,
-            Vote vote, BallotNumber voteBallotNumber) {
-        this(type, decreeNumber, ballotNumber, vote, voteBallotNumber, null);
+            Vote vote, Proposal proposal) {
+        this(type, decreeNumber, ballotNumber, vote, proposal, null);
     }
 
     /**
@@ -108,37 +108,37 @@ public class PaxosMessage implements Serializable {
      * Returns the ballot number, if applicable. <p>
      * 
      * @return the ballot number; <code>null</code> if this type of message
-     *         don't hold a ballot number.
+     *         doesn't hold a ballot number.
      */
     public BallotNumber getBallotNumber() {
         return ballotNumber;
     }
 
     /**
-     * Returns the vote or decree, if applicable. <p>
+     * Returns the vote, if applicable. <p>
      * 
-     * @return the vote or decree; <code>null</code> if this type of message
-     *         don't hold a vote or decree.
+     * @return the vote; <code>null</code> if this type of message
+     *         doesn't hold a vote.
      */
    public Vote getVote() {
         return vote;
     }
 
    /**
-    * Returns the vote or decree, if applicable. <p>
+    * Returns the proposal, if applicable. <p>
     * 
-    * @return the ballot number the vote was cast; <code>null</code> if this
-    *         type of message don't hold this ballot number.
+    * @return the poposal; <code>null</code> if this type of message
+    *         doesn't hold a proposal.
     */
-  public BallotNumber getVoteBallotNumber() {
-       return voteBallotNumber;
+  public Proposal getProposal() {
+       return proposal;
    }
 
    /**
     * Returns the extra data, if applicable. <p>
     * 
-    * @return a map holding extra data; <code>null</code> if this type of message
-    *         don't hold extra data.
+    * @return a map holding extra data; <code>null</code> if this type of
+    *         message doesn't hold extra data.
     */
     public Map getExtraData() {
         return extraData;

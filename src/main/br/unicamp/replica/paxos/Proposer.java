@@ -41,7 +41,6 @@ import br.unicamp.replica.common.Transport;
  * 
  * FIXME: Check at message receives if a ballot exists and if it is decided.
  * Ignore when it don't exist, send SUCCESS if it it decided.
- * FIXME: Make an explicit no-op decree. 
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -144,11 +143,11 @@ public class Proposer {
             throws ReplicaIOException, ReplicaSerializationException {
         long decreeNumber = ledger.lastActiveDecree() + 1;
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
-        Vote vote = message.getVote();
-        Ballot ballot = new Ballot(Ballot.WAITING_VOTED, vote.getProposal());
+        Proposal proposal = message.getProposal();
+        Ballot ballot = new Ballot(Ballot.WAITING_VOTED, proposal);
         ballots.put(new Long(decreeNumber), ballot);
         PaxosMessage reply = new PaxosMessage(PaxosMessage.BEGIN_BALLOT,
-                decreeNumber, ballotNumber, vote, null);
+                decreeNumber, ballotNumber, null, proposal);
         transport.sendMessage(reply);
     }
 
@@ -308,7 +307,7 @@ public class Proposer {
                     long decreeNumber = message.getDecreeNumber();
                     if (message.getType() == PaxosMessage.SUCCESS) {
                         if (ledger.read(decreeNumber) == null) {
-                            ledger.write(decreeNumber, message.getVote());
+                            ledger.write(decreeNumber, message.getProposal());
                         }
                         ballots.remove(new Long(decreeNumber));
                     } else if (message.getType() == PaxosMessage.LAST_VOTE) {
