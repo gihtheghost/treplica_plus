@@ -204,11 +204,10 @@ public class Proposer {
                 ballot.getState() == Ballot.WAITING_VOTED) {
                 ballot.registerVoted(sender);
                 if (ballot.receivedVoted() >= majority) {
-                    /* FIXME: These two are wrong. */
-//                    ledger.write(decreeNumber, ballot.getWinningVote());
-//                    PaxosMessage reply = new PaxosMessage(PaxosMessage.SUCCESS,
-//                            decreeNumber, null, ballot.getWinningVote(), null);
-//                    transport.sendMessage(reply);
+                    ledger.write(decreeNumber, ballot.getWinningProposal());
+                    PaxosMessage reply = new PaxosMessage(PaxosMessage.SUCCESS,
+                            decreeNumber, null, null, ballot.getWinningProposal());
+                    transport.sendMessage(reply);
                 }                        
             }
         }
