@@ -40,7 +40,7 @@ import br.unicamp.replica.common.Transport;
  * This class implements the proposer abstraction of Paxos. <p>
  * 
  * FIXME: Check at message receives if a ballot exists and if it is decided.
- * Ignore when it don't exist, send SUCCESS if it it decided.
+ * Ignore when it doesn't exist, send SUCCESS if it is decided.
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -170,14 +170,9 @@ public class Proposer {
                 ballot.getState() == Ballot.WAITING_PREV_VOTE) {
                 ballot.registerLastVote(sender, message.getVote());
                 if (ballot.receivedLastVote() >= majority) {
-                    if (ballot.getWinningProposal() == null) {
-                        /* FIXME: Generate no-op vote using standard mechanism. */
-                        //ballot.setWinningVote(new Vote(transport.getId(), -1, null));
-                    }
-                    /* FIXME: This reply is wrong. */
                     PaxosMessage reply = new PaxosMessage(
                             PaxosMessage.BEGIN_BALLOT, decreeNumber, 
-                            ballotNumber, null, null);
+                            ballotNumber, null, ballot.getWinningProposal());
                     transport.sendMessage(reply);
                     ballot.setState(Ballot.WAITING_VOTED);
                 }
@@ -302,10 +297,10 @@ public class Proposer {
                 List messages = (List) ((PaxosMessage) entry.getValue()).
                     getExtraData().get(PaxosMessage.EXTRA_MESSAGES);
                 for (Iterator j = messages.iterator(); j.hasNext(); ) {
-                    PaxosMessage message = (PaxosMessage) i.next();
+                    PaxosMessage message = (PaxosMessage) j.next();
                     long decreeNumber = message.getDecreeNumber();
                     if (message.getType() == PaxosMessage.SUCCESS) {
-                        if (ledger.read(decreeNumber) == null) {
+                        if (!ledger.isDecided(decreeNumber)) {
                             ledger.write(decreeNumber, message.getProposal());
                         }
                         ballots.remove(new Long(decreeNumber));
@@ -319,12 +314,9 @@ public class Proposer {
                     }
                 }
             }
-            /**
-             * FIXME: Check if this loop males sense in all boundary conditions.
-             */
             for (long i = ledger.firstUndecidedDecree();
                  i <= ledger.lastActiveDecree(); i++) {
-                if (ledger.isActive(i) && ledger.read(i) == null) {
+                if (!ledger.isDecided(i)) {
                     Ballot ballot = (Ballot) ballots.get(new Long(i));
                     if (ballot == null) {
                         ballot = new Ballot(Ballot.WAITING_PREV_VOTE);
@@ -366,12 +358,12 @@ public class Proposer {
          * @throws ReplicaIOException if an I/O error occurs.
          */
         protected void restartBallots() throws ReplicaIOException, ReplicaSerializationException {
-            for (Iterator i = ballots.keySet().iterator(); i.hasNext(); ) {
+            long now = System.currentTimeMillis();
+            for (Iterator i = ballots.entrySet().iterator(); i.hasNext(); ) {
                 Map.Entry entry = (Entry) i.next();
                 long decreeNumber = ((Long) entry.getKey()).longValue();
                 Ballot ballot = (Ballot) entry.getValue();
-                long now = System.currentTimeMillis();
-                if (ledger.read(decreeNumber) != null) {
+                if (ledger.isDecided(decreeNumber)) {
                     i.remove();
                 } else if ((now - ballot.getTimestamp()) > timeout) {
                     ledger.setLastTried(decreeNumber,

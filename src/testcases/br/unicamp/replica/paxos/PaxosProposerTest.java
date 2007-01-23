@@ -28,6 +28,8 @@ import java.util.HashMap;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ReplicaException;
+import br.unicamp.replica.ReplicaIOException;
+import br.unicamp.replica.ReplicaSerializationException;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 import br.unicamp.replica.common.Transport;
@@ -97,6 +99,10 @@ public class PaxosProposerTest extends TestCase {
         assertTrue(timestamp < e.getTimestamp());
     }
 
+    /*
+     * Test activation with simple recovery: no past incomplete ballots and
+     * empty last votes.
+     */
     public void testActivation() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
@@ -128,26 +134,158 @@ public class PaxosProposerTest extends TestCase {
         assertEquals(p, m.getProposal());
     }
     
+    /*
+     * Test the data gathering that happens during recovery. In this test
+     * decree 0 is decided, decree 1 can be voted (got a last vote
+     * from a majority) with a previous proposal and decree 2 can be voted
+     * with the null proposal.
+     */
+    public void testRecoveryLastVote1()
+            throws ReplicaIOException, ReplicaSerializationException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        BallotNumber previousBallot = l.generateNextBallotNumber();
+        Proposer proposer = new Proposer(t, l, 2, 1000);
+        proposer.activate();
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        BallotNumber nextBallot = m.getBallotNumber();
+        
+        Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
+        Proposal p2 = new Proposal(new TestProcessId(2), 1, new Integer(42));
+        PaxosMessage m1 =
+            new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, p1);
+        PaxosMessage m2 =
+            new PaxosMessage(PaxosMessage.LAST_VOTE, 1, nextBallot,
+                             new Vote(previousBallot, p2), null);
+        PaxosMessage m3 =
+            new PaxosMessage(PaxosMessage.LAST_VOTE, 1, nextBallot,
+                             null, null);
+        PaxosMessage m4 =
+            new PaxosMessage(PaxosMessage.LAST_VOTE, 2, nextBallot,
+                             null, null);
+        
+        ArrayList messages = new ArrayList();
+        messages.add(m1);
+        messages.add(m2);
+        messages.add(m4);
+        HashMap extraData = new HashMap();
+        extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
+                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+        proposer.processMessage(m, new TestProcessId(3));
+        
+        messages = new ArrayList();
+        messages.add(m3);
+        messages.add(m4);
+        extraData = new HashMap();
+        extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
+                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+        proposer.processMessage(m, new TestProcessId(4));
+        
+        assertTrue(l.isDecided(0));
+        assertEquals(p1, l.read(0));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(1, m.getDecreeNumber());
+        assertEquals(nextBallot, m.getBallotNumber());
+        assertEquals(p2, m.getProposal());
+        assertNull(m.getVote());
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(2, m.getDecreeNumber());
+        assertEquals(nextBallot, m.getBallotNumber());
+        assertNull(m.getProposal());
+        assertNull(m.getVote());
+    }
+
+    /*
+     * Test the data gathering that happens during recovery. In this test
+     * decree 0 is activated but did not receive a majority of last votes,
+     * so it is restarted after a while.
+     */
+    public void testRecoveryLastVote2()
+            throws ReplicaIOException, ReplicaSerializationException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        BallotNumber previousBallot = l.generateNextBallotNumber();
+        Proposer proposer = new Proposer(t, l, 2, 60);
+        proposer.activate();
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        BallotNumber nextBallot = m.getBallotNumber();
+        
+        Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
+                             new Vote(previousBallot, p), null);
+        
+        ArrayList messages = new ArrayList();
+        messages.add(m);
+        HashMap extraData = new HashMap();
+        extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
+                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+        proposer.processMessage(m, new TestProcessId(2));
+
+        extraData = new HashMap();
+        extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
+                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+        proposer.processMessage(m, new TestProcessId(3));
+        
+        Thread.sleep(80);
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+    }
+    
+    /*
+     * Test creation of ballots for undecided but active decrees. In this
+     * test we have decrees: 0) inactive, 1) decided, 2) active, undecided,
+     * this should generate two new ballots.
+     */
+    public void testRecoveryUndecided() throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        l.write(1, null);
+        l.getLastTried(2);
+        activate(t, l, 60);
+    
+        Thread.sleep(80);
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        long decreeNumber1 = m.getDecreeNumber();
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        long decreeNumber2 = m.getDecreeNumber();
+        assertTrue((decreeNumber1 == 0 && decreeNumber2 == 2)
+                   || (decreeNumber1 == 2 && decreeNumber2 == 0));
+        assertNull(t.receiveMessage());
+    }
+
+    /*
+     * This test walks through a three message fast election. The PASS
+     * message immediately generates a BEGIN_BALLOT that is promptly
+     * replied with VOTED messages, finnaly a SUCCESS indicates the
+     * end of the election. 
+     */
     public void testFastVoteSequence() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = activate(t, l);
+        Proposer proposer = activate(t, l, 1000);
         BallotNumber nextBallot = l.getInactiveLastTried();
-        long decreeNumber = l.lastActiveDecree() + 1;
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         
         PaxosMessage m = 
-            new PaxosMessage(PaxosMessage.PASS, decreeNumber, null, null, p);
+            new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
         proposer.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
-        assertEquals(decreeNumber, m.getDecreeNumber());
+        assertEquals(0, m.getDecreeNumber());
         assertEquals(nextBallot, m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p, m.getProposal());
         
-        m = new PaxosMessage(PaxosMessage.VOTED, decreeNumber, nextBallot,
-                null, null);
+        m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot, null, null);
         proposer.processMessage(m, t.getId());
         assertNull(t.receiveMessage());
         proposer.processMessage(m, t.getId());
@@ -155,28 +293,109 @@ public class PaxosProposerTest extends TestCase {
         proposer.processMessage(m, new TestProcessId(2));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.SUCCESS, m.getType());
-        assertEquals(decreeNumber, m.getDecreeNumber());
+        assertEquals(0, m.getDecreeNumber());
         assertNull(m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p, m.getProposal());
-        assertEquals(p, l.read(decreeNumber));
+        assertTrue(l.isDecided(0));
+        assertEquals(p, l.read(0));
+        proposer.processMessage(m, new TestProcessId(3));
+        assertNull(t.receiveMessage());
     }
 
-    public void testSlowVoteSequence() throws ReplicaException {
+    /*
+     * This test walks through a five message slow election. First, an
+     * incomplete election is created in the ledger. The activation process
+     * should mark it as in progress. After the timeout, a sequence of
+     * NEXT_BALLOT, PREV_VOTE, BEGIN_BALLOT, VOTED and SUCCESS is initiated.
+     * One of the processes will have voted in this election, this will
+     * decide the winning proposal. 
+     */
+    public void testSlowVoteSequence() throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = activate(t, l);
+        BallotNumber previousBallot = l.generateNextBallotNumber();
+        l.getLastTried(0);
+        Proposer proposer = activate(t, l, 60);
     
-        // Start ballot
+        Thread.sleep(80);
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        BallotNumber nextBallot = m.getBallotNumber();
+        assertTrue(!nextBallot.equals(l.getInactiveLastTried()));
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+
+        Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
+                             new Vote(previousBallot, p), null);
+        proposer.processMessage(m, new TestProcessId(2));
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
+                             null, null);
+        proposer.processMessage(m, new TestProcessId(3));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(nextBallot, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p, m.getProposal());
         
-        // lastvoted
+        m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
+                null, null);
+        proposer.processMessage(m, new TestProcessId(2));
+        proposer.processMessage(m, new TestProcessId(3));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.SUCCESS, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertNull(m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p, m.getProposal());
         
-        // Voted?
+        assertTrue(l.isDecided(0));
+        assertEquals(p, l.read(0));
+    }
+
+    /*
+     * This test checks if the proposal is correctly remembered after a ballot
+     * is restarted. It sends a PASS and BEGIN_BALLOT messages, times out
+     * with no voters, and goes all the way to BEGIN_BALLOT again.
+     */
+    public void testRestart() throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = activate(t, l, 60);
+        Proposal p = new Proposal(t.getId(), 1, new Integer(666));
+        
+        PaxosMessage m = 
+            new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
+        proposer.processMessage(m, t.getId());
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        BallotNumber nextBallot = m.getBallotNumber();
+
+        Thread.sleep(80);
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertTrue(nextBallot.compareTo(m.getBallotNumber()) < 0);
+        nextBallot = m.getBallotNumber();
+        
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
+                             null, null);
+        proposer.processMessage(m, new TestProcessId(2));
+        proposer.processMessage(m, new TestProcessId(3));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(nextBallot, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p, m.getProposal());
     }
     
-    private static Proposer activate(Transport transport, Ledger ledger)
+    private static Proposer activate(Transport transport, Ledger ledger,
+                                     int timeout)
             throws ReplicaException {
-        Proposer proposer = new Proposer(transport, ledger, 2, 1000);
+        Proposer proposer = new Proposer(transport, ledger, 2, timeout);
         proposer.activate();
         PaxosMessage m = (PaxosMessage) transport.receiveMessage().getPayload();
         HashMap extraData = new HashMap();
