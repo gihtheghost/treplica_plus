@@ -132,8 +132,14 @@ public class Proposer {
      * Processes a <code>PaxosMessage.PASS</code> message received by the
      * proposer. <p>
      * 
-     * FIXME: Make a resquest for a proposal to be for a specific decree
-     * number, so the requester can know if it was passed.
+     * When asking for a proposal to pass, the sender of a PASS message
+     * sets the desired decree number. This happens to allow the sender
+     * to discover if its proposal was actually passed without requiring
+     * retransmission of the PASS message. If the requested decree number
+     * is already taken, a SUCCESS (if it is decided) or a DECREE_ACTIVE
+     * (if it is active but undecided) message is sent. If the requested
+     * decree number is free (inactive) a BEGIN_BALLOT message is sent
+     * to start the final phase of the protocol. <p>
      * 
      * @param message the message received.
      * @throws ReplicaSerializationException if a serialization error occurs.
@@ -141,13 +147,33 @@ public class Proposer {
      */
     protected void processPass(PaxosMessage message)
             throws ReplicaIOException, ReplicaSerializationException {
-        long decreeNumber = ledger.lastActiveDecree() + 1;
-        BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
-        Proposal proposal = message.getProposal();
-        Ballot ballot = new Ballot(Ballot.WAITING_VOTED, proposal);
-        ballots.put(new Long(decreeNumber), ballot);
-        PaxosMessage reply = new PaxosMessage(PaxosMessage.BEGIN_BALLOT,
-                decreeNumber, ballotNumber, null, proposal);
+        long decreeNumber = message.getDecreeNumber();
+        PaxosMessage reply;
+        if (!ledger.isActive(decreeNumber)) {
+            BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
+            Proposal proposal = message.getProposal();
+            Ballot ballot = new Ballot(Ballot.WAITING_VOTED, proposal);
+            ballots.put(new Long(decreeNumber), ballot);
+            reply = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
+                                     ballotNumber, null, proposal);
+        } else if (!ledger.isDecided(decreeNumber)) {
+            reply = new PaxosMessage(PaxosMessage.DECREE_ACTIVE, decreeNumber,
+                                     null, null, null);
+            /*
+             * FIXME: Is it possible for a stablished proposer not to have a
+             * ballot for an active decree?
+             * FIXME: Factor this code in a general "sync" ballot and ledger
+             * function.
+             */
+            Ballot ballot = (Ballot) ballots.get(new Long(decreeNumber));
+            if (ballot == null) {
+                ballot = new Ballot(Ballot.WAITING_PREV_VOTE);
+                ballots.put(new Long(decreeNumber), ballot);
+            }
+        } else {
+            reply = new PaxosMessage(PaxosMessage.SUCCESS, decreeNumber,
+                    null, null, ledger.read(decreeNumber));
+        }
         transport.sendMessage(reply);
     }
 

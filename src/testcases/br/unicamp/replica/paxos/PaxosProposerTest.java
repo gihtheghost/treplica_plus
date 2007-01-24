@@ -28,8 +28,6 @@ import java.util.HashMap;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ReplicaException;
-import br.unicamp.replica.ReplicaIOException;
-import br.unicamp.replica.ReplicaSerializationException;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 import br.unicamp.replica.common.Transport;
@@ -140,8 +138,7 @@ public class PaxosProposerTest extends TestCase {
      * from a majority) with a previous proposal and decree 2 can be voted
      * with the null proposal.
      */
-    public void testRecoveryLastVote1()
-            throws ReplicaIOException, ReplicaSerializationException {
+    public void testRecoveryLastVote1() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextBallotNumber();
@@ -205,7 +202,7 @@ public class PaxosProposerTest extends TestCase {
      * so it is restarted after a while.
      */
     public void testRecoveryLastVote2()
-            throws ReplicaIOException, ReplicaSerializationException, InterruptedException {
+            throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextBallotNumber();
@@ -243,7 +240,8 @@ public class PaxosProposerTest extends TestCase {
      * test we have decrees: 0) inactive, 1) decided, 2) active, undecided,
      * this should generate two new ballots.
      */
-    public void testRecoveryUndecided() throws ReplicaException, InterruptedException {
+    public void testRecoveryUndecided()
+            throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         l.write(1, null);
@@ -262,6 +260,50 @@ public class PaxosProposerTest extends TestCase {
         assertNull(t.receiveMessage());
     }
 
+    /*
+     * This test shows the behavior of the PASS message. A PASS sent for
+     * decree 0 (decided) creates a SUCCESS message, for decree 1 (active,
+     * undecided) creates a DECREE_ACTIVE message and for decree 2 (inactive)
+     * creates a BEGIN_BALLOT message.  
+     */
+    public void testPass() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposal p1 = new Proposal(t.getId(), 1, new Integer(666));
+        Proposal p2 = new Proposal(new TestProcessId(1), 1, new Integer(42));
+        l.write(0, p1);
+        l.getLastTried(1);
+        Proposer proposer = activate(t, l, 1000);
+        
+        PaxosMessage m = 
+            new PaxosMessage(PaxosMessage.PASS, 0, null, null, p2);
+        proposer.processMessage(m, new TestProcessId(1));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.SUCCESS, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertNull(m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p1, m.getProposal());
+        
+        m = new PaxosMessage(PaxosMessage.PASS, 1, null, null, p2);
+        proposer.processMessage(m, new TestProcessId(1));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.DECREE_ACTIVE, m.getType());
+        assertEquals(1, m.getDecreeNumber());
+        assertNull(m.getBallotNumber());
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+
+        m = new PaxosMessage(PaxosMessage.PASS, 2, null, null, p2);
+        proposer.processMessage(m, new TestProcessId(1));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(2, m.getDecreeNumber());
+        assertEquals(l.getInactiveLastTried(), m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p2, m.getProposal());
+    }
+    
     /*
      * This test walks through a three message fast election. The PASS
      * message immediately generates a BEGIN_BALLOT that is promptly
@@ -311,7 +353,8 @@ public class PaxosProposerTest extends TestCase {
      * One of the processes will have voted in this election, this will
      * decide the winning proposal. 
      */
-    public void testSlowVoteSequence() throws ReplicaException, InterruptedException {
+    public void testSlowVoteSequence()
+            throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextBallotNumber();
