@@ -37,10 +37,10 @@ import br.unicamp.replica.common.Transport;
 
 
 /**
- * This class implements the proposer abstraction of Paxos. <p>
- * 
- * FIXME: Check at message receives if a ballot exists and if it is decided.
- * Ignore when it doesn't exist, send SUCCESS if it is decided.
+ * This class implements the proposer abstraction of Paxos. The proposer
+ * role is performed by the leader and it has the responsability of
+ * conducting all ballots. It also advertises the result of old ballots
+ * to processes (double acting as distinct learner). <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -80,19 +80,38 @@ public class Proposer {
         this.timeout = timeout;
     }
     
+    /**
+     * Activates this proposer. This method should be called whenever this
+     * process becomes a leader. <p>
+     * 
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws ReplicaIOException if an I/O error occurs.
+     */
     public void activate()
             throws ReplicaIOException, ReplicaSerializationException {
-        ballots = new HashMap();
-        recovery = new Recovery();
-        recovery.startRecovery();
-        recoveryThread = new Thread(recovery);
-        recoveryThread.start();
-        state = ACTIVATING;
+        if (state == INACTIVE) {
+            ballots = new HashMap();
+            recovery = new Recovery();
+            recovery.startRecovery();
+            recoveryThread = new Thread(recovery);
+            recoveryThread.start();
+            state = ACTIVATING;
+        }
     }
     
+    /**
+     * Deactivates this proposer. This method should be called whenever this
+     * process stops being a leader. <p>
+     */
     public void deactivate() {
-        restartThread.interrupt();
-        restartThread = null;
+        if (state == ACTIVATING) {
+            recoveryThread.interrupt();
+            recoveryThread = null;
+            recovery = null;
+        } else if (state == ACTIVE) {
+            restartThread.interrupt();
+            restartThread = null;
+        }
         ballots = null;
         state = INACTIVE;
     }
@@ -159,27 +178,17 @@ public class Proposer {
         } else if (!ledger.isDecided(decreeNumber)) {
             reply = new PaxosMessage(PaxosMessage.DECREE_ACTIVE, decreeNumber,
                                      null, null, null);
-            /*
-             * FIXME: Is it possible for a stablished proposer not to have a
-             * ballot for an active decree?
-             * FIXME: Factor this code in a general "sync" ballot and ledger
-             * function.
-             */
-            Ballot ballot = (Ballot) ballots.get(new Long(decreeNumber));
-            if (ballot == null) {
-                ballot = new Ballot(Ballot.WAITING_PREV_VOTE);
-                ballots.put(new Long(decreeNumber), ballot);
-            }
         } else {
             reply = new PaxosMessage(PaxosMessage.SUCCESS, decreeNumber,
-                    null, null, ledger.read(decreeNumber));
+                                     null, null, ledger.read(decreeNumber));
         }
         transport.sendMessage(reply);
     }
 
     /**
      * Processes a <code>PaxosMessage.LAST_VOTE</code> message received by the
-     * proposer. <p>
+     * proposer. Messages referring to an inexistant ballot or to the wrong
+     * ballot number are ignored. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -208,7 +217,8 @@ public class Proposer {
 
     /**
      * Processes a <code>PaxosMessage.VOTED</code> message received by the
-     * proposer. <p>
+     * proposer. Messages referring to an inexistant ballot or to the wrong
+     * ballot number are ignored. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -235,7 +245,8 @@ public class Proposer {
     }
     
     /**
-     * This class implements the recovery process. <p>
+     * This class implements the recovery process. Every timeout milliseconds
+     * it restarts recovery. <p>
      * 
      * FIXME: The recovery process has a major problem that affects performance.
      * It is possible for a leader to receive a majority of LAST_VOTES_INACTIVE
@@ -249,7 +260,7 @@ public class Proposer {
     protected class Recovery implements Runnable {
         
         private HashMap answers;
-        
+
         public void run() {
             while (true) {
                 try {
@@ -276,8 +287,14 @@ public class Proposer {
         protected void startRecovery()
                 throws ReplicaIOException, ReplicaSerializationException {
             answers = new HashMap();
-            ledger.setInactiveLastTried(ledger.generateNextBallotNumber());
-            // FIXME: Also set lastTried for all active.
+            BallotNumber ballot = ledger.generateNextBallotNumber();
+            for (long i = ledger.firstUndecidedDecree();
+                 i <= ledger.lastActiveDecree(); i++) {
+                if (ledger.isActive(i)) {
+                    ledger.setLastTried(i, ballot);
+                }
+            }
+            ledger.setInactiveLastTried(ballot);
             PaxosMessage message =
                 new PaxosMessage(PaxosMessage.NEXT_BALLOT_INACTIVE,
                         ledger.firstUndecidedDecree(), 
@@ -287,7 +304,8 @@ public class Proposer {
         
         /**
          * Processes a <code>PaxosMessage.LAST_VOTE_INACTIVE</code> message
-         * received by the proposer. <p>
+         * received by the proposer. Messages referring to the wrong ballot
+         * number are ignored. <p>
          * 
          * @param message the message received.
          * @param sender the message sender.
@@ -315,6 +333,15 @@ public class Proposer {
             }
         }
         
+        /**
+         * Processes all messages received during the recovery. This method
+         * should be called after a majority is reached. It will update
+         * the ledger with all SUCCESS messages received and will create
+         * and update ballots with the LAST_VOTE messages received. <p>
+         * 
+         * @throws ReplicaSerializationException if a serialization error occurs.
+         * @throws ReplicaIOException if an I/O error occurs.
+         */
         private void processMessages()
                 throws ReplicaIOException, ReplicaSerializationException {
             for (Iterator i = answers.entrySet().iterator(); i.hasNext(); ) {
@@ -379,6 +406,11 @@ public class Proposer {
 
         /**
          * Restart all stale ballots. <p> 
+         * 
+         * FIXME: Is it possible for a stablished proposer to have a ballot
+         * for a decided decree? Is it possible for a stablished proposer
+         * not to have a ballot for an active decree? Should we check if the
+         * ledger is in synch with the ballots every time?
          * 
          * @throws ReplicaSerializationException if a serialization error occurs.
          * @throws ReplicaIOException if an I/O error occurs.

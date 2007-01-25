@@ -101,7 +101,7 @@ public class PaxosProposerTest extends TestCase {
      * Test activation with simple recovery: no past incomplete ballots and
      * empty last votes.
      */
-    public void testActivation() throws ReplicaException {
+    public void testActivation1() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposer proposer = new Proposer(t, l, 2, 1000);
@@ -132,6 +132,58 @@ public class PaxosProposerTest extends TestCase {
         assertEquals(p, m.getProposal());
     }
     
+    /*
+     * Test double activation.
+     */
+    public void testActivation2() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = new Proposer(t, l, 2, 1000);
+        
+        proposer.activate();
+        BallotNumber nextBallot = l.getInactiveLastTried();
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
+        
+        proposer.activate();
+        assertEquals(nextBallot, l.getInactiveLastTried());
+        assertNull(t.receiveMessage());
+    }
+
+    /*
+     * Test deactivation of the proposer while activating and inactive.
+     */
+    public void testDeactivation1()
+            throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = new Proposer(t, l, 2, 60);
+        
+        proposer.activate();
+        t.receiveMessage();
+        
+        proposer.deactivate();
+        Thread.sleep(80);
+        assertNull(t.receiveMessage());
+        
+        proposer.deactivate();
+    }
+
+    /*
+     * Test deactivation of the proposer while active.
+     */
+    public void testDeactivation2()
+            throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        l.getLastTried(0);
+        Proposer proposer = activate(t, l, 60);
+    
+        proposer.deactivate();
+        Thread.sleep(80);
+        assertNull(t.receiveMessage());
+    }
+
     /*
      * Test the data gathering that happens during recovery. In this test
      * decree 0 is decided, decree 1 can be voted (got a last vote
@@ -235,6 +287,42 @@ public class PaxosProposerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
     }
     
+    /*
+     * Test the data gathering that happens during recovery. In this test
+     * decree 0 was tried in another incarnation of the proposer. It now
+     * gets a mojority and the election is resumed right away.
+     */
+    public void testRecoveryLastVote3() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        BallotNumber previousBallot = l.generateNextBallotNumber();
+        l.setLastTried(0, previousBallot);
+        Proposer proposer = new Proposer(t, l, 2, 1000);
+        proposer.activate();
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        BallotNumber nextBallot = m.getBallotNumber();
+        
+        Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
+                             new Vote(previousBallot, p), null);
+        ArrayList messages = new ArrayList();
+        messages.add(m);
+        HashMap extraData = new HashMap();
+        extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
+                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+        proposer.processMessage(m, new TestProcessId(3));
+        proposer.processMessage(m, new TestProcessId(4));
+        
+        assertEquals(nextBallot, l.getLastTried(0));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(nextBallot, m.getBallotNumber());
+        assertEquals(p, m.getProposal());
+        assertNull(m.getVote());
+    }
+
     /*
      * Test creation of ballots for undecided but active decrees. In this
      * test we have decrees: 0) inactive, 1) decided, 2) active, undecided,
