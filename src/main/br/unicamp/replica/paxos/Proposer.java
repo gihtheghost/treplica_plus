@@ -56,6 +56,7 @@ public class Proposer {
     private int roundtrip;
     private HashMap ballots;
     private HashMap recoveryAnswers;
+    private long recoveryTimestamp;
     
     /**
      * Creates a proposer that sends messages through the provided
@@ -87,6 +88,7 @@ public class Proposer {
     public void activate()
             throws ReplicaIOException, ReplicaSerializationException {
         if (state == INACTIVE) {
+            recoveryTimestamp = 0;
             startRecovery();
             state = ACTIVATING;
         }
@@ -244,6 +246,7 @@ public class Proposer {
         BallotNumber ballotNumber = ledger.getInactiveLastTried();
         if (ballotNumber.equals(message.getBallotNumber())) {
             recoveryAnswers.put(sender, message);
+            recoveryTimestamp = System.currentTimeMillis();
         }
         if (recoveryAnswers.size() >= majority) {
             processMessages();
@@ -331,21 +334,23 @@ public class Proposer {
      */
     private void startRecovery()
             throws ReplicaIOException, ReplicaSerializationException {
-        ballots = new HashMap();
-        recoveryAnswers = new HashMap();
-        BallotNumber ballot = ledger.generateNextBallotNumber();
-        for (long i = ledger.firstUndecidedDecree();
-             i <= ledger.lastActiveDecree(); i++) {
-            if (ledger.isActive(i)) {
-                ledger.setLastTried(i, ballot);
+        if ((System.currentTimeMillis() - recoveryTimestamp) > roundtrip) {
+            ballots = new HashMap();
+            recoveryAnswers = new HashMap();
+            BallotNumber ballot = ledger.generateNextBallotNumber();
+            for (long i = ledger.firstUndecidedDecree();
+            i <= ledger.lastActiveDecree(); i++) {
+                if (ledger.isActive(i)) {
+                    ledger.setLastTried(i, ballot);
+                }
             }
+            ledger.setInactiveLastTried(ballot);
+            PaxosMessage message =
+                new PaxosMessage(PaxosMessage.NEXT_BALLOT_INACTIVE,
+                        ledger.firstUndecidedDecree(), 
+                        ledger.getInactiveLastTried(), null, null);
+            transport.sendMessage(message);
         }
-        ledger.setInactiveLastTried(ballot);
-        PaxosMessage message =
-            new PaxosMessage(PaxosMessage.NEXT_BALLOT_INACTIVE,
-                    ledger.firstUndecidedDecree(), 
-                    ledger.getInactiveLastTried(), null, null);
-        transport.sendMessage(message);
     }
 
     /**

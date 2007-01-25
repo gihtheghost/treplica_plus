@@ -28,6 +28,7 @@ import java.util.HashMap;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ReplicaException;
+import br.unicamp.replica.common.Message;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 import br.unicamp.replica.common.Transport;
@@ -353,6 +354,38 @@ public class PaxosProposerTest extends TestCase {
     }
 
     /*
+     * This test checks if each message received during recovery affects
+     * recovery restart.
+     */
+    public void testRecoveryTimeout() 
+            throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = new Proposer(t, l, 3, 150);
+        proposer.activate();
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        BallotNumber nextBallot = m.getBallotNumber();
+        HashMap extraData = new HashMap();
+        extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
+                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+
+        proposer.processMessage(m, new TestProcessId(1));
+        Thread.sleep(76);
+        proposer.processTick();
+        assertNull(t.receiveMessage());
+        proposer.processMessage(m, new TestProcessId(2));
+        Thread.sleep(76);
+        proposer.processTick();
+        assertNull(t.receiveMessage());
+        Thread.sleep(76);
+        proposer.processTick();
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
+        assertTrue(nextBallot.compareTo(m.getBallotNumber()) < 0);
+    }
+    
+    /*
      * This test shows the behavior of the PASS message. A PASS sent for
      * decree 0 (decided) creates a SUCCESS message, for decree 1 (active,
      * undecided) creates a DECREE_ACTIVE message and for decree 2 (inactive)
@@ -527,6 +560,41 @@ public class PaxosProposerTest extends TestCase {
         assertEquals(nextBallot, m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p, m.getProposal());
+    }
+    
+    /*
+     * This test checks if each message received for a ballot affects
+     * ballot restart.
+     */
+    public void testRestartTimeout()
+            throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = activate(t, l, 150);
+        Proposal p = new Proposal(t.getId(), 1, new Integer(666));
+        
+        PaxosMessage m = 
+            new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
+        proposer.processMessage(m, t.getId());
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        BallotNumber nextBallot = m.getBallotNumber();
+
+        Thread.sleep(76);
+        proposer.processTick();
+        assertNull(t.receiveMessage());
+        m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
+                             null, null);
+        proposer.processMessage(m, new TestProcessId(2));
+        Thread.sleep(76);
+        proposer.processTick();
+        Message f = t.receiveMessage();
+        assertNull(f);
+        Thread.sleep(76);
+        proposer.processTick();
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertTrue(nextBallot.compareTo(m.getBallotNumber()) < 0);
     }
     
     private static Proposer activate(Transport transport, Ledger ledger,
