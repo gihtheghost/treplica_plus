@@ -34,7 +34,7 @@ import br.unicamp.replica.ProcessId;
  */
 public class Ballot {
     
-    public final static int WAITING_PREV_VOTE = 0;
+    public final static int WAITING_LAST_VOTE = 0;
     public final static int WAITING_VOTED = 1;
     
     private int state;
@@ -47,11 +47,11 @@ public class Ballot {
     /**
      * Creates the volatile data about a ballot in a provided state and
      * sets the winning proposal. Possible states are
-     * <code>Ballot.WAITING_PREV_VOTE</code> and
+     * <code>Ballot.WAITING_LAST_VOTE</code> and
      * <code>Ballot.WAITING_VOTED</code>. A <code>null</code> proposal
      * is considered to be an empty message. <p>
      * 
-     * When created in the state <code>Ballot.WAITING_PREV_VOTE</code>, a
+     * When created in the state <code>Ballot.WAITING_LAST_VOTE</code>, a
      * winning proposal set in this constructor will remain if all members
      * of a majority sent LAST_VOTE messages with <code>null</code> votes.
      * When created in the state <code>Ballot.WAITING_VOTED</code>, the
@@ -72,7 +72,7 @@ public class Ballot {
     /**
      * Creates the volatile data about a ballot in a provided state and
      * with <code>null</code> as proposal. Possible states are
-     * <code>Ballot.WAITING_PREV_VOTE</code> and
+     * <code>Ballot.WAITING_LAST_VOTE</code> and
      * <code>Ballot.WAITING_VOTED</code>. <p>
      * 
      * @param state the state.
@@ -101,7 +101,7 @@ public class Ballot {
 
     /**
      * Returns the state of this ballot. Possible values are
-     * <code>Ballot.WAITING_PREV_VOTE</code> and
+     * <code>Ballot.WAITING_LAST_VOTE</code> and
      * <code>Ballot.WAITING_VOTED</code>. <p>
      * 
      * @return the state of this ballot.
@@ -112,7 +112,7 @@ public class Ballot {
 
     /**
      * Records the state of this ballot. Possible values are
-     * <code>Ballot.WAITING_PREV_VOTE</code> and
+     * <code>Ballot.WAITING_LAST_VOTE</code> and
      * <code>Ballot.WAITING_VOTED</code>. <p>
      * 
      * @param state the state of this ballot.

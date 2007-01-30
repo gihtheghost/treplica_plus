@@ -39,7 +39,7 @@ public class PaxosProposerTest extends TestCase {
     }
 
     public void testLastVoteCounting() throws InterruptedException {
-        Ballot e = new Ballot(Ballot.WAITING_PREV_VOTE, null);
+        Ballot b = new Ballot(Ballot.WAITING_LAST_VOTE, null);
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
         BallotNumber b3 = new BallotNumber(new TestProcessId(2), 23);
@@ -50,32 +50,32 @@ public class PaxosProposerTest extends TestCase {
         Vote v2 = new Vote(b2, p2);
         Vote v3 = new Vote(b3, p3);
 
-        long timestamp = e.getTimestamp();
+        long timestamp = b.getTimestamp();
         Thread.sleep(10);
-        assertEquals(0, e.receivedLastVote());
-        assertNull(e.getWinningProposal());
-        e.registerLastVote(new TestProcessId(2), v1);
-        assertEquals(1, e.receivedLastVote());
-        assertEquals(p1, e.getWinningProposal());
-        assertEquals(new Integer(666), e.getWinningProposal().getMessage());
-        e.registerLastVote(new TestProcessId(2), v1);
-        assertEquals(1, e.receivedLastVote());
-        assertEquals(p1, e.getWinningProposal());
-        assertEquals(new Integer(666), e.getWinningProposal().getMessage());
-        e.registerLastVote(new TestProcessId(3), v2);
-        assertEquals(2, e.receivedLastVote());
-        assertEquals(p1, e.getWinningProposal());
-        assertEquals(new Integer(666), e.getWinningProposal().getMessage());
-        e.registerLastVote(new TestProcessId(4), v3);
-        assertEquals(3, e.receivedLastVote());
-        assertEquals(p3, e.getWinningProposal());
-        assertEquals(new Integer(69), e.getWinningProposal().getMessage());
-        assertTrue(timestamp < e.getTimestamp());
+        assertEquals(0, b.receivedLastVote());
+        assertNull(b.getWinningProposal());
+        b.registerLastVote(new TestProcessId(2), v1);
+        assertEquals(1, b.receivedLastVote());
+        assertEquals(p1, b.getWinningProposal());
+        assertEquals(new Integer(666), b.getWinningProposal().getMessage());
+        b.registerLastVote(new TestProcessId(2), v1);
+        assertEquals(1, b.receivedLastVote());
+        assertEquals(p1, b.getWinningProposal());
+        assertEquals(new Integer(666), b.getWinningProposal().getMessage());
+        b.registerLastVote(new TestProcessId(3), v2);
+        assertEquals(2, b.receivedLastVote());
+        assertEquals(p1, b.getWinningProposal());
+        assertEquals(new Integer(666), b.getWinningProposal().getMessage());
+        b.registerLastVote(new TestProcessId(4), v3);
+        assertEquals(3, b.receivedLastVote());
+        assertEquals(p3, b.getWinningProposal());
+        assertEquals(new Integer(69), b.getWinningProposal().getMessage());
+        assertTrue(timestamp < b.getTimestamp());
     }
     
     public void testLastVoteWithNulls() {
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
-        Ballot e = new Ballot(Ballot.WAITING_PREV_VOTE, p);
+        Ballot e = new Ballot(Ballot.WAITING_LAST_VOTE, p);
         
         e.registerLastVote(new TestProcessId(2), null);
         assertEquals(1, e.receivedLastVote());
@@ -294,7 +294,7 @@ public class PaxosProposerTest extends TestCase {
     /*
      * Test the data gathering that happens during recovery. In this test
      * decree 0 was tried in another incarnation of the proposer. It now
-     * gets a mojority and the election is resumed right away.
+     * gets a majority and the election is resumed right away.
      */
     public void testRecoveryLastVote3() throws ReplicaException {
         Transport t = new TestTransport();
@@ -474,7 +474,7 @@ public class PaxosProposerTest extends TestCase {
      * This test walks through a five message slow election. First, an
      * incomplete election is created in the ledger. The activation process
      * should mark it as in progress. After the timeout, a sequence of
-     * NEXT_BALLOT, PREV_VOTE, BEGIN_BALLOT, VOTED and SUCCESS is initiated.
+     * NEXT_BALLOT, LAST_VOTE, BEGIN_BALLOT, VOTED and SUCCESS is initiated.
      * One of the processes will have voted in this election, this will
      * decide the winning proposal. 
      */

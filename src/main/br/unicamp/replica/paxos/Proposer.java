@@ -41,6 +41,8 @@ import br.unicamp.replica.common.Transport;
  * conducting all ballots. It also advertises the result of old ballots
  * to processes (double acting as distinct learner). <p>
  * 
+ * FIXME: Revise message recipients.
+ * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Proposer {
@@ -188,7 +190,7 @@ public class Proposer {
         if (ballotNumber.equals(message.getBallotNumber())) {
             Ballot ballot = (Ballot) ballots.get(new Long(decreeNumber));
             if (ballot != null &&
-                ballot.getState() == Ballot.WAITING_PREV_VOTE) {
+                ballot.getState() == Ballot.WAITING_LAST_VOTE) {
                 ballot.registerLastVote(sender, message.getVote());
                 if (ballot.receivedLastVote() >= majority) {
                     PaxosMessage reply = new PaxosMessage(
@@ -269,7 +271,7 @@ public class Proposer {
             Map.Entry entry = (Entry) i.next();
             ProcessId sender = (ProcessId) entry.getKey();
             List messages = (List) ((PaxosMessage) entry.getValue()).
-            getExtraData().get(PaxosMessage.EXTRA_MESSAGES);
+                getExtraData().get(PaxosMessage.EXTRA_MESSAGES);
             for (Iterator j = messages.iterator(); j.hasNext(); ) {
                 PaxosMessage message = (PaxosMessage) j.next();
                 long decreeNumber = message.getDecreeNumber();
@@ -281,7 +283,7 @@ public class Proposer {
                 } else if (message.getType() == PaxosMessage.LAST_VOTE) {
                     Ballot ballot = (Ballot) ballots.get(new Long(decreeNumber));
                     if (ballot == null) {
-                        ballot = new Ballot(Ballot.WAITING_PREV_VOTE);
+                        ballot = new Ballot(Ballot.WAITING_LAST_VOTE);
                         ballots.put(new Long(decreeNumber), ballot);
                     }
                     processLastVote(message, sender);
@@ -293,7 +295,7 @@ public class Proposer {
             if (!ledger.isDecided(i)) {
                 Ballot ballot = (Ballot) ballots.get(new Long(i));
                 if (ballot == null) {
-                    ballot = new Ballot(Ballot.WAITING_PREV_VOTE);
+                    ballot = new Ballot(Ballot.WAITING_LAST_VOTE);
                     ballots.put(new Long(i), ballot);
                 }
             }
@@ -382,7 +384,7 @@ public class Proposer {
                                      ledger.getLastTried(decreeNumber),
                                      null, null);
                 transport.sendMessage(reply);
-                ballot = new Ballot(Ballot.WAITING_PREV_VOTE,
+                ballot = new Ballot(Ballot.WAITING_LAST_VOTE,
                         ballot.getWinningProposal());
                 ballots.put(new Long(decreeNumber), ballot);
             }
