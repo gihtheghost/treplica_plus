@@ -81,8 +81,11 @@ public class Leader  {
      * Processes a leader election message received by the protocol. <p>
      * 
      * @param sender the sender.
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws ReplicaIOException if an I/O error occurs.
      */
-    public void processMessage(ProcessId sender) {
+    public void processMessage(ProcessId sender)
+            throws ReplicaIOException, ReplicaSerializationException {
         if ((leader == null && sender.compareTo(transport.getId()) > 0)
                 || (leader != null && sender.compareTo(leader) > 0)) {
             leader = sender;

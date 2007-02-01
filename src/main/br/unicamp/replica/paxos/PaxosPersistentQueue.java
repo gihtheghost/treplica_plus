@@ -24,25 +24,47 @@
 package br.unicamp.replica.paxos;
 
 import java.io.Serializable;
+import java.util.LinkedList;
 
 import br.unicamp.replica.PersistentQueue;
 import br.unicamp.replica.PersistentStateHolder;
 import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.ReplicaException;
 import br.unicamp.replica.ReplicaIOException;
 import br.unicamp.replica.ReplicaSerializationException;
+import br.unicamp.replica.common.Message;
+import br.unicamp.replica.common.Transport;
+import br.unicamp.replica.common.UDPTransport;
 
 /**
- * This class implements a persistent queue... <p>
- * 
- * Due to leader crashes, it may be possible for the same message to be
- * ordered two or more times. We must check if a message was delivered
- * before. (The companion task to retransmission.)
+ * This class implements a persistent queue using the Paxos protocol. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class PaxosPersistentQueue implements PersistentQueue {
+public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
 
-    public PaxosPersistentQueue() {
+    private int majority;
+    protected int roundtrip;
+    private LinkedList messageQueue;
+    protected Transport transport;
+    private Ledger ledger;
+    protected Leader leader;
+    protected Proposer proposer;
+    protected Acceptor acceptor;
+    protected Learner learner;
+    
+    public PaxosPersistentQueue() throws ReplicaIOException {
+        majority = 4;
+        roundtrip = 1000;
+        messageQueue = new LinkedList();
+        transport = new UDPTransport();
+        ledger = new Ledger(transport.getId());
+        leader = new Leader(transport, roundtrip / 2, this);
+        proposer = new Proposer(transport, ledger, majority, roundtrip);
+        acceptor = new Acceptor(transport, ledger);
+        learner = new Learner(transport, ledger, messageQueue, 3 * roundtrip);
+        new Thread(new Receiver()).start();
+        new Thread(new Timer()).start();
     }
     
     /**
@@ -50,20 +72,24 @@ public class PaxosPersistentQueue implements PersistentQueue {
      */
     public Serializable bind(PersistentStateHolder holder)
             throws ReplicaIOException, ReplicaSerializationException {
-        return null;
+        return holder.takeCheckpoint();
     }
     
     /**
      * @see PersistentQueue#getId()
      */
     public ProcessId getId() {
-        return null; 
+        return transport.getId(); 
     }
     
     /**
      * @see PersistentQueue#sendMessage(Serializable)
      */
-    public void sendMessage(Serializable message) {
+    public void sendMessage(Serializable message)
+            throws ReplicaIOException, ReplicaSerializationException {
+        synchronized (this) {
+            learner.order(message);
+        }
     }
 
     /**
@@ -71,7 +97,98 @@ public class PaxosPersistentQueue implements PersistentQueue {
      */
     public Serializable receiveMessage() 
             throws ReplicaIOException, ReplicaSerializationException {
-        return null;
+        synchronized (messageQueue) {
+            if (messageQueue.size() == 0) {
+                try {
+                    messageQueue.wait();
+                } catch (InterruptedException e) {
+                }
+            }
+            return (Serializable) messageQueue.removeFirst();
+        }
     }
 
+    /**
+     * @see LeaderClient#leaderChange(ProcessId)
+     */
+    public void leaderChange(ProcessId newLeader)
+            throws ReplicaIOException, ReplicaSerializationException {
+        if (transport.getId().equals(newLeader)) {
+            proposer.activate();
+        } else {
+            proposer.deactivate();
+        }
+    }
+
+    /**
+     * This class implements the message receiver for this persistent
+     * queue. It listens to messages, receives them, and fowards them to
+     * correct component. <p>
+     */
+    protected class Receiver implements Runnable {
+        public void run() {
+            while (true) {
+                try {
+                    Message message = transport.receiveMessage();
+                    ProcessId sender = message.getSender();
+                    PaxosMessage payload = (PaxosMessage) message.getPayload();
+                    synchronized (PaxosPersistentQueue.this) {
+                        switch (payload.getType()) {
+                        case PaxosMessage.LEADER:
+                            leader.processMessage(sender);
+                            break;
+                        case PaxosMessage.PASS:
+                        case PaxosMessage.LAST_VOTE:
+                        case PaxosMessage.VOTED:
+                        case PaxosMessage.LAST_VOTE_INACTIVE:
+                            proposer.processMessage(payload, sender);
+                            break;
+                        case PaxosMessage.NEXT_BALLOT:
+                        case PaxosMessage.NEXT_BALLOT_INACTIVE:
+                        case PaxosMessage.BEGIN_BALLOT:
+                            acceptor.processMessage(payload, sender);
+                            break;
+                        case PaxosMessage.SUCCESS:
+                        case PaxosMessage.DECREE_ACTIVE:
+                            learner.processMessage(payload);
+                            break;
+                        }
+
+                    }
+                } catch (ReplicaException e) {
+                    throw new RuntimeException(
+                            "Exception in PaxosPersistentQueue message receiver thread. "
+                            + "Thread stopped!", e);
+                }
+            }
+        }
+    }
+    
+    /**
+     * This class implents the timer of the Paxos algorithm. <p>
+     *
+     * @author Gustavo Maciel Dias Vieira
+     */
+    protected class Timer implements Runnable {
+        public void run() {
+            while (true) {
+                try {
+                    Thread.sleep(roundtrip / 2);
+                } catch (InterruptedException e) {
+                }
+                try {
+                    synchronized (PaxosPersistentQueue.this) {
+                        leader.processTick();
+                        proposer.processTick();
+                        learner.processTick();   
+                    }
+                } catch (ReplicaException e) {
+                    throw new RuntimeException(
+                            "Exception in PaxosPersistentQueue timer thread. "
+                            + "Thread stopped!", e);
+                }
+            }
+        }
+    }
+    
 }

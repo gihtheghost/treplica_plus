@@ -24,6 +24,8 @@
 package br.unicamp.replica.paxos;
 
 import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.ReplicaIOException;
+import br.unicamp.replica.ReplicaSerializationException;
 
 /**
  * This interface represents a client of the leader service. This client
@@ -37,7 +39,10 @@ public interface LeaderClient {
      * Notifies a change in leadership. <p>
      * 
      * @param newLeader the new leader.
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws ReplicaIOException if an I/O error occurs.
      */
-    void leaderChange(ProcessId newLeader);
+    void leaderChange(ProcessId newLeader) 
+        throws ReplicaIOException, ReplicaSerializationException;
     
 }

@@ -29,8 +29,8 @@ import java.io.Serializable;
  * This interface represents a generic persistent queue. A persistent queue
  * is an abstraction for a sequence of messages that are exchanged by all
  * clients sharing the same queue. It defines an order for the messages
- * (FIFO queue order) and guarantees that all processes will see messages
- * in this order. Moreover, it assumes the clients are deterministic objects
+ * and guarantees that all processes will see messages in this order.
+ * Moreover, it assumes the clients are deterministic objects
  * that only change state whenever a message is received and only delivers a
  * message in the same state it was delivered in all other clients. As a
  * consequence of this behaviour, it can be used to make the client state
