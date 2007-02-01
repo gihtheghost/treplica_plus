@@ -45,6 +45,7 @@ public class Ledger {
     private BallotNumber inactiveNextBallot;
     private long lastActiveDecree;
     private long firstUndecidedDecree;
+    private long lastDecidedDecree;
     
     /**
      * Creates a new ledger. <p>
@@ -59,6 +60,7 @@ public class Ledger {
         inactiveNextBallot = null;
         lastActiveDecree = NULL_COUNTER;
         firstUndecidedDecree = FIRST_COUNTER;
+        lastDecidedDecree = NULL_COUNTER;
     }
 
     /**
@@ -220,7 +222,9 @@ public class Ledger {
             while (isDecided(firstUndecidedDecree)) {
                 firstUndecidedDecree++;
             }
-            
+        }
+        if (decreeNumber > lastDecidedDecree) {
+            lastDecidedDecree = decreeNumber;
         }
     }
     
@@ -267,6 +271,15 @@ public class Ledger {
     public long firstUndecidedDecree() {
         return firstUndecidedDecree;
     }
+    
+    /**
+     * Returns the number of the decided decree with the highest number. <p>
+     * 
+     * @return the number of the decided decree with the highest number.
+     */
+    public long lastDecidedDecree() {
+        return lastDecidedDecree;
+    }
 
     /**
      * Indicates if a decree is active. <p>
@@ -301,7 +314,7 @@ public class Ledger {
      * 
      * @param decreeNumber the decree number.
      */
-    private void activateDecree(long decreeNumber) {
+    public void activateDecree(long decreeNumber) {
         if (! isActive(decreeNumber)) {
             Decree decree = new Decree();
             decree.lastTried = inactiveLastTried;

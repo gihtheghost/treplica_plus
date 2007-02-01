@@ -341,7 +341,7 @@ public class Proposer {
             recoveryAnswers = new HashMap();
             BallotNumber ballot = ledger.generateNextBallotNumber();
             for (long i = ledger.firstUndecidedDecree();
-            i <= ledger.lastActiveDecree(); i++) {
+                 i <= ledger.lastActiveDecree(); i++) {
                 if (ledger.isActive(i)) {
                     ledger.setLastTried(i, ballot);
                 }
