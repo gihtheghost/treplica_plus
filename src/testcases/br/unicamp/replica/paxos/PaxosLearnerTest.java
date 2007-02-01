@@ -75,6 +75,24 @@ public class PaxosLearnerTest extends TestCase {
     }
     
     /*
+     * Sends a success with the null proposal, checks to see if the ledger is
+     * updated and the message is ignored. 
+     */
+    public void testSuccessNullProposal() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        LinkedList q = new LinkedList();
+        Learner learner = new Learner(t, l, q, 1000);
+        
+        PaxosMessage m =
+            new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, null);
+        learner.processMessage(m);
+        assertTrue(l.isDecided(0));
+        assertNull(l.read(0));
+        assertEquals(0, q.size());
+    }
+    
+    /*
      * Sends a success message for decree 1, waits for a timeout and checks
      * if pass messages are sent for the gaps. 
      */

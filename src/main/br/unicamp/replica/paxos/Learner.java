@@ -205,15 +205,17 @@ public class Learner {
             throws ReplicaIOException, ReplicaSerializationException {
         while (ledger.isDecided(nextToDeliver)) {
             Proposal proposal = ledger.read(nextToDeliver);
-            Serializable message = proposal.getMessage();
-            synchronized (messageQueue) {
-                messageQueue.addLast(message);
-                messageQueue.notify();
-            }
-            Proposal pendingProposal =
-                (Proposal) pendingProposals.remove(new Long(nextToDeliver));
-            if (pendingProposal != null && !pendingProposal.equals(proposal)) {
-                requestPass(pendingProposal);
+            if (proposal != null) {
+                Serializable message = proposal.getMessage();
+                synchronized (messageQueue) {
+                    messageQueue.addLast(message);
+                    messageQueue.notify();
+                }
+                Proposal pendingProposal =
+                    (Proposal) pendingProposals.remove(new Long(nextToDeliver));
+                if (pendingProposal != null && !pendingProposal.equals(proposal)) {
+                    requestPass(pendingProposal);
+                }
             }
             nextToDeliver++;
         }

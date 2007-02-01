@@ -54,7 +54,7 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
     protected Learner learner;
     
     public PaxosPersistentQueue() throws ReplicaIOException {
-        majority = 4;
+        majority = 2;
         roundtrip = 1000;
         messageQueue = new LinkedList();
         transport = new UDPTransport();

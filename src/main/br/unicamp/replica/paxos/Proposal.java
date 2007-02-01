@@ -32,7 +32,8 @@ import br.unicamp.replica.ProcessId;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Proposal {
+public class Proposal implements Serializable {
+    private static final long serialVersionUID = 1081065065845304412L;
     
     private ProcessId id;
     private long counter;

@@ -23,13 +23,16 @@
 
 package br.unicamp.replica.paxos;
 
+import java.io.Serializable;
+
 
 /**
  * This class represents a vote in a ballot for some decree. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Vote {
+public class Vote implements Serializable {
+    private static final long serialVersionUID = 1428096550386769903L;
     
     private BallotNumber ballotNumber;
     private Proposal proposal;

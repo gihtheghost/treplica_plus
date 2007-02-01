@@ -27,6 +27,7 @@ import java.io.Serializable;
 import java.util.HashMap;
 
 import br.unicamp.replica.jgroups.JGroupsPersistentQueue;
+import br.unicamp.replica.paxos.PaxosPersistentQueue;
 
 /**
  * This class implements a distributed state machine using a local,
@@ -189,4 +190,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
         return new DistributedStateMachine(stateMachine,
                                            new JGroupsPersistentQueue(group));
     }
+    
+    public static DistributedStateMachine createPaxosDSM(Serializable stateMachine)
+            throws ReplicaIOException, ReplicaSerializationException {
+        return new DistributedStateMachine(stateMachine,
+                                           new PaxosPersistentQueue());
+    }
+
 }
