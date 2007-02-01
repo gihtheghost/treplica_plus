@@ -25,6 +25,7 @@ package br.unicamp.replica.paxos;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ProcessId;
+import br.unicamp.replica.ReplicaException;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 
@@ -33,41 +34,47 @@ public class PaxosLeaderTest extends TestCase {
     protected void setUp() {
     }
 
-    public void testSingleLeader() throws InterruptedException {
+    public void testSingleLeader()
+            throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
         Client lc = new Client();
-        Leader l = new Leader(t, 50, lc);
+        Leader l = new Leader(t, 10, lc);
 
         assertNull(l.getLeader());
-        Thread.sleep(110);
+        Thread.sleep(15);
+        l.processTick();
         assertEquals(t.getId(), l.getLeader());
         assertEquals(1, lc.counter);
     }
 
-    public void testNewLeader() throws InterruptedException {
+    public void testNewLeader()
+            throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
         Client lc = new Client();
-        Leader l = new Leader(t, 50, lc);
+        Leader l = new Leader(t, 10, lc);
 
         TestProcessId leader = new TestProcessId(15);
         l.processMessage(leader);
         assertEquals(leader, l.getLeader());
-        Thread.sleep(110);
+        Thread.sleep(15);
+        l.processTick();
         assertEquals(t.getId(), l.getLeader());
         l.processMessage(leader);
         assertEquals(leader, l.getLeader());
         assertEquals(3, lc.counter);
     }
 
-    public void testNewFollower() throws InterruptedException {
+    public void testNewFollower()
+            throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
         Client lc = new Client();
-        Leader l = new Leader(t, 50, lc);
+        Leader l = new Leader(t, 10, lc);
 
         TestProcessId follower = new TestProcessId(5);
         l.processMessage(follower);
         assertNull(l.getLeader());
-        Thread.sleep(110);
+        Thread.sleep(15);
+        l.processTick();
         l.processMessage(follower);
         assertEquals(t.getId(), l.getLeader());
         assertEquals(1, lc.counter);
