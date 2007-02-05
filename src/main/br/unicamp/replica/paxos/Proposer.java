@@ -352,7 +352,7 @@ public class Proposer {
                         ledger.firstUndecidedDecree(), 
                         ledger.getInactiveLastTried(), null, null);
             transport.sendMessage(message);
-            //recoveryTimestamp = System.currentTimeMillis();
+            recoveryTimestamp = System.currentTimeMillis();
         }
     }
 

@@ -386,6 +386,22 @@ public class PaxosProposerTest extends TestCase {
     }
     
     /*
+     * This test checks if the recovery timeout before any message is correct.
+     */
+    public void testRecoveryTimeoutBeforeLastvote() 
+            throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposer proposer = new Proposer(t, l, 3, 150);
+        proposer.activate();
+        t.receiveMessage().getPayload();
+
+        Thread.sleep(20);
+        proposer.processTick();
+        assertNull(t.receiveMessage());
+    }
+    
+    /*
      * This test shows the behavior of the PASS message. A PASS sent for
      * decree 0 (decided) creates a SUCCESS message, for decree 1 (active,
      * undecided) is ignored and for decree 2 (inactive)
