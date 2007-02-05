@@ -27,6 +27,8 @@ import java.util.LinkedList;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ReplicaException;
+import br.unicamp.replica.ReplicaIOException;
+import br.unicamp.replica.ReplicaSerializationException;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 import br.unicamp.replica.common.Transport;
@@ -137,7 +139,6 @@ public class PaxosLearnerTest extends TestCase {
         assertNull(m.getBallotNumber());
         assertEquals(new Integer(666), m.getProposal().getMessage());
         assertNull(m.getVote());
-        assertEquals(0, l.lastActiveDecree());
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, m.getProposal());
         learner.processMessage(m);
@@ -150,6 +151,26 @@ public class PaxosLearnerTest extends TestCase {
         learner.processTick();
         assertEquals(0, q.size());
         assertNull(t.receiveMessage());
+    }
+    
+    /*
+     * Tries to pass two proposals before any of the two is passed.
+     */
+    public void testDoublePass() throws ReplicaIOException, ReplicaSerializationException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        LinkedList q = new LinkedList();
+        Learner learner = new Learner(t, l, q, 1000);
+
+        learner.order(new Integer(666));
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+
+        learner.order(new Integer(42));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        assertEquals(1, m.getDecreeNumber());
     }
     
     /*
@@ -179,13 +200,13 @@ public class PaxosLearnerTest extends TestCase {
     }
 
     /*
-     * Tries to pass a proposal at 0, decides the wrong proposal in this decree,
-     * checks if a new message is sent requesting a new decree number.
-     * Sends a decree active message at 1, checks if a new message is sent
-     * requesting a new decree number. Decides the wrong proposal at 2 before
-     * deciding 1, checks if a new message is sent requesting a new decree number.
+     * Tries to pass a proposal at 0, activates decree 1, decides a different
+     * proposal for decree 0, checks if a new message is sent requesting a
+     * new decree number (2). Decides the wrong proposal at 2 before
+     * deciding 1, checks if a new message is sent requesting a new decree
+     * number (3).
      */
-    public void testPassWrongBallot() throws ReplicaException {
+    public void testPassDecreeTaken() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -197,17 +218,9 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         Proposal p = m.getProposal();
         
+        l.getNextBallot(1);
         Proposal otherP = new Proposal(new TestProcessId(1), 1, new Integer(42));
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
-        learner.processMessage(m);
-        m = (PaxosMessage) t.receiveMessage().getPayload();
-        assertEquals(PaxosMessage.PASS, m.getType());
-        assertEquals(1, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
-        assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
-
-        m = new PaxosMessage(PaxosMessage.DECREE_ACTIVE, 1, null, null, null);
         learner.processMessage(m);
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());

@@ -314,7 +314,7 @@ public class Ledger {
      * 
      * @param decreeNumber the decree number.
      */
-    public void activateDecree(long decreeNumber) {
+    private void activateDecree(long decreeNumber) {
         if (! isActive(decreeNumber)) {
             Decree decree = new Decree();
             decree.lastTried = inactiveLastTried;

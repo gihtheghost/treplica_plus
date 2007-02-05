@@ -145,4 +145,9 @@ public class PaxosMessage implements Serializable {
         return extraData;
     }
 
+    public String toString() {
+        return type + ":" + decreeNumber + ":" + ballotNumber + ":" + vote 
+               + ":" + proposal + ":" + extraData;
+    }
+
 }

@@ -173,7 +173,9 @@ public class Learner {
     private void requestPass(Proposal proposal) 
             throws ReplicaIOException, ReplicaSerializationException {
         long nextDecree = ledger.lastActiveDecree() + 1;
-        ledger.activateDecree(nextDecree);
+        while (pendingProposals.containsKey(new Long(nextDecree))) {
+            nextDecree++;
+        }
         pendingProposals.put(new Long(nextDecree), proposal);
         PaxosMessage request =
             new PaxosMessage(PaxosMessage.PASS, nextDecree, null, null, proposal);
