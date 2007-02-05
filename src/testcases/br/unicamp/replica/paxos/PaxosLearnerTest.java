@@ -200,6 +200,23 @@ public class PaxosLearnerTest extends TestCase {
     }
 
     /*
+     * Tries to pass a proposal, checks if nothing happens before the timeout.
+     */
+    public void testPassEarlyTimeout() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        LinkedList q = new LinkedList();
+        Learner learner = new Learner(t, l, q, 10);
+        
+        learner.order(new Integer(666));
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+
+        learner.processTick();
+        assertNull(t.receiveMessage());
+    }
+    
+    /*
      * Tries to pass a proposal at 0, activates decree 1, decides a different
      * proposal for decree 0, checks if a new message is sent requesting a
      * new decree number (2). Decides the wrong proposal at 2 before

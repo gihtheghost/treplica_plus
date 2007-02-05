@@ -79,7 +79,7 @@ public class Learner {
         nextToDeliver = 0;
         this.messageQueue = messageQueue;
         this.timeToPass = timeToPass;
-        timestamp = 0;
+        timestamp = System.currentTimeMillis();
     }
     
     /**
@@ -171,6 +171,7 @@ public class Learner {
             deliver();
             findGaps();
             retryProposals();
+            timestamp = System.currentTimeMillis();
         }
     }
 
