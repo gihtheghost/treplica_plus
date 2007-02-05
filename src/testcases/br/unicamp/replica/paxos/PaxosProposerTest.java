@@ -521,6 +521,45 @@ public class PaxosProposerTest extends TestCase {
     }
 
     /*
+     * Checks is messages are ignored after a ballot changes state. 
+     */
+    public void testIgnoreAfterMajority()
+            throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        BallotNumber previousBallot = l.generateNextBallotNumber();
+        l.getLastTried(0);
+        Proposer proposer = activate(t, l, 10);
+    
+        Thread.sleep(20);
+        proposer.processTick();
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        BallotNumber nextBallot = m.getBallotNumber();
+
+        Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
+                             new Vote(previousBallot, p), null);
+        proposer.processMessage(m, new TestProcessId(2));
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
+                             null, null);
+        proposer.processMessage(m, new TestProcessId(3));
+        proposer.processMessage(m, new TestProcessId(4));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertNull(t.receiveMessage());
+        
+        m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
+                null, null);
+        proposer.processMessage(m, new TestProcessId(2));
+        proposer.processMessage(m, new TestProcessId(3));
+        proposer.processMessage(m, new TestProcessId(4));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.SUCCESS, m.getType());
+        assertNull(t.receiveMessage());
+    }
+    
+    /*
      * This test checks if the proposal is correctly remembered after a ballot
      * is restarted. It sends a PASS and BEGIN_BALLOT messages, times out
      * with no voters, and goes all the way to BEGIN_BALLOT again.

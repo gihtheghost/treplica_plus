@@ -226,6 +226,7 @@ public class Proposer {
                     PaxosMessage reply = new PaxosMessage(PaxosMessage.SUCCESS,
                             decreeNumber, null, null, ballot.getWinningProposal());
                     transport.sendMessage(reply);
+                    ballots.remove(new Long(decreeNumber));
                 }                        
             }
         }
@@ -351,6 +352,7 @@ public class Proposer {
                         ledger.firstUndecidedDecree(), 
                         ledger.getInactiveLastTried(), null, null);
             transport.sendMessage(message);
+            //recoveryTimestamp = System.currentTimeMillis();
         }
     }
 
