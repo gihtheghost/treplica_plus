@@ -155,22 +155,21 @@ public class Proposer {
     private void processPass(PaxosMessage message)
             throws ReplicaIOException, ReplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
-        PaxosMessage reply;
         if (!ledger.isActive(decreeNumber)) {
             BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
             Proposal proposal = message.getProposal();
             Ballot ballot = new Ballot(Ballot.WAITING_VOTED, proposal);
             ballots.put(new Long(decreeNumber), ballot);
-            reply = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
-                                     ballotNumber, null, proposal);
-        } else if (!ledger.isDecided(decreeNumber)) {
-            reply = new PaxosMessage(PaxosMessage.DECREE_ACTIVE, decreeNumber,
-                                     null, null, null);
-        } else {
-            reply = new PaxosMessage(PaxosMessage.SUCCESS, decreeNumber,
-                                     null, null, ledger.read(decreeNumber));
+            PaxosMessage reply =
+                new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
+                                 ballotNumber, null, proposal);
+            transport.sendMessage(reply);
+        } else if (ledger.isDecided(decreeNumber)) {
+            PaxosMessage reply =
+                new PaxosMessage(PaxosMessage.SUCCESS, decreeNumber,
+                                 null, null, ledger.read(decreeNumber));
+            transport.sendMessage(reply);
         }
-        transport.sendMessage(reply);
     }
 
     /**

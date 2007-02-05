@@ -95,9 +95,6 @@ public class Learner {
         case PaxosMessage.SUCCESS:
             processSuccess(message);
             break;
-        case PaxosMessage.DECREE_ACTIVE:
-            processDecreeActive(message);
-            break;
         }
     }
 
@@ -122,25 +119,6 @@ public class Learner {
                     requestPass(proposal);
                 }
             }
-        }
-    }
-
-    /**
-     * Processes a <code>PaxosMessage.DECREE_ACTIVE</code> message received by
-     * the learner. <p>
-     * 
-     * @param message the message received.
-     * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
-     */
-    private void processDecreeActive(PaxosMessage message) 
-            throws ReplicaIOException, ReplicaSerializationException {
-        long decreeNumber = message.getDecreeNumber();
-        Proposal proposal =
-            (Proposal) pendingProposals.remove(new Long(decreeNumber));
-        if (proposal != null) {
-            requestPass(proposal);
         }
     }
 

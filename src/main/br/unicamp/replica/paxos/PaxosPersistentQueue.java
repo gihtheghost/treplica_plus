@@ -132,6 +132,7 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
                     Message message = transport.receiveMessage();
                     ProcessId sender = message.getSender();
                     PaxosMessage payload = (PaxosMessage) message.getPayload();
+                    System.out.println("Received message: " + payload + " From: " + sender);
                     synchronized (PaxosPersistentQueue.this) {
                         switch (payload.getType()) {
                         case PaxosMessage.LEADER:
@@ -149,7 +150,6 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
                             acceptor.processMessage(payload, sender);
                             break;
                         case PaxosMessage.SUCCESS:
-                        case PaxosMessage.DECREE_ACTIVE:
                             learner.processMessage(payload);
                             break;
                         }

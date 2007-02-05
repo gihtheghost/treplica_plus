@@ -388,7 +388,7 @@ public class PaxosProposerTest extends TestCase {
     /*
      * This test shows the behavior of the PASS message. A PASS sent for
      * decree 0 (decided) creates a SUCCESS message, for decree 1 (active,
-     * undecided) creates a DECREE_ACTIVE message and for decree 2 (inactive)
+     * undecided) is ignored and for decree 2 (inactive)
      * creates a BEGIN_BALLOT message.  
      */
     public void testPass() throws ReplicaException {
@@ -412,12 +412,7 @@ public class PaxosProposerTest extends TestCase {
         
         m = new PaxosMessage(PaxosMessage.PASS, 1, null, null, p2);
         proposer.processMessage(m, new TestProcessId(1));
-        m = (PaxosMessage) t.receiveMessage().getPayload();
-        assertEquals(PaxosMessage.DECREE_ACTIVE, m.getType());
-        assertEquals(1, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
+        assertNull(t.receiveMessage());
 
         m = new PaxosMessage(PaxosMessage.PASS, 2, null, null, p2);
         proposer.processMessage(m, new TestProcessId(1));
