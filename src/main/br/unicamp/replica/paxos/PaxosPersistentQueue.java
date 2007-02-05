@@ -55,11 +55,11 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
     
     public PaxosPersistentQueue() throws ReplicaIOException {
         majority = 2;
-        roundtrip = 1000;
+        roundtrip = 500;
         messageQueue = new LinkedList();
         transport = new UDPTransport();
         ledger = new Ledger(transport.getId());
-        leader = new Leader(transport, roundtrip / 2, this);
+        leader = new Leader(transport, roundtrip, this);
         proposer = new Proposer(transport, ledger, majority, roundtrip);
         acceptor = new Acceptor(transport, ledger);
         learner = new Learner(transport, ledger, messageQueue, 3 * roundtrip);
@@ -132,7 +132,7 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
                     Message message = transport.receiveMessage();
                     ProcessId sender = message.getSender();
                     PaxosMessage payload = (PaxosMessage) message.getPayload();
-                    System.out.println("Received message: " + payload + " From: " + sender);
+//                    System.out.println("Received message: " + payload + " From: " + sender);
                     synchronized (PaxosPersistentQueue.this) {
                         switch (payload.getType()) {
                         case PaxosMessage.LEADER:
