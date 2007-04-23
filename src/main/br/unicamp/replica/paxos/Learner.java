@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.Random;
 
 import br.unicamp.replica.ReplicaIOException;
 import br.unicamp.replica.ReplicaSerializationException;
@@ -44,7 +45,8 @@ import br.unicamp.replica.common.Transport;
  * FIXME: In rare circunstances it might be possible for the same process
  * to reincarnate with an used process id, generate a proposal with
  * the same counter of another proposal from this id and accept as passed
- * the later instead of the former. 
+ * the later instead of the former. The solution to this is to make the
+ * message id persistent and to associate the id to the persistent storage.
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -52,7 +54,6 @@ public class Learner {
     
     private Transport transport;
     private Ledger ledger;
-    private long proposalCounter;
     private HashMap pendingProposals;
     private long nextToDeliver;
     private LinkedList messageQueue;
@@ -74,7 +75,6 @@ public class Learner {
                    int timeToPass) {
         this.transport = transport;
         this.ledger = ledger;
-        proposalCounter = 0;
         pendingProposals = new HashMap();
         nextToDeliver = 0;
         this.messageQueue = messageQueue;
@@ -134,8 +134,7 @@ public class Learner {
      */
     public void order(Serializable message) throws ReplicaIOException, ReplicaSerializationException {
         Proposal proposal =
-            new Proposal(transport.getId(), proposalCounter, message);
-        proposalCounter++;
+            new Proposal(transport.getId(), new Random().nextLong(), message);
         requestPass(proposal);
     }
 

@@ -1,0 +1,5 @@
+
+* Paxos: The concept of process id must be tied to the persistent storage and
+  not to the network endpoint.
+  
+* 
