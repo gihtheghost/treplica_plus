@@ -141,14 +141,18 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
                         case PaxosMessage.LAST_VOTE:
                         case PaxosMessage.VOTED:
                         case PaxosMessage.LAST_VOTE_INACTIVE:
+                        case PaxosMessage.LARGER_BALLOT:
+                            System.out.println("Received message: " + payload + " From: " + sender);
                             proposer.processMessage(payload, sender);
                             break;
                         case PaxosMessage.NEXT_BALLOT:
                         case PaxosMessage.NEXT_BALLOT_INACTIVE:
                         case PaxosMessage.BEGIN_BALLOT:
+                            System.out.println("Received message: " + payload + " From: " + sender);
                             acceptor.processMessage(payload, sender);
                             break;
                         case PaxosMessage.SUCCESS:
+                            System.out.println("Received message: " + payload + " From: " + sender);
                             learner.processMessage(payload);
                             break;
                         }

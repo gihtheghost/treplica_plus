@@ -80,9 +80,8 @@ public class Acceptor {
     }
 
     /**
-     * Processes a <code>PaxosMessage.NEXT_BALLOT</code> message received by the
-     * acceptor. Messages referring to a smaller ballot number than the current
-     * next ballot number are ignored. <p>
+     * Processes a <code>PaxosMessage.NEXT_BALLOT</code> message received by
+     * the acceptor. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -91,22 +90,45 @@ public class Acceptor {
      */
     private void processNextBallot(PaxosMessage message, ProcessId sender)
             throws ReplicaIOException, ReplicaSerializationException {
-        long decreeNumber = message.getDecreeNumber();
-        BallotNumber nextBallot = ledger.getNextBallot(decreeNumber);
-        if (nextBallot == null ||
-            nextBallot.compareTo(message.getBallotNumber()) < 0) {
-            ledger.setNextBallot(decreeNumber, message.getBallotNumber());
-            PaxosMessage reply = new PaxosMessage(PaxosMessage.LAST_VOTE,
-                    decreeNumber, message.getBallotNumber(),
-                    ledger.getPrevVote(decreeNumber), null);
+        PaxosMessage reply = 
+            replyNextBallot(message.getDecreeNumber(), message.getBallotNumber());
+        if (reply != null) {
             transport.sendMessage(reply, sender);
         }
     }
 
+
+    /**
+     * Creates the appropriate reply for a <code>PaxosMessage.NEXT_BALLOT</code>
+     * message. Messages referring to a smaller ballot number than the current
+     * next ballot number are ignored if created by the same process, if not, a
+     * <code>PaxosMessage.LARGER_BALLOT</code> is created. <p>
+     * 
+     * @param decree the decree the message refers to.
+     * @param ballot the message ballot number.
+     * @return the reply, or <code>null</code> if the message is ignored.
+     */
+    private PaxosMessage replyNextBallot(long decree, BallotNumber ballot) {
+        BallotNumber nextBallot = ledger.getNextBallot(decree);
+        PaxosMessage reply = null;
+        if (nextBallot == null || nextBallot.compareTo(ballot) < 0) {
+            ledger.setNextBallot(decree, ballot);
+            reply = new PaxosMessage(PaxosMessage.LAST_VOTE, decree, ballot,
+                    ledger.getPrevVote(decree), null);
+        } else if (nextBallot != null && 
+                   ! nextBallot.getId().equals(ballot.getId())) {
+            reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
+                    Ledger.NULL_COUNTER, nextBallot, null, null);
+        }
+        return reply;
+    }
+
     /**
      * Processes a <code>PaxosMessage.NEXT_BALLOT_INACTIVE</code> message
-     * received by the proposer. Messages referring to a smaller ballot number
-     * than the current inactive next ballot number are ignored. <p>
+     * received by the acceptor. Messages referring to a smaller ballot number
+     * than the current inactive next ballot number are ignored if created by
+     * the same process, if not, a <code>PaxosMessage.LARGER_BALLOT</code> is
+     * sent. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -128,14 +150,9 @@ public class Acceptor {
                                          ledger.read(i));
                     messages.add(reply);
                 } else if (ledger.isActive(i)) {
-                    BallotNumber nextBallot = ledger.getNextBallot(i);
-                    if (nextBallot == null ||
-                        nextBallot.compareTo(message.getBallotNumber()) < 0) {
-                        ledger.setNextBallot(i, message.getBallotNumber());
-                        PaxosMessage reply =
-                            new PaxosMessage(PaxosMessage.LAST_VOTE, i, 
-                                             message.getBallotNumber(),
-                                             ledger.getPrevVote(i), null);
+                    PaxosMessage reply =
+                        replyNextBallot(i, message.getBallotNumber());
+                    if (reply != null) {
                         messages.add(reply);
                     }
                 }
@@ -145,6 +162,11 @@ public class Acceptor {
             PaxosMessage reply = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                     Ledger.NULL_COUNTER, message.getBallotNumber(), null,
                     null, extraData);
+            transport.sendMessage(reply, sender);
+        } else if (nextBallotInactive != null && 
+                   ! nextBallotInactive.getId().equals(message.getBallotNumber().getId())) {
+            PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
+                Ledger.NULL_COUNTER, nextBallotInactive, null, null);
             transport.sendMessage(reply, sender);
         }
     }

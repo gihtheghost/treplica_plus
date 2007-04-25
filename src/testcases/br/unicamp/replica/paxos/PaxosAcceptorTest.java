@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 import junit.framework.TestCase;
+import br.unicamp.replica.ProcessId;
 import br.unicamp.replica.ReplicaException;
 import br.unicamp.replica.common.Message;
 import br.unicamp.replica.common.TestProcessId;
@@ -39,7 +40,7 @@ public class PaxosAcceptorTest extends TestCase {
     }
 
     /*
-     * Sends several ballots to test the receive of next ballots messages.
+     * Sends several ballots to test the receive of next ballot messages.
      * First b2 is sent, with a last vote response. Then b1 and b2 again,
      * both are ignored. Finally b3 also triggers a last vote response,
      * but this time with a non null prev vote.
@@ -87,6 +88,42 @@ public class PaxosAcceptorTest extends TestCase {
         assertNull(m.getProposal());
 
         assertEquals(b3, l.getNextBallot(0));
+    }
+
+    /*
+     * Sends two ballots from different processes to test the larger ballot
+     * message. First b2 is sent, with a last vote response, then
+     * b1 triggers a larger ballot response.
+     */
+    public void testNextBallotLargerBallot() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Acceptor acceptor = new Acceptor(t, l);
+        ProcessId p1 = new TestProcessId(1);
+        ProcessId p2 = new TestProcessId(2);
+        BallotNumber b1 = new BallotNumber(p1, 5);
+        BallotNumber b2 = new BallotNumber(p2, 23);
+
+        PaxosMessage m = new PaxosMessage(PaxosMessage.NEXT_BALLOT, 0, b2,
+                                          null, null);
+        acceptor.processMessage(m, p2);
+        Message reply = t.receiveMessage();
+        assertEquals(t.getId(), reply.getSender());
+        m = (PaxosMessage) reply.getPayload();
+        assertEquals(PaxosMessage.LAST_VOTE, m.getType());
+
+        m = new PaxosMessage(PaxosMessage.NEXT_BALLOT, 0, b1, null, null);
+        acceptor.processMessage(m, t.getId());
+        reply = t.receiveMessage();
+        assertEquals(t.getId(), reply.getSender());
+        m = (PaxosMessage) reply.getPayload();
+        assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(b2, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+        
+        assertEquals(b2, l.getNextBallot(0));
     }
     
     /*
@@ -201,6 +238,55 @@ public class PaxosAcceptorTest extends TestCase {
         assertNull(m.getVote());
         assertNull(m.getProposal());
     }
+    
+    /*
+     * Sends two next ballot inactive from different processes to test the
+     * larger ballot message. First b2 is sent, with a last vote inactive
+     * response, then b1 triggers a larger ballot response.
+     */
+    public void testNextBallotInactiveLargerBallot() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        ProcessId p1 = new TestProcessId(1);
+        ProcessId p2 = new TestProcessId(2);
+        BallotNumber b1 = new BallotNumber(p1, 5);
+        BallotNumber b2 = new BallotNumber(p2, 23);
+        BallotNumber b3 = new BallotNumber(p1, 42);
+        l.setNextBallot(5, b3);
+        Acceptor acceptor = new Acceptor(t, l);
+
+        PaxosMessage m = new PaxosMessage(PaxosMessage.NEXT_BALLOT_INACTIVE,
+                                          0, b2, null, null);
+        acceptor.processMessage(m, p2);
+        Message reply = t.receiveMessage();
+        assertEquals(t.getId(), reply.getSender());
+        m = (PaxosMessage) reply.getPayload();
+        assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
+        assertEquals(b2, m.getBallotNumber());
+        Map extraData = m.getExtraData();
+        List messages = (List) extraData.get(PaxosMessage.EXTRA_MESSAGES);
+        assertEquals(1, messages.size());
+        m = (PaxosMessage) messages.get(0);
+        assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(b3, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+
+        m = new PaxosMessage(PaxosMessage.NEXT_BALLOT_INACTIVE, 0, b1, null, null);
+        acceptor.processMessage(m, t.getId());
+        reply = t.receiveMessage();
+        assertEquals(t.getId(), reply.getSender());
+        m = (PaxosMessage) reply.getPayload();
+        assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(b2, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+        
+        assertEquals(b2, l.getInactiveNextBallot());
+    }
+    
     
     /*
      * Using a properly initiated ledger, this test sends a begin

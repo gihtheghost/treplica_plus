@@ -64,8 +64,8 @@ public class BallotNumber implements Serializable, Comparable {
      * 
      * @return the id of the owner of this ballot number.
      */
-    public long getId() {
-        return counter;
+    public ProcessId getId() {
+        return id;
     }
     
     /**
