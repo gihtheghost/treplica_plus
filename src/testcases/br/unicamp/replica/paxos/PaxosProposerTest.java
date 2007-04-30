@@ -328,6 +328,74 @@ public class PaxosProposerTest extends TestCase {
     }
 
     /*
+     * Test the data gathering that happens during recovery. In this test
+     * decree 0 was tried by another leader until its ballot was larger
+     * than the last vote inactive ballot. It is restarted with an even
+     * larger ballot.
+     */
+    public void testRecoveryLargerBallot1()
+            throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
+        Proposer proposer = new Proposer(t, l, 2, 10);
+        proposer.activate();
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        BallotNumber nextBallot = m.getBallotNumber();
+        assertTrue(b.compareTo(nextBallot) > 0);
+        
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, 0, b, null, null);
+        ArrayList messages = new ArrayList();
+        messages.add(m);
+        HashMap extraData = new HashMap();
+        extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE, 
+                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+        proposer.processMessage(m, new TestProcessId(2));
+
+        extraData = new HashMap();
+        extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
+                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+        proposer.processMessage(m, new TestProcessId(3));
+        
+        Thread.sleep(20);
+        proposer.processTick();
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertTrue(b.compareTo(m.getBallotNumber()) < 0);
+        assertNull(t.receiveMessage());
+    }
+    
+    /*
+     * Test the data gathering that happens during recovery. If a larger ballot
+     * message is received, the recovery processes is restarted.
+     */
+    public void testRecoveryLargerBallot2() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
+        Proposer proposer = new Proposer(t, l, 2, 1000);
+        proposer.activate();
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        BallotNumber nextBallot = m.getBallotNumber();
+        assertTrue(b.compareTo(nextBallot) > 0);
+        
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+                             b, null, null);
+        proposer.processMessage(m, new TestProcessId(2));
+
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertTrue(b.compareTo(m.getBallotNumber()) < 0);
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+        assertNull(t.receiveMessage());
+    }
+    
+    /*
      * Test creation of ballots for undecided but active decrees. In this
      * test we have decrees: 0) inactive, 1) decided, 2) active, undecided,
      * this should generate two new ballots.
@@ -352,7 +420,7 @@ public class PaxosProposerTest extends TestCase {
                    || (decreeNumber1 == 2 && decreeNumber2 == 0));
         assertNull(t.receiveMessage());
     }
-
+    
     /*
      * This test checks if each message received during recovery affects
      * recovery restart.
@@ -438,6 +506,37 @@ public class PaxosProposerTest extends TestCase {
         assertEquals(l.getInactiveLastTried(), m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p2, m.getProposal());
+    }
+    
+    /*
+     * This test shows the behavior of the LARGER_BALLOT message. A 
+     * LARGER_BALLOT received when the proposer is ACTIVE or ACTIVATING
+     * (tested above) should re-start recovery.
+     */
+    public void testLargerBallot() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
+        Proposal p = new Proposal(t.getId(), 1, new Integer(666));
+        Proposer proposer = activate(t, l, 1000);
+        
+        PaxosMessage m = new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
+        proposer.processMessage(m, t.getId());
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertTrue(b.compareTo(m.getBallotNumber()) > 0);
+
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+                             b, null, null);
+        proposer.processMessage(m, new TestProcessId(2));
+
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertTrue(b.compareTo(m.getBallotNumber()) < 0);
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+        assertNull(t.receiveMessage());
     }
     
     /*
