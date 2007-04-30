@@ -118,7 +118,7 @@ public class Acceptor {
         } else if (nextBallot != null && 
                    ! nextBallot.getId().equals(ballot.getId())) {
             reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
-                    Ledger.NULL_COUNTER, nextBallot, null, null);
+                    decree, nextBallot, null, null);
         }
         return reply;
     }

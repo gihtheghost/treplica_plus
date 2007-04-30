@@ -118,7 +118,7 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(t.getId(), reply.getSender());
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
-        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(0, m.getDecreeNumber());
         assertEquals(b2, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
@@ -242,7 +242,8 @@ public class PaxosAcceptorTest extends TestCase {
     /*
      * Sends two next ballot inactive from different processes to test the
      * larger ballot message. First b2 is sent, with a last vote inactive
-     * response, then b1 triggers a larger ballot response.
+     * response containing a larger ballot, then b1 triggers a larger ballot
+     * response.
      */
     public void testNextBallotInactiveLargerBallot() throws ReplicaException {
         Transport t = new TestTransport();
@@ -268,7 +269,7 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(1, messages.size());
         m = (PaxosMessage) messages.get(0);
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
-        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(5, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
