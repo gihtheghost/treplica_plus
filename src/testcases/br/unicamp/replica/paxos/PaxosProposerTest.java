@@ -392,6 +392,10 @@ public class PaxosProposerTest extends TestCase {
         assertTrue(b.compareTo(m.getBallotNumber()) < 0);
         assertNull(m.getVote());
         assertNull(m.getProposal());
+        
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+                b, null, null);
+        proposer.processMessage(m, new TestProcessId(2));
         assertNull(t.receiveMessage());
     }
     
@@ -526,8 +530,7 @@ public class PaxosProposerTest extends TestCase {
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertTrue(b.compareTo(m.getBallotNumber()) > 0);
 
-        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
-                             b, null, null);
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, 0, b, null, null);
         proposer.processMessage(m, new TestProcessId(2));
 
         m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -536,6 +539,9 @@ public class PaxosProposerTest extends TestCase {
         assertTrue(b.compareTo(m.getBallotNumber()) < 0);
         assertNull(m.getVote());
         assertNull(m.getProposal());
+        
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, 0, b, null, null);
+        proposer.processMessage(m, new TestProcessId(2));
         assertNull(t.receiveMessage());
     }
     

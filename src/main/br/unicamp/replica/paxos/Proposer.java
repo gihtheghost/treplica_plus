@@ -332,9 +332,11 @@ public class Proposer {
      */
     private void processLargerBallot(PaxosMessage message)
             throws ReplicaIOException, ReplicaSerializationException {
-        ledger.generateNextBallotNumber(message.getBallotNumber());
-        deactivate();
-        activate();
+        if (ledger.getInactiveLastTried().compareTo(message.getBallotNumber()) < 0) {
+            ledger.generateNextBallotNumber(message.getBallotNumber());
+            deactivate();
+            activate();
+        }
     }
     
     /**
