@@ -228,7 +228,6 @@ public class Proposer {
                 ballot.getState() == Ballot.WAITING_VOTED) {
                 ballot.registerVoted(sender);
                 if (ballot.receivedVoted() >= majority) {
-                    ledger.write(decreeNumber, ballot.getWinningProposal());
                     PaxosMessage reply = new PaxosMessage(PaxosMessage.SUCCESS,
                             decreeNumber, null, null, ballot.getWinningProposal());
                     transport.sendMessage(reply);

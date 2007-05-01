@@ -580,8 +580,6 @@ public class PaxosProposerTest extends TestCase {
         assertNull(m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p, m.getProposal());
-        assertTrue(l.isDecided(0));
-        assertEquals(p, l.read(0));
         proposer.processMessage(m, new TestProcessId(3));
         assertNull(t.receiveMessage());
     }
@@ -636,9 +634,6 @@ public class PaxosProposerTest extends TestCase {
         assertNull(m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p, m.getProposal());
-        
-        assertTrue(l.isDecided(0));
-        assertEquals(p, l.read(0));
     }
 
     /*
