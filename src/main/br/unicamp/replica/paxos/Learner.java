@@ -191,11 +191,11 @@ public class Learner {
                     messageQueue.addLast(message);
                     messageQueue.notify();
                 }
-                Proposal pendingProposal =
-                    (Proposal) pendingProposals.remove(new Long(nextToDeliver));
-                if (pendingProposal != null && !pendingProposal.equals(proposal)) {
-                    requestPass(pendingProposal);
-                }
+            }
+            Proposal pendingProposal =
+                (Proposal) pendingProposals.remove(new Long(nextToDeliver));
+            if (pendingProposal != null && !pendingProposal.equals(proposal)) {
+                requestPass(pendingProposal);
             }
             nextToDeliver++;
         }

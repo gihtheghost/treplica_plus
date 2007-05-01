@@ -223,7 +223,7 @@ public class PaxosLearnerTest extends TestCase {
      * deciding 1, checks if a new message is sent requesting a new decree
      * number (3).
      */
-    public void testPassDecreeTaken() throws ReplicaException {
+    public void testPassDecreeTaken1() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -256,6 +256,32 @@ public class PaxosLearnerTest extends TestCase {
         assertNull(m.getVote());
     }
     
+    /*
+     * Tries to pass a proposal at 0, decides the null proposal for decree 0,
+     * checks if a new message is sent requesting a new decree number (1).
+     */
+    public void testPassDecreeTaken2() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        LinkedList q = new LinkedList();
+        Learner learner = new Learner(t, l, q, 1000);
+        
+        learner.order(new Integer(666));
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        Proposal p = m.getProposal();
+        
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, null);
+        learner.processMessage(m);
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        assertEquals(1, m.getDecreeNumber());
+        assertNull(m.getBallotNumber());
+        assertEquals(p, m.getProposal());
+        assertNull(m.getVote());
+    }
+
     /*
      * Creates a ledger with two decided decrees (0 and 2) and a hole (1).
      * Checks if the timed deliver and resend are working.
