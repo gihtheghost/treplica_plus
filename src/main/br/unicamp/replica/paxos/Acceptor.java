@@ -74,7 +74,7 @@ public class Acceptor {
             processNextBallotInactive(message, sender);
             break;
         case PaxosMessage.BEGIN_BALLOT:
-            processBeginBallot(message, sender);
+            processBeginBallot(message);
             break;
         }
     }
@@ -177,11 +177,10 @@ public class Acceptor {
      * <p>
      * 
      * @param message the message received.
-     * @param sender the message sender.
      * @throws ReplicaSerializationException if a serialization error occurs.
      * @throws ReplicaIOException if an I/O error occurs.
      */
-    private void processBeginBallot(PaxosMessage message, ProcessId sender) 
+    private void processBeginBallot(PaxosMessage message) 
             throws ReplicaIOException, ReplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber nextBallot = ledger.getNextBallot(decreeNumber);
@@ -191,7 +190,7 @@ public class Acceptor {
             ledger.setPrevVote(decreeNumber, vote);
             PaxosMessage reply = new PaxosMessage(PaxosMessage.VOTED,
                     decreeNumber, nextBallot, null, null);
-            transport.sendMessage(reply, sender);
+            transport.sendMessage(reply);
         }
     }
 
