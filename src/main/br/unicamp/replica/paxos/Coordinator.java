@@ -161,7 +161,12 @@ public class Coordinator {
     private void processPass(PaxosMessage message)
             throws ReplicaIOException, ReplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
-        if (!ledger.isActive(decreeNumber)) {
+        if (ledger.isDecided(decreeNumber)) {
+            PaxosMessage reply =
+                new PaxosMessage(PaxosMessage.SUCCESS, decreeNumber,
+                                 null, null, ledger.read(decreeNumber));
+            transport.sendMessage(reply);
+        } else if (!ledger.isActive(decreeNumber)) {
             BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
             Proposal proposal = message.getProposal();
             CoordinatorBallot ballot =
@@ -171,11 +176,8 @@ public class Coordinator {
                 new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
                                  ballotNumber, null, proposal);
             transport.sendMessage(reply);
-        } else if (ledger.isDecided(decreeNumber)) {
-            PaxosMessage reply =
-                new PaxosMessage(PaxosMessage.SUCCESS, decreeNumber,
-                                 null, null, ledger.read(decreeNumber));
-            transport.sendMessage(reply);
+        } else {
+            createBallotIfNecessary(decreeNumber);
         }
     }
 
@@ -309,7 +311,7 @@ public class Coordinator {
     /**
      * Creates and registers a new ballot if one isn't already registered.
      * The new ballot is started in the WAITING_LAST_VOTE state but no
-     * LAST_VOTES messages are sent by this method. <p>
+     * BEGIN_BALLOT messages are sent by this method. <p>
      * 
      * @param decreeNumber the decree number of the ballot.
      */
@@ -392,9 +394,7 @@ public class Coordinator {
      * Restart all stale ballots. A stale ballot is one that have not received
      * a message for roundtrip milliseconds. <p> 
      * 
-     * FIXME: Is it possible for a stablished coordinator to have a ballot
-     * for a decided decree? Is it possible for a stablished coordinator
-     * not to have a ballot for an active decree? Should we check if the
+     * FIXME:  Should we check if the
      * ledger is in synch with the ballots every time?
      * 
      * @throws ReplicaSerializationException if a serialization error occurs.

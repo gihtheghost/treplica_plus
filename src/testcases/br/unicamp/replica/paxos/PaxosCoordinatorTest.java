@@ -479,7 +479,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * undecided) is ignored and for decree 2 (inactive)
      * creates a BEGIN_BALLOT message.  
      */
-    public void testPass() throws ReplicaException {
+    public void testPass1() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposal p1 = new Proposal(t.getId(), 1, new Integer(666));
@@ -510,6 +510,33 @@ public class PaxosCoordinatorTest extends TestCase {
         assertEquals(l.getInactiveLastTried(), m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p2, m.getProposal());
+    }
+    
+    /*
+     * This test shows the behavior of the PASS message. A PASS sent for
+     * decree 0 (active, undecided) but the coordinator hasn't a ballot
+     * started for it (unlikely, but possible). It is ignored, but the
+     * coordinator eventually tries to pass this decree.  
+     */
+    public void testPass2() throws ReplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(42));
+        Coordinator coordinator = activate(t, l, 10);
+        l.getLastTried(0);
+        
+        PaxosMessage m = new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
+        coordinator.processMessage(m, new TestProcessId(1));
+        assertNull(t.receiveMessage());
+        
+        Thread.sleep(20);
+        coordinator.processTick();
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertNotNull(m.getBallotNumber());
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
     }
     
     /*
