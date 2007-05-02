@@ -43,11 +43,11 @@ import br.unicamp.replica.common.Transport;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Leader  {
+public class Election  {
     
     protected Transport transport;
     protected int delta;
-    protected LeaderClient client;
+    protected ElectionClient client;
     protected ProcessId leader;
     protected long leaderTimestamp;
 
@@ -57,9 +57,9 @@ public class Leader  {
      * 
      * @param transport the transport to send messages.
      * @param delta the delta between I-am-alive messages in milliseconds.
-     * @param client the client of this leader service.
+     * @param client the client of this leader election service.
      */
-    public Leader(Transport transport, int delta, LeaderClient client) {
+    public Election(Transport transport, int delta, ElectionClient client) {
         this.transport = transport;
         this.delta = delta;
         this.client = client;

@@ -140,7 +140,7 @@ public class Learner {
 
     /**
      * Requests that a proposal be passed. This methods selects a suitable
-     * decree number and sends a request to the leader to pass this
+     * decree number and sends a request to the coordinator to pass this
      * proposal as this decree. <p>
      * 
      * @param proposal the proposal

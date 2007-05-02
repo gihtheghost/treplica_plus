@@ -329,7 +329,7 @@ public class PaxosProposerTest extends TestCase {
 
     /*
      * Test the data gathering that happens during recovery. In this test
-     * decree 0 was tried by another leader until its ballot was larger
+     * decree 0 was tried by another coordinator until its ballot was larger
      * than the last vote inactive ballot. It is restarted with an even
      * larger ballot.
      */

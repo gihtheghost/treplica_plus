@@ -29,7 +29,7 @@ import br.unicamp.replica.ReplicaException;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 
-public class PaxosLeaderTest extends TestCase {
+public class PaxosElectionTest extends TestCase {
 
     protected void setUp() {
     }
@@ -38,7 +38,7 @@ public class PaxosLeaderTest extends TestCase {
             throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
         Client lc = new Client();
-        Leader l = new Leader(t, 10, lc);
+        Election l = new Election(t, 10, lc);
 
         assertNull(l.getLeader());
         Thread.sleep(15);
@@ -51,7 +51,7 @@ public class PaxosLeaderTest extends TestCase {
             throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
         Client lc = new Client();
-        Leader l = new Leader(t, 10, lc);
+        Election l = new Election(t, 10, lc);
 
         TestProcessId leader = new TestProcessId(15);
         l.processMessage(leader);
@@ -68,7 +68,7 @@ public class PaxosLeaderTest extends TestCase {
             throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
         Client lc = new Client();
-        Leader l = new Leader(t, 10, lc);
+        Election l = new Election(t, 10, lc);
 
         TestProcessId follower = new TestProcessId(5);
         l.processMessage(follower);
@@ -80,7 +80,7 @@ public class PaxosLeaderTest extends TestCase {
         assertEquals(1, lc.counter);
     }
     
-    public class Client implements LeaderClient {
+    public class Client implements ElectionClient {
         public int counter = 0;
         public void leaderChange(ProcessId newLeader) {
             counter++;

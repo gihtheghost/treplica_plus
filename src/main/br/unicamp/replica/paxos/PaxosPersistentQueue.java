@@ -41,14 +41,14 @@ import br.unicamp.replica.common.UDPTransport;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
+public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
     private int majority;
     protected int roundtrip;
     private LinkedList messageQueue;
     protected Transport transport;
     private Ledger ledger;
-    protected Leader leader;
+    protected Election election;
     protected Proposer proposer;
     protected Acceptor acceptor;
     protected Learner learner;
@@ -59,7 +59,7 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
         messageQueue = new LinkedList();
         transport = new UDPTransport();
         ledger = new Ledger(transport.getId());
-        leader = new Leader(transport, roundtrip, this);
+        election = new Election(transport, roundtrip, this);
         proposer = new Proposer(transport, ledger, majority, roundtrip);
         acceptor = new Acceptor(transport, ledger);
         learner = new Learner(transport, ledger, messageQueue, 3 * roundtrip);
@@ -109,7 +109,7 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
     }
 
     /**
-     * @see LeaderClient#leaderChange(ProcessId)
+     * @see ElectionClient#leaderChange(ProcessId)
      */
     public void leaderChange(ProcessId newLeader)
             throws ReplicaIOException, ReplicaSerializationException {
@@ -135,7 +135,7 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
                     synchronized (PaxosPersistentQueue.this) {
                         switch (payload.getType()) {
                         case PaxosMessage.LEADER:
-                            leader.processMessage(sender);
+                            election.processMessage(sender);
                             break;
                         case PaxosMessage.PASS:
                         case PaxosMessage.LAST_VOTE:
@@ -181,7 +181,7 @@ public class PaxosPersistentQueue implements PersistentQueue, LeaderClient {
                 }
                 try {
                     synchronized (PaxosPersistentQueue.this) {
-                        leader.processTick();
+                        election.processTick();
                         proposer.processTick();
                         learner.processTick();   
                     }

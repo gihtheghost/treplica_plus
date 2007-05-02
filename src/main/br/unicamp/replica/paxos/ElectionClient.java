@@ -28,12 +28,12 @@ import br.unicamp.replica.ReplicaIOException;
 import br.unicamp.replica.ReplicaSerializationException;
 
 /**
- * This interface represents a client of the leader service. This client
- * receives notifications whenever the leader changes. <p>
+ * This interface represents a client of the leader election service. This
+ * client receives notifications whenever the leader changes. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public interface LeaderClient {
+public interface ElectionClient {
 
     /**
      * Notifies a change in leadership. <p>
