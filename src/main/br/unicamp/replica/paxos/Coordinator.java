@@ -122,9 +122,6 @@ public class Coordinator {
             case PaxosMessage.LAST_VOTE:
                 processLastVote(message, sender);
                 break;
-            case PaxosMessage.VOTED:
-                processVoted(message, sender);
-                break;
             case PaxosMessage.LARGER_BALLOT:
                 processLargerBallot(message);
                 break;
@@ -170,7 +167,7 @@ public class Coordinator {
             BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
             Proposal proposal = message.getProposal();
             CoordinatorBallot ballot =
-                new CoordinatorBallot(CoordinatorBallot.WAITING_VOTED, proposal);
+                new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS, proposal);
             ballots.put(new Long(decreeNumber), ballot);
             PaxosMessage reply =
                 new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
@@ -206,42 +203,11 @@ public class Coordinator {
                             PaxosMessage.BEGIN_BALLOT, decreeNumber, 
                             ballotNumber, null, ballot.getWinningProposal());
                     transport.sendMessage(reply);
-                    ballot.setState(CoordinatorBallot.WAITING_VOTED);
+                    ballot.setState(CoordinatorBallot.PENDING_SUCCESS);
                 }
             }
         }
     }
-
-    /**
-     * Processes a <code>PaxosMessage.VOTED</code> message received by the
-     * coordinator. Messages referring to an inexistant ballot or to the wrong
-     * ballot number are ignored. <p>
-     * 
-     * @param message the message received.
-     * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
-     */
-    private void processVoted(PaxosMessage message, ProcessId sender) 
-            throws ReplicaIOException, ReplicaSerializationException {
-        long decreeNumber = message.getDecreeNumber();
-        BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
-        if (ballotNumber.equals(message.getBallotNumber())) {
-            CoordinatorBallot ballot = 
-                (CoordinatorBallot) ballots.get(new Long(decreeNumber));
-            if (ballot != null &&
-                ballot.getState() == CoordinatorBallot.WAITING_VOTED) {
-                ballot.registerVoted(sender);
-                if (ballot.receivedVoted() >= majority) {
-                    PaxosMessage reply = new PaxosMessage(PaxosMessage.SUCCESS,
-                            decreeNumber, null, null, ballot.getWinningProposal());
-                    transport.sendMessage(reply);
-                    ballots.remove(new Long(decreeNumber));
-                }                        
-            }
-        }
-    }
-    
 
     /**
      * Processes a <code>PaxosMessage.LAST_VOTE_INACTIVE</code> message
@@ -393,9 +359,6 @@ public class Coordinator {
     /**
      * Restart all stale ballots. A stale ballot is one that have not received
      * a message for roundtrip milliseconds. <p> 
-     * 
-     * FIXME:  Should we check if the
-     * ledger is in synch with the ballots every time?
      * 
      * @throws ReplicaSerializationException if a serialization error occurs.
      * @throws ReplicaIOException if an I/O error occurs.

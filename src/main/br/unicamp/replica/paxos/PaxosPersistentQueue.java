@@ -139,7 +139,6 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                             break;
                         case PaxosMessage.PASS:
                         case PaxosMessage.LAST_VOTE:
-                        case PaxosMessage.VOTED:
                         case PaxosMessage.LAST_VOTE_INACTIVE:
                         case PaxosMessage.LARGER_BALLOT:
                             System.out.println("Received message: " + payload + " From: " + sender);
@@ -151,6 +150,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                             System.out.println("Received message: " + payload + " From: " + sender);
                             acceptor.processMessage(payload, sender);
                             break;
+                        case PaxosMessage.VOTED:
                         case PaxosMessage.SUCCESS:
                             System.out.println("Received message: " + payload + " From: " + sender);
                             learner.processMessage(payload, sender);

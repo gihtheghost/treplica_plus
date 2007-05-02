@@ -28,33 +28,34 @@ import java.util.HashSet;
 import br.unicamp.replica.ProcessId;
 
 /**
- * This class holds the volatile data about a ballot. <p>
+ * This class holds the volatile data about a ballot, from the point of view
+ * of a coordinator. Specifically, it counts the LAST_VOTE messages received
+ * and computes the winning proposal. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class CoordinatorBallot {
     
     public final static int WAITING_LAST_VOTE = 0;
-    public final static int WAITING_VOTED = 1;
+    public final static int PENDING_SUCCESS = 1;
     
     private int state;
     private long timestamp;
     private HashSet lastVoteQuorum;
     private Vote winningVote;
     private Proposal winningProposal;
-    private HashSet votedQuorum;
    
     /**
      * Creates the volatile data about a ballot in a provided state and
      * sets the winning proposal. Possible states are
      * <code>Ballot.WAITING_LAST_VOTE</code> and
-     * <code>Ballot.WAITING_VOTED</code>. A <code>null</code> proposal
+     * <code>Ballot.PENDING_SUCCESS</code>. A <code>null</code> proposal
      * is considered to be an empty message. <p>
      * 
      * When created in the state <code>Ballot.WAITING_LAST_VOTE</code>, a
      * winning proposal set in this constructor will remain if all members
      * of a majority sent LAST_VOTE messages with <code>null</code> votes.
-     * When created in the state <code>Ballot.WAITING_VOTED</code>, the
+     * When created in the state <code>Ballot.PENDING_SUCCESS</code>, the
      * winning proposal is considered to be consistent and ready to vote.
      * 
      * @param state the state.
@@ -65,7 +66,6 @@ public class CoordinatorBallot {
         lastVoteQuorum = new HashSet();
         winningVote = null;
         this.winningProposal = winningProposal;
-        votedQuorum = new HashSet();
         setTimestamp();
     }
 
@@ -73,7 +73,7 @@ public class CoordinatorBallot {
      * Creates the volatile data about a ballot in a provided state and
      * with <code>null</code> as proposal. Possible states are
      * <code>Ballot.WAITING_LAST_VOTE</code> and
-     * <code>Ballot.WAITING_VOTED</code>. <p>
+     * <code>Ballot.PENDING_SUCCESS</code>. <p>
      * 
      * @param state the state.
      */
@@ -102,7 +102,7 @@ public class CoordinatorBallot {
     /**
      * Returns the state of this ballot. Possible values are
      * <code>Ballot.WAITING_LAST_VOTE</code> and
-     * <code>Ballot.WAITING_VOTED</code>. <p>
+     * <code>Ballot.PENDING_SUCCESS</code>. <p>
      * 
      * @return the state of this ballot.
      */
@@ -113,7 +113,7 @@ public class CoordinatorBallot {
     /**
      * Records the state of this ballot. Possible values are
      * <code>Ballot.WAITING_LAST_VOTE</code> and
-     * <code>Ballot.WAITING_VOTED</code>. <p>
+     * <code>Ballot.PENDING_SUCCESS</code>. <p>
      * 
      * @param state the state of this ballot.
      */
@@ -159,27 +159,6 @@ public class CoordinatorBallot {
      */
     public Proposal getWinningProposal() {
         return winningProposal;
-    }
-    
-    /**
-     * Registers a voted message. If the process has already sent a
-     * voted message for this ballot, this method does nothing. <p>
-     * 
-     * @param process the process who voted.
-     */
-    public void registerVoted(ProcessId process) {
-        if (votedQuorum.add(process)) {
-            setTimestamp();
-        } 
-    }
-    
-    /**
-     * Returns the number of voted messages registered for this ballot. <p>
-     * 
-     * @return the number of voted messages registered for this ballot.
-     */
-    public int receivedVoted() {
-        return votedQuorum.size();
     }
     
 }

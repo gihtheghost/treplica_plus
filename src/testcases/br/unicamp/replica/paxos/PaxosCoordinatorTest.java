@@ -28,7 +28,6 @@ import java.util.HashMap;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ReplicaException;
-import br.unicamp.replica.common.Message;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 import br.unicamp.replica.common.Transport;
@@ -82,22 +81,6 @@ public class PaxosCoordinatorTest extends TestCase {
         assertEquals(p, e.getWinningProposal());
     }
     
-    public void testVotedCounting() throws InterruptedException {
-        CoordinatorBallot e = new CoordinatorBallot(CoordinatorBallot.WAITING_VOTED, null);
-
-        assertEquals(0, e.receivedVoted());
-        e.registerVoted(new TestProcessId(2));
-        assertEquals(1, e.receivedVoted());
-        long timestamp = e.getTimestamp();
-        Thread.sleep(10);
-        e.registerVoted(new TestProcessId(2));
-        assertEquals(1, e.receivedVoted());
-        assertTrue(timestamp == e.getTimestamp());
-        e.registerVoted(new TestProcessId(3));
-        assertEquals(2, e.receivedVoted());
-        assertTrue(timestamp < e.getTimestamp());
-    }
-
     /*
      * Test activation with simple recovery: no past incomplete ballots and
      * empty last votes.
@@ -578,10 +561,11 @@ public class PaxosCoordinatorTest extends TestCase {
      * replied with VOTED messages, finnaly a SUCCESS indicates the
      * end of the election. 
      */
-    public void testFastVoteSequence() throws ReplicaException {
+    public void testFastVoteSequence() 
+            throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Coordinator coordinator = activate(t, l, 1000);
+        Coordinator coordinator = activate(t, l, 10);
         BallotNumber nextBallot = l.getInactiveLastTried();
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         
@@ -595,19 +579,9 @@ public class PaxosCoordinatorTest extends TestCase {
         assertNull(m.getVote());
         assertEquals(p, m.getProposal());
         
-        m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot, null, null);
-        coordinator.processMessage(m, t.getId());
-        assertNull(t.receiveMessage());
-        coordinator.processMessage(m, t.getId());
-        assertNull(t.receiveMessage());
-        coordinator.processMessage(m, new TestProcessId(2));
-        m = (PaxosMessage) t.receiveMessage().getPayload();
-        assertEquals(PaxosMessage.SUCCESS, m.getType());
-        assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
-        assertNull(m.getVote());
-        assertEquals(p, m.getProposal());
-        coordinator.processMessage(m, new TestProcessId(3));
+        l.write(0, p);
+        Thread.sleep(20);
+        coordinator.processTick();
         assertNull(t.receiveMessage());
     }
 
@@ -651,16 +625,10 @@ public class PaxosCoordinatorTest extends TestCase {
         assertNull(m.getVote());
         assertEquals(p, m.getProposal());
         
-        m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
-                null, null);
-        coordinator.processMessage(m, new TestProcessId(2));
-        coordinator.processMessage(m, new TestProcessId(3));
-        m = (PaxosMessage) t.receiveMessage().getPayload();
-        assertEquals(PaxosMessage.SUCCESS, m.getType());
-        assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
-        assertNull(m.getVote());
-        assertEquals(p, m.getProposal());
+        l.write(0, p);
+        Thread.sleep(20);
+        coordinator.processTick();
+        assertNull(t.receiveMessage());
     }
 
     /*
@@ -690,15 +658,6 @@ public class PaxosCoordinatorTest extends TestCase {
         coordinator.processMessage(m, new TestProcessId(4));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
-        assertNull(t.receiveMessage());
-        
-        m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
-                null, null);
-        coordinator.processMessage(m, new TestProcessId(2));
-        coordinator.processMessage(m, new TestProcessId(3));
-        coordinator.processMessage(m, new TestProcessId(4));
-        m = (PaxosMessage) t.receiveMessage().getPayload();
-        assertEquals(PaxosMessage.SUCCESS, m.getType());
         assertNull(t.receiveMessage());
     }
     
@@ -747,7 +706,7 @@ public class PaxosCoordinatorTest extends TestCase {
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Coordinator coordinator = activate(t, l, 150);
+        Coordinator coordinator = activate(t, l, 100);
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         
         PaxosMessage m = 
@@ -755,19 +714,22 @@ public class PaxosCoordinatorTest extends TestCase {
         coordinator.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        Thread.sleep(200);
+        coordinator.processTick();
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         BallotNumber nextBallot = m.getBallotNumber();
 
-        Thread.sleep(76);
+        Thread.sleep(50);
         coordinator.processTick();
         assertNull(t.receiveMessage());
-        m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
+        m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
         coordinator.processMessage(m, new TestProcessId(2));
-        Thread.sleep(76);
+        Thread.sleep(50);
         coordinator.processTick();
-        Message f = t.receiveMessage();
-        assertNull(f);
-        Thread.sleep(76);
+        assertNull(t.receiveMessage());
+        Thread.sleep(50);
         coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
