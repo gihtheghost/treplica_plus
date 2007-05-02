@@ -124,7 +124,7 @@ public class Learner {
 
     /**
      * Starts the process of ordering a message. This learner will create a
-     * proposal and ask the proposer to pass the proposal. It will monitor
+     * proposal and ask the coordinator to pass the proposal. It will monitor
      * this proposal (resending it, if necessary) until it is passed or
      * the learner crashes. <p>
      * 

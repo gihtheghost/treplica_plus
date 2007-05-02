@@ -49,7 +49,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     protected Transport transport;
     private Ledger ledger;
     protected Election election;
-    protected Proposer proposer;
+    protected Coordinator coordinator;
     protected Acceptor acceptor;
     protected Learner learner;
     
@@ -60,7 +60,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         transport = new UDPTransport();
         ledger = new Ledger(transport.getId());
         election = new Election(transport, roundtrip, this);
-        proposer = new Proposer(transport, ledger, majority, roundtrip);
+        coordinator = new Coordinator(transport, ledger, majority, roundtrip);
         acceptor = new Acceptor(transport, ledger);
         learner = new Learner(transport, ledger, messageQueue, 3 * roundtrip);
         new Thread(new Receiver()).start();
@@ -114,9 +114,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     public void leaderChange(ProcessId newLeader)
             throws ReplicaIOException, ReplicaSerializationException {
         if (transport.getId().equals(newLeader)) {
-            proposer.activate();
+            coordinator.activate();
         } else {
-            proposer.deactivate();
+            coordinator.deactivate();
         }
     }
 
@@ -143,7 +143,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                         case PaxosMessage.LAST_VOTE_INACTIVE:
                         case PaxosMessage.LARGER_BALLOT:
                             System.out.println("Received message: " + payload + " From: " + sender);
-                            proposer.processMessage(payload, sender);
+                            coordinator.processMessage(payload, sender);
                             break;
                         case PaxosMessage.NEXT_BALLOT:
                         case PaxosMessage.NEXT_BALLOT_INACTIVE:
@@ -182,7 +182,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 try {
                     synchronized (PaxosPersistentQueue.this) {
                         election.processTick();
-                        proposer.processTick();
+                        coordinator.processTick();
                         learner.processTick();   
                     }
                 } catch (ReplicaException e) {

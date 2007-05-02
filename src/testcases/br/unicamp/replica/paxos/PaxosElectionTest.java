@@ -37,47 +37,47 @@ public class PaxosElectionTest extends TestCase {
     public void testSingleLeader()
             throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
-        Client lc = new Client();
-        Election l = new Election(t, 10, lc);
+        Client ec = new Client();
+        Election e = new Election(t, 10, ec);
 
-        assertNull(l.getLeader());
+        assertNull(e.getLeader());
         Thread.sleep(15);
-        l.processTick();
-        assertEquals(t.getId(), l.getLeader());
-        assertEquals(1, lc.counter);
+        e.processTick();
+        assertEquals(t.getId(), e.getLeader());
+        assertEquals(1, ec.counter);
     }
 
     public void testNewLeader()
             throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
-        Client lc = new Client();
-        Election l = new Election(t, 10, lc);
+        Client ec = new Client();
+        Election e = new Election(t, 10, ec);
 
         TestProcessId leader = new TestProcessId(15);
-        l.processMessage(leader);
-        assertEquals(leader, l.getLeader());
+        e.processMessage(leader);
+        assertEquals(leader, e.getLeader());
         Thread.sleep(15);
-        l.processTick();
-        assertEquals(t.getId(), l.getLeader());
-        l.processMessage(leader);
-        assertEquals(leader, l.getLeader());
-        assertEquals(3, lc.counter);
+        e.processTick();
+        assertEquals(t.getId(), e.getLeader());
+        e.processMessage(leader);
+        assertEquals(leader, e.getLeader());
+        assertEquals(3, ec.counter);
     }
 
     public void testNewFollower()
             throws InterruptedException, ReplicaException {
         TestTransport t = new TestTransport();
-        Client lc = new Client();
-        Election l = new Election(t, 10, lc);
+        Client ec = new Client();
+        Election e = new Election(t, 10, ec);
 
         TestProcessId follower = new TestProcessId(5);
-        l.processMessage(follower);
-        assertNull(l.getLeader());
+        e.processMessage(follower);
+        assertNull(e.getLeader());
         Thread.sleep(15);
-        l.processTick();
-        l.processMessage(follower);
-        assertEquals(t.getId(), l.getLeader());
-        assertEquals(1, lc.counter);
+        e.processTick();
+        e.processMessage(follower);
+        assertEquals(t.getId(), e.getLeader());
+        assertEquals(1, ec.counter);
     }
     
     public class Client implements ElectionClient {

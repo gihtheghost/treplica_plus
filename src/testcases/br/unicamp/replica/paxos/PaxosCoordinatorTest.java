@@ -33,7 +33,7 @@ import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 import br.unicamp.replica.common.Transport;
 
-public class PaxosProposerTest extends TestCase {
+public class PaxosCoordinatorTest extends TestCase {
 
     protected void setUp() {
     }
@@ -105,9 +105,9 @@ public class PaxosProposerTest extends TestCase {
     public void testActivation1() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = new Proposer(t, l, 2, 1000);
+        Coordinator coordinator = new Coordinator(t, l, 2, 1000);
         
-        proposer.activate();
+        coordinator.activate();
         BallotNumber nextBallot = l.getInactiveLastTried();
         long decreeNumber = l.lastActiveDecree() + 1;
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -121,11 +121,11 @@ public class PaxosProposerTest extends TestCase {
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(1));
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(1));
+        coordinator.processMessage(m, new TestProcessId(2));
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         m = new PaxosMessage(PaxosMessage.PASS, decreeNumber, null, null, p);
-        proposer.processMessage(m, t.getId());
+        coordinator.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(decreeNumber, m.getDecreeNumber());
@@ -139,51 +139,51 @@ public class PaxosProposerTest extends TestCase {
     public void testActivation2() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = new Proposer(t, l, 2, 1000);
+        Coordinator coordinator = new Coordinator(t, l, 2, 1000);
         
-        proposer.activate();
+        coordinator.activate();
         BallotNumber nextBallot = l.getInactiveLastTried();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
         
-        proposer.activate();
+        coordinator.activate();
         assertEquals(nextBallot, l.getInactiveLastTried());
         assertNull(t.receiveMessage());
     }
 
     /*
-     * Test deactivation of the proposer while activating and inactive.
+     * Test deactivation of the coordinator while activating and inactive.
      */
     public void testDeactivation1()
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = new Proposer(t, l, 2, 10);
+        Coordinator coordinator = new Coordinator(t, l, 2, 10);
         
-        proposer.activate();
+        coordinator.activate();
         t.receiveMessage();
         
-        proposer.deactivate();
+        coordinator.deactivate();
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         assertNull(t.receiveMessage());
         
-        proposer.deactivate();
+        coordinator.deactivate();
     }
 
     /*
-     * Test deactivation of the proposer while active.
+     * Test deactivation of the coordinator while active.
      */
     public void testDeactivation2()
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         l.getLastTried(0);
-        Proposer proposer = activate(t, l, 10);
+        Coordinator coordinator = activate(t, l, 10);
     
-        proposer.deactivate();
+        coordinator.deactivate();
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         assertNull(t.receiveMessage());
     }
 
@@ -197,8 +197,8 @@ public class PaxosProposerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextBallotNumber();
-        Proposer proposer = new Proposer(t, l, 2, 1000);
-        proposer.activate();
+        Coordinator coordinator = new Coordinator(t, l, 2, 1000);
+        coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         BallotNumber nextBallot = m.getBallotNumber();
         
@@ -224,7 +224,7 @@ public class PaxosProposerTest extends TestCase {
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(3));
         
         messages = new ArrayList();
         messages.add(m3);
@@ -233,7 +233,7 @@ public class PaxosProposerTest extends TestCase {
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(4));
+        coordinator.processMessage(m, new TestProcessId(4));
         
         assertTrue(l.isDecided(0));
         assertEquals(p1, l.read(0));
@@ -261,8 +261,8 @@ public class PaxosProposerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextBallotNumber();
-        Proposer proposer = new Proposer(t, l, 2, 10);
-        proposer.activate();
+        Coordinator coordinator = new Coordinator(t, l, 2, 10);
+        coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         BallotNumber nextBallot = m.getBallotNumber();
         
@@ -276,16 +276,16 @@ public class PaxosProposerTest extends TestCase {
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
 
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(3));
         
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -293,7 +293,7 @@ public class PaxosProposerTest extends TestCase {
     
     /*
      * Test the data gathering that happens during recovery. In this test
-     * decree 0 was tried in another incarnation of the proposer. It now
+     * decree 0 was tried in another incarnation of the coordinator. It now
      * gets a majority and the election is resumed right away.
      */
     public void testRecoveryLastVote3() throws ReplicaException {
@@ -301,8 +301,8 @@ public class PaxosProposerTest extends TestCase {
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextBallotNumber();
         l.setLastTried(0, previousBallot);
-        Proposer proposer = new Proposer(t, l, 2, 1000);
-        proposer.activate();
+        Coordinator coordinator = new Coordinator(t, l, 2, 1000);
+        coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         BallotNumber nextBallot = m.getBallotNumber();
         
@@ -315,8 +315,8 @@ public class PaxosProposerTest extends TestCase {
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(3));
-        proposer.processMessage(m, new TestProcessId(4));
+        coordinator.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(4));
         
         assertEquals(nextBallot, l.getLastTried(0));
         m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -338,8 +338,8 @@ public class PaxosProposerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
-        Proposer proposer = new Proposer(t, l, 2, 10);
-        proposer.activate();
+        Coordinator coordinator = new Coordinator(t, l, 2, 10);
+        coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         BallotNumber nextBallot = m.getBallotNumber();
         assertTrue(b.compareTo(nextBallot) > 0);
@@ -351,16 +351,16 @@ public class PaxosProposerTest extends TestCase {
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE, 
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
 
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(3));
         
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -376,15 +376,15 @@ public class PaxosProposerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
-        Proposer proposer = new Proposer(t, l, 2, 1000);
-        proposer.activate();
+        Coordinator coordinator = new Coordinator(t, l, 2, 1000);
+        coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         BallotNumber nextBallot = m.getBallotNumber();
         assertTrue(b.compareTo(nextBallot) > 0);
         
         m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
                              b, null, null);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
 
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
@@ -395,7 +395,7 @@ public class PaxosProposerTest extends TestCase {
         
         m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
                 b, null, null);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
         assertNull(t.receiveMessage());
     }
     
@@ -410,10 +410,10 @@ public class PaxosProposerTest extends TestCase {
         Ledger l = new Ledger(t.getId());
         l.write(1, null);
         l.getLastTried(2);
-        Proposer proposer = activate(t, l, 10);
+        Coordinator coordinator = activate(t, l, 10);
     
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         long decreeNumber1 = m.getDecreeNumber();
@@ -433,8 +433,8 @@ public class PaxosProposerTest extends TestCase {
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = new Proposer(t, l, 3, 150);
-        proposer.activate();
+        Coordinator coordinator = new Coordinator(t, l, 3, 150);
+        coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         BallotNumber nextBallot = m.getBallotNumber();
         HashMap extraData = new HashMap();
@@ -442,16 +442,16 @@ public class PaxosProposerTest extends TestCase {
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
 
-        proposer.processMessage(m, new TestProcessId(1));
+        coordinator.processMessage(m, new TestProcessId(1));
         Thread.sleep(76);
-        proposer.processTick();
+        coordinator.processTick();
         assertNull(t.receiveMessage());
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
         Thread.sleep(76);
-        proposer.processTick();
+        coordinator.processTick();
         assertNull(t.receiveMessage());
         Thread.sleep(76);
-        proposer.processTick();
+        coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
         assertTrue(nextBallot.compareTo(m.getBallotNumber()) < 0);
@@ -464,12 +464,12 @@ public class PaxosProposerTest extends TestCase {
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = new Proposer(t, l, 3, 150);
-        proposer.activate();
+        Coordinator coordinator = new Coordinator(t, l, 3, 150);
+        coordinator.activate();
         t.receiveMessage().getPayload();
 
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         assertNull(t.receiveMessage());
     }
     
@@ -486,11 +486,11 @@ public class PaxosProposerTest extends TestCase {
         Proposal p2 = new Proposal(new TestProcessId(1), 1, new Integer(42));
         l.write(0, p1);
         l.getLastTried(1);
-        Proposer proposer = activate(t, l, 1000);
+        Coordinator coordinator = activate(t, l, 1000);
         
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.PASS, 0, null, null, p2);
-        proposer.processMessage(m, new TestProcessId(1));
+        coordinator.processMessage(m, new TestProcessId(1));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.SUCCESS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -499,11 +499,11 @@ public class PaxosProposerTest extends TestCase {
         assertEquals(p1, m.getProposal());
         
         m = new PaxosMessage(PaxosMessage.PASS, 1, null, null, p2);
-        proposer.processMessage(m, new TestProcessId(1));
+        coordinator.processMessage(m, new TestProcessId(1));
         assertNull(t.receiveMessage());
 
         m = new PaxosMessage(PaxosMessage.PASS, 2, null, null, p2);
-        proposer.processMessage(m, new TestProcessId(1));
+        coordinator.processMessage(m, new TestProcessId(1));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(2, m.getDecreeNumber());
@@ -514,7 +514,7 @@ public class PaxosProposerTest extends TestCase {
     
     /*
      * This test shows the behavior of the LARGER_BALLOT message. A 
-     * LARGER_BALLOT received when the proposer is ACTIVE or ACTIVATING
+     * LARGER_BALLOT received when the coordinator is ACTIVE or ACTIVATING
      * (tested above) should re-start recovery.
      */
     public void testLargerBallot() throws ReplicaException {
@@ -522,16 +522,16 @@ public class PaxosProposerTest extends TestCase {
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
-        Proposer proposer = activate(t, l, 1000);
+        Coordinator coordinator = activate(t, l, 1000);
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
-        proposer.processMessage(m, t.getId());
+        coordinator.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertTrue(b.compareTo(m.getBallotNumber()) > 0);
 
         m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, 0, b, null, null);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
 
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
@@ -541,7 +541,7 @@ public class PaxosProposerTest extends TestCase {
         assertNull(m.getProposal());
         
         m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, 0, b, null, null);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
         assertNull(t.receiveMessage());
     }
     
@@ -554,13 +554,13 @@ public class PaxosProposerTest extends TestCase {
     public void testFastVoteSequence() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = activate(t, l, 1000);
+        Coordinator coordinator = activate(t, l, 1000);
         BallotNumber nextBallot = l.getInactiveLastTried();
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
-        proposer.processMessage(m, t.getId());
+        coordinator.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -569,18 +569,18 @@ public class PaxosProposerTest extends TestCase {
         assertEquals(p, m.getProposal());
         
         m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot, null, null);
-        proposer.processMessage(m, t.getId());
+        coordinator.processMessage(m, t.getId());
         assertNull(t.receiveMessage());
-        proposer.processMessage(m, t.getId());
+        coordinator.processMessage(m, t.getId());
         assertNull(t.receiveMessage());
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.SUCCESS, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertNull(m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p, m.getProposal());
-        proposer.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(3));
         assertNull(t.receiveMessage());
     }
 
@@ -598,10 +598,10 @@ public class PaxosProposerTest extends TestCase {
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextBallotNumber();
         l.getLastTried(0);
-        Proposer proposer = activate(t, l, 10);
+        Coordinator coordinator = activate(t, l, 10);
     
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -613,10 +613,10 @@ public class PaxosProposerTest extends TestCase {
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
                              new Vote(previousBallot, p), null);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
         m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
-        proposer.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(3));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -626,8 +626,8 @@ public class PaxosProposerTest extends TestCase {
         
         m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
                 null, null);
-        proposer.processMessage(m, new TestProcessId(2));
-        proposer.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(3));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.SUCCESS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -645,10 +645,10 @@ public class PaxosProposerTest extends TestCase {
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextBallotNumber();
         l.getLastTried(0);
-        Proposer proposer = activate(t, l, 10);
+        Coordinator coordinator = activate(t, l, 10);
     
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         BallotNumber nextBallot = m.getBallotNumber();
@@ -656,20 +656,20 @@ public class PaxosProposerTest extends TestCase {
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
                              new Vote(previousBallot, p), null);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
         m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
-        proposer.processMessage(m, new TestProcessId(3));
-        proposer.processMessage(m, new TestProcessId(4));
+        coordinator.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(4));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertNull(t.receiveMessage());
         
         m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
                 null, null);
-        proposer.processMessage(m, new TestProcessId(2));
-        proposer.processMessage(m, new TestProcessId(3));
-        proposer.processMessage(m, new TestProcessId(4));
+        coordinator.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(4));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.SUCCESS, m.getType());
         assertNull(t.receiveMessage());
@@ -683,18 +683,18 @@ public class PaxosProposerTest extends TestCase {
     public void testRestart() throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = activate(t, l, 10);
+        Coordinator coordinator = activate(t, l, 10);
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
-        proposer.processMessage(m, t.getId());
+        coordinator.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         BallotNumber nextBallot = m.getBallotNumber();
 
         Thread.sleep(20);
-        proposer.processTick();
+        coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         assertTrue(nextBallot.compareTo(m.getBallotNumber()) < 0);
@@ -702,8 +702,8 @@ public class PaxosProposerTest extends TestCase {
         
         m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
-        proposer.processMessage(m, new TestProcessId(2));
-        proposer.processMessage(m, new TestProcessId(3));
+        coordinator.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(3));
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -720,45 +720,45 @@ public class PaxosProposerTest extends TestCase {
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        Proposer proposer = activate(t, l, 150);
+        Coordinator coordinator = activate(t, l, 150);
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
-        proposer.processMessage(m, t.getId());
+        coordinator.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         BallotNumber nextBallot = m.getBallotNumber();
 
         Thread.sleep(76);
-        proposer.processTick();
+        coordinator.processTick();
         assertNull(t.receiveMessage());
         m = new PaxosMessage(PaxosMessage.VOTED, 0, nextBallot,
                              null, null);
-        proposer.processMessage(m, new TestProcessId(2));
+        coordinator.processMessage(m, new TestProcessId(2));
         Thread.sleep(76);
-        proposer.processTick();
+        coordinator.processTick();
         Message f = t.receiveMessage();
         assertNull(f);
         Thread.sleep(76);
-        proposer.processTick();
+        coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         assertTrue(nextBallot.compareTo(m.getBallotNumber()) < 0);
     }
     
-    private static Proposer activate(Transport transport, Ledger ledger,
+    private static Coordinator activate(Transport transport, Ledger ledger,
                                      int timeout)
             throws ReplicaException {
-        Proposer proposer = new Proposer(transport, ledger, 2, timeout);
-        proposer.activate();
+        Coordinator coordinator = new Coordinator(transport, ledger, 2, timeout);
+        coordinator.activate();
         PaxosMessage m = (PaxosMessage) transport.receiveMessage().getPayload();
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                 Ledger.NULL_COUNTER, m.getBallotNumber(), null, null, extraData);
-        proposer.processMessage(m, new TestProcessId(1));
-        proposer.processMessage(m, new TestProcessId(2));
-        return proposer;
+        coordinator.processMessage(m, new TestProcessId(1));
+        coordinator.processMessage(m, new TestProcessId(2));
+        return coordinator;
     }
 }

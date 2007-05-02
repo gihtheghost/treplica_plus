@@ -173,7 +173,7 @@ public class Acceptor {
 
     /**
      * Processes a <code>PaxosMessage.BEGIN_BALLOT</code> message received by
-     * the proposer. Messages referring to the wrong ballot number are ignored.
+     * the acceptor. Messages referring to the wrong ballot number are ignored.
      * <p>
      * 
      * @param message the message received.

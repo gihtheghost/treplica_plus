@@ -36,7 +36,7 @@ import br.unicamp.replica.common.Transport;
 
 
 /**
- * This class implements the proposer abstraction of Paxos. The proposer
+ * This class implements the coordinator abstraction of Paxos. The coordinator
  * role is performed by the leader and it has the responsability of
  * conducting all ballots. It also advertises the result of old ballots
  * to processes (double acting as distinct learner). <p>
@@ -45,7 +45,7 @@ import br.unicamp.replica.common.Transport;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Proposer {
+public class Coordinator {
     
     private static final int ACTIVE     = 0;
     private static final int INACTIVE   = 1;
@@ -61,9 +61,9 @@ public class Proposer {
     private long recoveryTimestamp;
     
     /**
-     * Creates a proposer that sends messages through the provided
-     * transport and uses the provided ledger. A proposer also needs
-     * to know the number os processes that stablish a majority and
+     * Creates a coordinator that sends messages through the provided
+     * transport and uses the provided ledger. A coordinator also needs
+     * to know the number of processes that stablish a majority and
      * how long it should wait for replies from other processes. <p>
      * 
      * @param transport the transport to send messages.
@@ -71,7 +71,7 @@ public class Proposer {
      * @param majority the number of processes that stabish a majority.
      * @param roundtrip the time to wait for replies from the other processes.
      */
-    public Proposer(Transport transport, Ledger ledger, int majority,
+    public Coordinator(Transport transport, Ledger ledger, int majority,
             int roundtrip) {
         state = INACTIVE;
         this.transport = transport;
@@ -81,7 +81,7 @@ public class Proposer {
     }
     
     /**
-     * Activates this proposer. This method should be called whenever this
+     * Activates this coordinator. This method should be called whenever this
      * process becomes a leader. <p>
      * 
      * @throws ReplicaSerializationException if a serialization error occurs.
@@ -97,7 +97,7 @@ public class Proposer {
     }
     
     /**
-     * Deactivates this proposer. This method should be called whenever this
+     * Deactivates this coordinator. This method should be called whenever this
      * process stops being a leader. <p>
      */
     public void deactivate() {
@@ -105,7 +105,7 @@ public class Proposer {
     }
     
     /**
-     * Processes a proposer message received by the protocol. <p>
+     * Processes a coordinator message received by the protocol. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -143,14 +143,14 @@ public class Proposer {
 
     /**
      * Processes a <code>PaxosMessage.PASS</code> message received by the
-     * proposer. <p>
+     * coordinator. <p>
      * 
      * When asking for a proposal to pass, the sender of a PASS message
      * sets the desired decree number. This happens to allow the sender
      * to discover if its proposal was actually passed without requiring
      * retransmission of the PASS message. If the requested decree number
-     * is already taken, a SUCCESS (if it is decided) or a DECREE_ACTIVE
-     * (if it is active but undecided) message is sent. If the requested
+     * is already taken a SUCCESS message is sent if it is decided, or
+     * it is ignored if it is active but undecided. If the requested
      * decree number is free (inactive) a BEGIN_BALLOT message is sent
      * to start the final phase of the protocol. <p>
      * 
@@ -180,7 +180,7 @@ public class Proposer {
 
     /**
      * Processes a <code>PaxosMessage.LAST_VOTE</code> message received by the
-     * proposer. Messages referring to an inexistant ballot or to the wrong
+     * coordinator. Messages referring to an inexistant ballot or to the wrong
      * ballot number are ignored. <p>
      * 
      * @param message the message received.
@@ -210,7 +210,7 @@ public class Proposer {
 
     /**
      * Processes a <code>PaxosMessage.VOTED</code> message received by the
-     * proposer. Messages referring to an inexistant ballot or to the wrong
+     * coordinator. Messages referring to an inexistant ballot or to the wrong
      * ballot number are ignored. <p>
      * 
      * @param message the message received.
@@ -240,7 +240,7 @@ public class Proposer {
 
     /**
      * Processes a <code>PaxosMessage.LAST_VOTE_INACTIVE</code> message
-     * received by the proposer. Messages referring to the wrong ballot
+     * received by the coordinator. Messages referring to the wrong ballot
      * number are ignored. <p>
      * 
      * @param message the message received.
@@ -265,7 +265,8 @@ public class Proposer {
      * Processes all messages received during the recovery. This method
      * should be called after a majority is reached. It will update
      * the ledger with all SUCCESS messages received and will create
-     * and update ballots with the LAST_VOTE messages received. <p>
+     * and update ballots with the LAST_VOTE and LARGER_BALLOT messages
+     * received. <p>
      * 
      * @throws ReplicaSerializationException if a serialization error occurs.
      * @throws ReplicaIOException if an I/O error occurs.
@@ -318,11 +319,11 @@ public class Proposer {
     }
 
     /**
-     * Processes a <code>PaxosMessage.LARGER_BALLOT</code> message
-     * received by the proposer. The fact this message is received indicates
-     * another proposer is or was present with a possibly larger inactive last
-     * vote. If this proposer still believes it is active, it must re-execute
-     * recovery to get accurate last vote inactive promises. <p>
+     * Processes a <code>PaxosMessage.LARGER_BALLOT</code> message received
+     * by the coordinator. The fact this message is received indicates another
+     * coordinator is or was present with a possibly larger inactive last
+     * vote. If this coordinator still believes it is active, it must
+     * re-execute recovery to get accurate last vote inactive promises. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -340,8 +341,8 @@ public class Proposer {
     
     /**
      * Process a clock tick generated by the protocol. Depending on the
-     * current state of this proposer, it activates one of the two recurring
-     * activities: <code>startRecovery</code> or <code>restartBallots()</code>.
+     * current state of this coordinator, it activates one of the two recurring
+     * activities: <code>startRecovery</code> or <code>restartBallots</code>.
      * <p>
      * 
      * @throws ReplicaSerializationException if a serialization error occurs.
@@ -387,8 +388,8 @@ public class Proposer {
      * Restart all stale ballots. A stale ballot is one that have not received
      * a message for roundtrip milliseconds. <p> 
      * 
-     * FIXME: Is it possible for a stablished proposer to have a ballot
-     * for a decided decree? Is it possible for a stablished proposer
+     * FIXME: Is it possible for a stablished coordinator to have a ballot
+     * for a decided decree? Is it possible for a stablished coordinator
      * not to have a ballot for an active decree? Should we check if the
      * ledger is in synch with the ballots every time?
      * 
