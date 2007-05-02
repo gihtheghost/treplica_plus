@@ -68,7 +68,7 @@ public class Coordinator {
      * 
      * @param transport the transport to send messages.
      * @param ledger the ledger.
-     * @param majority the number of processes that stabish a majority.
+     * @param majority the number of processes that stablish a majority.
      * @param roundtrip the time to wait for replies from the other processes.
      */
     public Coordinator(Transport transport, Ledger ledger, int majority,
@@ -164,7 +164,8 @@ public class Coordinator {
         if (!ledger.isActive(decreeNumber)) {
             BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
             Proposal proposal = message.getProposal();
-            Ballot ballot = new Ballot(Ballot.WAITING_VOTED, proposal);
+            CoordinatorBallot ballot =
+                new CoordinatorBallot(CoordinatorBallot.WAITING_VOTED, proposal);
             ballots.put(new Long(decreeNumber), ballot);
             PaxosMessage reply =
                 new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
@@ -193,16 +194,17 @@ public class Coordinator {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         if (ballotNumber.equals(message.getBallotNumber())) {
-            Ballot ballot = (Ballot) ballots.get(new Long(decreeNumber));
+            CoordinatorBallot ballot = 
+                (CoordinatorBallot) ballots.get(new Long(decreeNumber));
             if (ballot != null &&
-                ballot.getState() == Ballot.WAITING_LAST_VOTE) {
+                ballot.getState() == CoordinatorBallot.WAITING_LAST_VOTE) {
                 ballot.registerLastVote(sender, message.getVote());
                 if (ballot.receivedLastVote() >= majority) {
                     PaxosMessage reply = new PaxosMessage(
                             PaxosMessage.BEGIN_BALLOT, decreeNumber, 
                             ballotNumber, null, ballot.getWinningProposal());
                     transport.sendMessage(reply);
-                    ballot.setState(Ballot.WAITING_VOTED);
+                    ballot.setState(CoordinatorBallot.WAITING_VOTED);
                 }
             }
         }
@@ -223,9 +225,10 @@ public class Coordinator {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         if (ballotNumber.equals(message.getBallotNumber())) {
-            Ballot ballot = (Ballot) ballots.get(new Long(decreeNumber));
+            CoordinatorBallot ballot = 
+                (CoordinatorBallot) ballots.get(new Long(decreeNumber));
             if (ballot != null &&
-                ballot.getState() == Ballot.WAITING_VOTED) {
+                ballot.getState() == CoordinatorBallot.WAITING_VOTED) {
                 ballot.registerVoted(sender);
                 if (ballot.receivedVoted() >= majority) {
                     PaxosMessage reply = new PaxosMessage(PaxosMessage.SUCCESS,
@@ -311,9 +314,10 @@ public class Coordinator {
      * @param decreeNumber the decree number of the ballot.
      */
     private void createBallotIfNecessary(long decreeNumber) {
-        Ballot ballot = (Ballot) ballots.get(new Long(decreeNumber));
+        CoordinatorBallot ballot = 
+            (CoordinatorBallot) ballots.get(new Long(decreeNumber));
         if (ballot == null) {
-            ballot = new Ballot(Ballot.WAITING_LAST_VOTE);
+            ballot = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE);
             ballots.put(new Long(decreeNumber), ballot);
         }
     }
@@ -402,7 +406,7 @@ public class Coordinator {
         for (Iterator i = ballots.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();
             long decreeNumber = ((Long) entry.getKey()).longValue();
-            Ballot ballot = (Ballot) entry.getValue();
+            CoordinatorBallot ballot = (CoordinatorBallot) entry.getValue();
             if (ledger.isDecided(decreeNumber)) {
                 i.remove();
             } else if ((now - ballot.getTimestamp()) > roundtrip) {
@@ -413,7 +417,7 @@ public class Coordinator {
                                      ledger.getLastTried(decreeNumber),
                                      null, null);
                 transport.sendMessage(reply);
-                ballot = new Ballot(Ballot.WAITING_LAST_VOTE,
+                ballot = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE,
                         ballot.getWinningProposal());
                 ballots.put(new Long(decreeNumber), ballot);
             }

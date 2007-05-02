@@ -32,7 +32,7 @@ import br.unicamp.replica.ProcessId;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Ballot {
+public class CoordinatorBallot {
     
     public final static int WAITING_LAST_VOTE = 0;
     public final static int WAITING_VOTED = 1;
@@ -60,7 +60,7 @@ public class Ballot {
      * @param state the state.
      * @param winningProposal the winning proposal.
      */
-    public Ballot(int state, Proposal winningProposal) {
+    public CoordinatorBallot(int state, Proposal winningProposal) {
         this.state = state;
         lastVoteQuorum = new HashSet();
         winningVote = null;
@@ -77,7 +77,7 @@ public class Ballot {
      * 
      * @param state the state.
      */
-    public Ballot(int state) {
+    public CoordinatorBallot(int state) {
         this(state, null);
     }
 

@@ -30,6 +30,7 @@ import java.util.LinkedList;
 import java.util.Map;
 import java.util.Random;
 
+import br.unicamp.replica.ProcessId;
 import br.unicamp.replica.ReplicaIOException;
 import br.unicamp.replica.ReplicaSerializationException;
 import br.unicamp.replica.common.Transport;
@@ -40,7 +41,7 @@ import br.unicamp.replica.common.Transport;
  * the main function of discovering that a decree was passed. In this
  * implementation the learner also manages the delivery queue (asking for
  * retransmission of holes, if necessary) and handles local message proposals
- * (retransmitting until it passes). <p>
+ * (retransmitting until it passes), doubling as the proposer. <p>
  * 
  * FIXME: In rare circunstances it might be possible for the same process
  * to reincarnate with an used process id, generate a proposal with
@@ -55,29 +56,35 @@ public class Learner {
     private Transport transport;
     private Ledger ledger;
     private HashMap pendingProposals;
+    private HashMap pendingBallots;
     private long nextToDeliver;
     private LinkedList messageQueue;
+    private int majority;
     private int timeToPass;
     private long timestamp;
     
     /**
      * Creates a learner that sends messages through the provided
      * transport and uses the provided ledger. A learner also needs
-     * to know the message queue to deliver messages and how long it
-     * should wait for a decree to pass. <p>
+     * to know the message queue to deliver messages, the number of processes
+     * that stablish a majority and how long it should wait for a decree
+     * to pass. <p>
      * 
      * @param transport the transport to send messages.
      * @param ledger the ledger.
      * @param messageQueue the message queue to deliver messages.
+     * @param majority the number of processes that stablish a majority.
      * @param timeToPass the time to wait for a decree to pass.
      */
     public Learner(Transport transport, Ledger ledger, LinkedList messageQueue,
-                   int timeToPass) {
+                   int majority, int timeToPass) {
         this.transport = transport;
         this.ledger = ledger;
         pendingProposals = new HashMap();
+        pendingBallots = new HashMap();
         nextToDeliver = 0;
         this.messageQueue = messageQueue;
+        this.majority =  majority;
         this.timeToPass = timeToPass;
         timestamp = System.currentTimeMillis();
     }
@@ -86,15 +93,51 @@ public class Learner {
      * Processes a learner message received by the protocol. <p>
      * 
      * @param message the message received.
+     * @param sender the message sender.
      * @throws ReplicaSerializationException if a serialization error occurs.
      * @throws ReplicaIOException if an I/O error occurs.
      */
-    public void processMessage(PaxosMessage message)
+    public void processMessage(PaxosMessage message, ProcessId sender)
             throws ReplicaIOException, ReplicaSerializationException {
         switch (message.getType()) {
+        case PaxosMessage.VOTED:
+            processVoted(message, sender);
+            break;
         case PaxosMessage.SUCCESS:
             processSuccess(message);
             break;
+        }
+    }
+
+    /**
+     * Processes a <code>PaxosMessage.VOTED</code> message received by the
+     * learner. <p>
+     * 
+     * @param message the message received.
+     * @param sender the message sender.
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws ReplicaIOException if an I/O error occurs.
+     */
+    private void processVoted(PaxosMessage message, ProcessId sender) 
+            throws ReplicaIOException, ReplicaSerializationException {
+        long decreeNumber = message.getDecreeNumber();
+        if (!ledger.isDecided(decreeNumber)) {
+            HashMap pendingBallotsForDecree = 
+                (HashMap) pendingBallots.get(new Long(decreeNumber));
+            if (pendingBallotsForDecree == null) {
+                pendingBallotsForDecree = new HashMap();
+                pendingBallots.put(new Long(decreeNumber), pendingBallotsForDecree);
+            }
+            LearnerBallot ballot = (LearnerBallot)
+                pendingBallotsForDecree.get(message.getBallotNumber());
+            if (ballot == null) {
+                ballot = new LearnerBallot();
+                pendingBallotsForDecree.put(message.getBallotNumber(), ballot);
+            }
+            ballot.registerVoted(sender, message.getProposal());
+            if (ballot.receivedVoted() >= majority) {
+                writeDecree(decreeNumber, message.getProposal());
+            }
         }
     }
 
@@ -110,18 +153,31 @@ public class Learner {
             throws ReplicaIOException, ReplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
-            ledger.write(decreeNumber, message.getProposal());
-            deliver();
-            if (decreeNumber > nextToDeliver) {
-                Proposal proposal =
-                    (Proposal) pendingProposals.remove(new Long(decreeNumber));
-                if (proposal != null && !proposal.equals(message.getProposal())) {
-                    requestPass(proposal);
-                }
-            }
+            writeDecree(decreeNumber, message.getProposal());
         }
     }
 
+    /**
+     * Writes a decree in the ledger and delivers messages. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @param proposal the final proposal.
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws ReplicaIOException if an I/O error occurs.
+     */
+    private void writeDecree(long decreeNumber, Proposal proposal)
+            throws ReplicaIOException, ReplicaSerializationException {
+        ledger.write(decreeNumber, proposal);
+        deliver();
+        if (decreeNumber > nextToDeliver) {
+            Proposal pendingProposal =
+                (Proposal) pendingProposals.remove(new Long(decreeNumber));
+            if (pendingProposal != null && !pendingProposal.equals(proposal)) {
+                requestPass(pendingProposal);
+            }
+        }
+    }
+    
     /**
      * Starts the process of ordering a message. This learner will create a
      * proposal and ask the coordinator to pass the proposal. It will monitor
@@ -197,6 +253,7 @@ public class Learner {
             if (pendingProposal != null && !pendingProposal.equals(proposal)) {
                 requestPass(pendingProposal);
             }
+            pendingBallots.remove(new Long(nextToDeliver));
             nextToDeliver++;
         }
     }

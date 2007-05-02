@@ -62,7 +62,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         election = new Election(transport, roundtrip, this);
         coordinator = new Coordinator(transport, ledger, majority, roundtrip);
         acceptor = new Acceptor(transport, ledger);
-        learner = new Learner(transport, ledger, messageQueue, 3 * roundtrip);
+        learner = new Learner(transport, ledger, messageQueue, majority, 3 * roundtrip);
         new Thread(new Receiver()).start();
         new Thread(new Timer()).start();
     }
@@ -153,7 +153,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                             break;
                         case PaxosMessage.SUCCESS:
                             System.out.println("Received message: " + payload + " From: " + sender);
-                            learner.processMessage(payload);
+                            learner.processMessage(payload, sender);
                             break;
                         }
 

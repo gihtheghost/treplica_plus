@@ -39,7 +39,7 @@ public class PaxosCoordinatorTest extends TestCase {
     }
 
     public void testLastVoteCounting() throws InterruptedException {
-        Ballot b = new Ballot(Ballot.WAITING_LAST_VOTE, null);
+        CoordinatorBallot b = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, null);
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
         BallotNumber b3 = new BallotNumber(new TestProcessId(2), 23);
@@ -75,7 +75,7 @@ public class PaxosCoordinatorTest extends TestCase {
     
     public void testLastVoteWithNulls() {
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
-        Ballot e = new Ballot(Ballot.WAITING_LAST_VOTE, p);
+        CoordinatorBallot e = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, p);
         
         e.registerLastVote(new TestProcessId(2), null);
         assertEquals(1, e.receivedLastVote());
@@ -83,7 +83,7 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     public void testVotedCounting() throws InterruptedException {
-        Ballot e = new Ballot(Ballot.WAITING_VOTED, null);
+        CoordinatorBallot e = new CoordinatorBallot(CoordinatorBallot.WAITING_VOTED, null);
 
         assertEquals(0, e.receivedVoted());
         e.registerVoted(new TestProcessId(2));
