@@ -189,7 +189,7 @@ public class Acceptor {
             Vote vote = new Vote(nextBallot, message.getProposal());
             ledger.setPrevVote(decreeNumber, vote);
             PaxosMessage reply = new PaxosMessage(PaxosMessage.VOTED,
-                    decreeNumber, nextBallot, null, null);
+                    decreeNumber, nextBallot, null, message.getProposal());
             transport.sendMessage(reply);
         }
     }
