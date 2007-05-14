@@ -136,7 +136,7 @@ public class Learner {
             }
             ballot.registerVoted(sender, message.getProposal());
             if (ballot.receivedVoted() >= majority) {
-                writeDecree(decreeNumber, message.getProposal());
+                writeDecree(decreeNumber, ballot.getWinningProposal());
             }
         }
     }
