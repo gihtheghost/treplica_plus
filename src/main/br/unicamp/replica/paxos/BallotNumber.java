@@ -38,16 +38,30 @@ public class BallotNumber implements Serializable, Comparable {
     
     private ProcessId id;
     private long counter;
+    private boolean fast;
 
     /**
      * Creates a new ballot number. <p>
      * 
      * @param id the id of this process.
      * @param counter the local counter.
+     * @param fast <code>true</code> if it is a fast ballot number;
+     *             <code>false</code> if it is a classic ballot number. 
      */
-    public BallotNumber(ProcessId id, long counter) {
+    public BallotNumber(ProcessId id, long counter, boolean fast) {
         this.id = id;
         this.counter = counter;
+        this.fast = fast;
+    }
+    
+    /**
+     * Creates a new classic ballot number. <p>
+     * 
+     * @param id the id of this process.
+     * @param counter the local counter.
+     */
+    public BallotNumber(ProcessId id, long counter) {
+        this(id, counter, false);
     }
 
     /**
@@ -69,12 +83,23 @@ public class BallotNumber implements Serializable, Comparable {
     }
     
     /**
+     * Indicates if this ballot number is fast. <p>
+     * 
+     * @return <code>true</code> if it is a fast ballot number;
+     *         <code>false</code> if it is a classic ballot number.
+     */
+    public boolean isFast() {
+        return fast;
+    }
+    
+    /**
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
         if (o instanceof BallotNumber) {
             BallotNumber ballot = (BallotNumber) o;
-            return counter == ballot.counter && id.equals(ballot.id);
+            return counter == ballot.counter && id.equals(ballot.id) 
+                && fast == ballot.fast;
         }
         return false;
     }
@@ -83,7 +108,7 @@ public class BallotNumber implements Serializable, Comparable {
      * @see Object#hashCode()
      */
     public int hashCode() {
-        return (id.hashCode() << 16) + (int) counter;
+        return (((id.hashCode() << 16) + (int) counter) << 1) + (fast ? 1 : 0);
     }
 
     /**
@@ -96,11 +121,21 @@ public class BallotNumber implements Serializable, Comparable {
         } else if (counter < ballot.counter) {
             return -1;
         }
-        return id.compareTo(ballot.id);
+        int compare = id.compareTo(ballot.id);
+        if (compare != 0) {
+            return compare;
+        }
+        if (! (fast ^ ballot.fast)) {
+            return 0;
+        }
+        if (fast) {
+            return -1;
+        }
+        return 1;
     }
 
     public String toString() {
-        return id + "|" + counter;
+        return id + "|" + counter + "(" + (fast ? "f":"c") + ")";
     }
     
 }

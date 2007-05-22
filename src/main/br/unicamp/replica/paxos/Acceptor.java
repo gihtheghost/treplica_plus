@@ -176,6 +176,8 @@ public class Acceptor {
      * the acceptor. Messages referring to the wrong ballot number are ignored.
      * <p>
      * 
+     * FIXME: Detect duplicated begin ballots and avoid extra I/O.
+     * 
      * @param message the message received.
      * @throws ReplicaSerializationException if a serialization error occurs.
      * @throws ReplicaIOException if an I/O error occurs.
