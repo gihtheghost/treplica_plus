@@ -229,29 +229,35 @@ public class Ledger {
     }
     
     /**
-     * Generates a unique ballot higher than all ballots created by previous
-     * invocations of this method. <p>
+     * Generates a unique classic ballot number higher than all ballots created
+     * by previous invocations of this method. <p>
      * 
-     * @return a unique ballot higher than all ballots created by previous
-     *         invocations of this method.
+     * @return a unique classic ballot number.
      */
-    public BallotNumber generateNextBallotNumber() {
+    public BallotNumber generateNextClassicBallotNumber() {
         return new BallotNumber(id, nextBallotCounter++);
     }
     
     /**
-     * Generates a unique ballot higher than all ballots created by previous
-     * invocations of this method and higher than the provided ballot. <p>
+     * Generates a unique fast ballot number higher than all ballots created
+     * by previous invocations of this method. <p>
+     * 
+     * @return a unique fast ballot number.
+     */
+    public BallotNumber generateNextFastBallotNumber() {
+        return new BallotNumber(id, nextBallotCounter++, true);
+    }
+    
+    /**
+     * Ensures that the next ballot number generated will be higher than all
+     * ballots created and higher than the provided ballot. <p>
      * 
      * @param ballot the reference ballot. 
-     * @return a unique ballot higher than all ballots created by previous
-     *         invocations of this method.
      */
-    public BallotNumber generateNextBallotNumber(BallotNumber ballot) {
+    public void ensureHigherBallotNumber(BallotNumber ballot) {
         if (ballot.getCounter() >= nextBallotCounter) {
             nextBallotCounter = ballot.getCounter() + 1;
         }
-        return generateNextBallotNumber(); 
     }
 
     /**

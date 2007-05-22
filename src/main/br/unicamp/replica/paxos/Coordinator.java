@@ -262,7 +262,7 @@ public class Coordinator {
                     processLastVote(message, sender);
                 } else if (message.getType() == PaxosMessage.LARGER_BALLOT) {
                     createBallotIfNecessary(decreeNumber);
-                    ledger.generateNextBallotNumber(message.getBallotNumber());
+                    ledger.ensureHigherBallotNumber(message.getBallotNumber());
                 }
             }
         }
@@ -305,7 +305,7 @@ public class Coordinator {
     private void processLargerBallot(PaxosMessage message)
             throws ReplicaIOException, ReplicaSerializationException {
         if (ledger.getInactiveLastTried().compareTo(message.getBallotNumber()) < 0) {
-            ledger.generateNextBallotNumber(message.getBallotNumber());
+            ledger.ensureHigherBallotNumber(message.getBallotNumber());
             deactivate();
             activate();
         }
@@ -339,7 +339,7 @@ public class Coordinator {
         if ((System.currentTimeMillis() - recoveryTimestamp) > roundtrip) {
             ballots = new HashMap();
             recoveryAnswers = new HashMap();
-            BallotNumber ballot = ledger.generateNextBallotNumber();
+            BallotNumber ballot = ledger.generateNextClassicBallotNumber();
             for (long i = ledger.firstUndecidedDecree();
                  i <= ledger.lastActiveDecree(); i++) {
                 if (ledger.isActive(i)) {
@@ -374,7 +374,7 @@ public class Coordinator {
                 i.remove();
             } else if ((now - ballot.getTimestamp()) > roundtrip) {
                 ledger.setLastTried(decreeNumber,
-                        ledger.generateNextBallotNumber());
+                        ledger.generateNextClassicBallotNumber());
                 PaxosMessage reply =
                     new PaxosMessage(PaxosMessage.NEXT_BALLOT, decreeNumber,
                                      ledger.getLastTried(decreeNumber),

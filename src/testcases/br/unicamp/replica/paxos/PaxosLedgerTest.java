@@ -69,10 +69,15 @@ public class PaxosLedgerTest extends TestCase {
     
     public void testGenerateBallot() {
         Ledger l = new Ledger(new TestProcessId(1));
-        BallotNumber b1 = l.generateNextBallotNumber();
-        BallotNumber b2 = l.generateNextBallotNumber();
+        BallotNumber b1 = l.generateNextClassicBallotNumber();
+        BallotNumber b2 = l.generateNextClassicBallotNumber();
+        BallotNumber b3 = l.generateNextFastBallotNumber();
         
+        assertFalse(b1.isFast());
+        assertFalse(b2.isFast());
+        assertTrue(b3.isFast());
         assertTrue(b1.compareTo(b2) < 0);
+        assertTrue(b2.compareTo(b3) < 0);
     }
     
     public void testGenerateBallotWithReference() {
@@ -80,8 +85,10 @@ public class PaxosLedgerTest extends TestCase {
         BallotNumber b1 = new BallotNumber(new TestProcessId(3), 7);
         BallotNumber b2 = new BallotNumber(new TestProcessId(2), 23);
         
-        assertTrue(b1.compareTo(l.generateNextBallotNumber(b1)) < 0);
-        assertTrue(b2.compareTo(l.generateNextBallotNumber(b2)) < 0);
+        l.ensureHigherBallotNumber(b1);
+        assertTrue(b1.compareTo(l.generateNextClassicBallotNumber()) < 0);
+        l.ensureHigherBallotNumber(b2);
+        assertTrue(b2.compareTo(l.generateNextClassicBallotNumber()) < 0);
     }
 
     public void testLastTried() {

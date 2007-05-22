@@ -48,9 +48,9 @@ public class PaxosAcceptorTest extends TestCase {
     public void testNextBallot() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber b1 = l.generateNextBallotNumber();
-        BallotNumber b2 = l.generateNextBallotNumber();
-        BallotNumber b3 = l.generateNextBallotNumber();
+        BallotNumber b1 = l.generateNextClassicBallotNumber();
+        BallotNumber b2 = l.generateNextClassicBallotNumber();
+        BallotNumber b3 = l.generateNextClassicBallotNumber();
         Acceptor acceptor = new Acceptor(t, l);
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.NEXT_BALLOT, 0, b2,
@@ -136,13 +136,13 @@ public class PaxosAcceptorTest extends TestCase {
     public void testNextBallotInactive() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber b1 = l.generateNextBallotNumber();
-        BallotNumber b2 = l.generateNextBallotNumber();
-        BallotNumber b3 = l.generateNextBallotNumber();
-        BallotNumber b4 = l.generateNextBallotNumber();
-        BallotNumber b5 = l.generateNextBallotNumber();
-        BallotNumber b6 = l.generateNextBallotNumber();
-        BallotNumber b7 = l.generateNextBallotNumber();
+        BallotNumber b1 = l.generateNextClassicBallotNumber();
+        BallotNumber b2 = l.generateNextClassicBallotNumber();
+        BallotNumber b3 = l.generateNextClassicBallotNumber();
+        BallotNumber b4 = l.generateNextClassicBallotNumber();
+        BallotNumber b5 = l.generateNextClassicBallotNumber();
+        BallotNumber b6 = l.generateNextClassicBallotNumber();
+        BallotNumber b7 = l.generateNextClassicBallotNumber();
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(1), 2, new Integer(42));
         Vote v = new Vote(b1, p2);
@@ -299,8 +299,8 @@ public class PaxosAcceptorTest extends TestCase {
     public void testBeginBallot() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber b1 = l.generateNextBallotNumber();
-        BallotNumber b2 = l.generateNextBallotNumber();
+        BallotNumber b1 = l.generateNextClassicBallotNumber();
+        BallotNumber b2 = l.generateNextClassicBallotNumber();
         l.setNextBallot(0, b1);
         Acceptor acceptor = new Acceptor(t, l);
         

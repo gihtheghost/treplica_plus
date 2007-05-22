@@ -179,7 +179,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testRecoveryLastVote1() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber previousBallot = l.generateNextBallotNumber();
+        BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         Coordinator coordinator = new Coordinator(t, l, 2, 1000);
         coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -243,7 +243,7 @@ public class PaxosCoordinatorTest extends TestCase {
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber previousBallot = l.generateNextBallotNumber();
+        BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         Coordinator coordinator = new Coordinator(t, l, 2, 10);
         coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -282,7 +282,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testRecoveryLastVote3() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber previousBallot = l.generateNextBallotNumber();
+        BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         l.setLastTried(0, previousBallot);
         Coordinator coordinator = new Coordinator(t, l, 2, 1000);
         coordinator.activate();
@@ -597,7 +597,7 @@ public class PaxosCoordinatorTest extends TestCase {
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber previousBallot = l.generateNextBallotNumber();
+        BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         l.getLastTried(0);
         Coordinator coordinator = activate(t, l, 10);
     
@@ -638,7 +638,7 @@ public class PaxosCoordinatorTest extends TestCase {
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber previousBallot = l.generateNextBallotNumber();
+        BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         l.getLastTried(0);
         Coordinator coordinator = activate(t, l, 10);
     

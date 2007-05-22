@@ -63,7 +63,7 @@ public class PaxosLearnerTest extends TestCase {
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 2, 1000);
 
-        BallotNumber ballot = l.generateNextBallotNumber();
+        BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
@@ -74,7 +74,7 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());
         
-        ballot = l.generateNextBallotNumber();
+        ballot = l.generateNextClassicBallotNumber();
         p = new Proposal(new TestProcessId(1), 2, new Integer(42));
         m = new PaxosMessage(PaxosMessage.VOTED, 2, ballot, null, p);
         learner.processMessage(m, new TestProcessId(2));
@@ -82,7 +82,7 @@ public class PaxosLearnerTest extends TestCase {
         assertTrue(l.isDecided(2));
         assertEquals(0, q.size());
 
-        ballot = l.generateNextBallotNumber();
+        ballot = l.generateNextClassicBallotNumber();
         p = new Proposal(new TestProcessId(1), 3, new Integer(23));
         m = new PaxosMessage(PaxosMessage.VOTED, 1, ballot, null, p);
         learner.processMessage(m, new TestProcessId(2));
@@ -104,7 +104,7 @@ public class PaxosLearnerTest extends TestCase {
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 2, 1000);
 
-        BallotNumber ballot = l.generateNextBallotNumber();
+        BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
@@ -113,7 +113,7 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, q.size());
 
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
-                l.generateNextBallotNumber(), null, null), new TestProcessId(4));
+                l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
         assertEquals(0, q.size());
         
         learner.processMessage(m, new TestProcessId(3));
@@ -135,7 +135,7 @@ public class PaxosLearnerTest extends TestCase {
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 2, 1000);
         
-        BallotNumber ballot = l.generateNextBallotNumber();
+        BallotNumber ballot = l.generateNextClassicBallotNumber();
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);
         learner.processMessage(m, new TestProcessId(2));
