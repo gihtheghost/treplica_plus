@@ -23,6 +23,7 @@
 
 package br.unicamp.replica.paxos;
 
+import java.util.HashMap;
 import java.util.HashSet;
 
 import br.unicamp.replica.ProcessId;
@@ -35,16 +36,18 @@ import br.unicamp.replica.ProcessId;
  */
 public class LearnerBallot {
     
-    private HashSet votedQuorum;
+    private HashMap votes;
     private Proposal winningProposal;
+    private int winningQuorum;
    
     /**
      * Creates the volatile data about a ballot, from the point of view
      * of a learner.
      */
     public LearnerBallot() {
-        votedQuorum = new HashSet();
+        votes = new HashMap();
         winningProposal = null;
+        winningQuorum = 0;
     }
 
     /**
@@ -55,27 +58,39 @@ public class LearnerBallot {
      * @param proposal the proposal it voted for.
      */
     public void registerVoted(ProcessId process, Proposal proposal) {
-        votedQuorum.add(process);
-        winningProposal = proposal;
+        HashSet quorum = (HashSet) votes.get(proposal);
+        if (quorum == null) {
+            quorum = new HashSet();
+            votes.put(proposal, quorum);
+        }
+        quorum.add(process);
+        if (quorum.size() > winningQuorum) {
+            winningQuorum = quorum.size();
+            winningProposal = proposal;
+        }
     }
     
     /**
-     * Returns the number of voted messages registered for this ballot. <p>
-     * 
-     * @return the number of voted messages registered for this ballot.
-     */
-    public int receivedVoted() {
-        return votedQuorum.size();
-    }
-    
-    /**
-     * Returns the winning proposal. The winning proposal is present
-     * in all voted messages received. <p>
+     * Returns the winning proposal. The winning proposal is the proposal that
+     * received the larger number of voted messages. If two or more proposals
+     * received the same number of votes this method may return
+     * deterministically any of the proposals. <p>
      * 
      * @return the winning proposal.
      */
     public Proposal getWinningProposal() {
         return winningProposal;
+    }
+    
+    /**
+     * Returns the number of voted messages registered for the winning
+     * proposal. <p>
+     * 
+     * @return the number of voted messages registered for the winning
+     *         proposal.
+     */
+    public int receivedVoted() {
+        return winningQuorum;
     }
     
 }

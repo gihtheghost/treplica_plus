@@ -59,7 +59,8 @@ public class Learner {
     private HashMap pendingBallots;
     private long nextToDeliver;
     private LinkedList messageQueue;
-    private int majority;
+    private int classicMajority;
+    private int fastMajority;
     private int timeToPass;
     private long timestamp;
     
@@ -73,18 +74,22 @@ public class Learner {
      * @param transport the transport to send messages.
      * @param ledger the ledger.
      * @param messageQueue the message queue to deliver messages.
-     * @param majority the number of processes that stablish a majority.
+     * @param classicMajority the number of processes that stablish a classic
+     *                        Paxos majority.
+     * @param fastMajority the number of processes that stablish a fast
+     *                     Paxos majority.
      * @param timeToPass the time to wait for a decree to pass.
      */
     public Learner(Transport transport, Ledger ledger, LinkedList messageQueue,
-                   int majority, int timeToPass) {
+                   int classicMajority, int fastMajority, int timeToPass) {
         this.transport = transport;
         this.ledger = ledger;
         pendingProposals = new HashMap();
         pendingBallots = new HashMap();
         nextToDeliver = 0;
         this.messageQueue = messageQueue;
-        this.majority =  majority;
+        this.classicMajority =  classicMajority;
+        this.fastMajority =  fastMajority;
         this.timeToPass = timeToPass;
         timestamp = System.currentTimeMillis();
     }
@@ -135,7 +140,10 @@ public class Learner {
                 pendingBallotsForDecree.put(message.getBallotNumber(), ballot);
             }
             ballot.registerVoted(sender, message.getProposal());
-            if (ballot.receivedVoted() >= majority) {
+            if ((message.getBallotNumber().isFast() 
+                 && ballot.receivedVoted() >= fastMajority)
+                || (! message.getBallotNumber().isFast() 
+                    && ballot.receivedVoted() >= classicMajority)) {
                 writeDecree(decreeNumber, ballot.getWinningProposal());
             }
         }
