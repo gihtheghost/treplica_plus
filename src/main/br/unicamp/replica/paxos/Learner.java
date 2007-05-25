@@ -141,9 +141,9 @@ public class Learner {
             }
             ballot.registerVoted(sender, message.getProposal());
             if ((message.getBallotNumber().isFast() 
-                 && ballot.receivedVoted() >= fastMajority)
+                 && ballot.getWinningQuorum() >= fastMajority)
                 || (! message.getBallotNumber().isFast() 
-                    && ballot.receivedVoted() >= classicMajority)) {
+                    && ballot.getWinningQuorum() >= classicMajority)) {
                 writeDecree(decreeNumber, ballot.getWinningProposal());
             }
         }

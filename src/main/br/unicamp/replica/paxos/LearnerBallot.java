@@ -89,7 +89,7 @@ public class LearnerBallot {
      * @return the number of voted messages registered for the winning
      *         proposal.
      */
-    public int receivedVoted() {
+    public int getWinningQuorum() {
         return winningQuorum;
     }
     
