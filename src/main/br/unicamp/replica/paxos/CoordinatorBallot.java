@@ -23,6 +23,7 @@
 
 package br.unicamp.replica.paxos;
 
+import java.util.HashMap;
 import java.util.HashSet;
 
 import br.unicamp.replica.ProcessId;
@@ -42,7 +43,8 @@ public class CoordinatorBallot {
     private int state;
     private long timestamp;
     private HashSet lastVoteQuorum;
-    private Vote winningVote;
+    private BallotNumber winningBallot;
+    private HashMap votes;
     private Proposal winningProposal;
    
     /**
@@ -64,7 +66,8 @@ public class CoordinatorBallot {
     public CoordinatorBallot(int state, Proposal winningProposal) {
         this.state = state;
         lastVoteQuorum = new HashSet();
-        winningVote = null;
+        winningBallot = null;
+        votes = null;
         this.winningProposal = winningProposal;
         setTimestamp();
     }
@@ -131,11 +134,22 @@ public class CoordinatorBallot {
     public void registerLastVote(ProcessId process, Vote vote) {
         if (lastVoteQuorum.add(process)) {
             if (vote != null 
-                && (winningVote == null 
-                    || winningVote.getBallotNumber().compareTo(
-                            vote.getBallotNumber()) < 0)) {
-                winningVote = vote;
-                winningProposal = vote.getProposal();
+                && (winningBallot == null 
+                    || winningBallot.compareTo(vote.getBallotNumber()) < 0)) {
+                winningBallot = vote.getBallotNumber();
+                votes = new HashMap();
+            }
+            if (vote != null && vote.getBallotNumber().equals(winningBallot)) {
+                HashSet quorum = (HashSet) votes.get(vote.getProposal());
+                if (quorum == null) {
+                    quorum = new HashSet();
+                    votes.put(vote.getProposal(), quorum);
+                }
+                quorum.add(process);
+                if (quorum.size() > winningQuorum) {
+                    winningQuorum = quorum.size();
+                    winningProposal = proposal;
+                }
             }
             setTimestamp();
         } 
@@ -152,7 +166,9 @@ public class CoordinatorBallot {
     
     /**
      * Returns the winning proposal. The winning proposal is the one present
-     * in the vote with the largest ballot number, or the proposal set in the
+     * in the vote with the largest ballot number for a classic Paxos ballot
+     * number, the proposal more frequent for the largest ballot number for
+     * a fast Paxos ballot number, or the proposal set in the
      * constructor if all last votes received were <code>null</code>. <p>
      * 
      * @return the winning proposal.
