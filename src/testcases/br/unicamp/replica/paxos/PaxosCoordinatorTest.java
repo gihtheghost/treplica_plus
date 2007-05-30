@@ -37,7 +37,7 @@ public class PaxosCoordinatorTest extends TestCase {
     protected void setUp() {
     }
 
-    public void testLastVoteCounting() throws InterruptedException {
+    public void testLastVoteCountingClassic() throws InterruptedException {
         CoordinatorBallot b = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, null);
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
@@ -70,6 +70,37 @@ public class PaxosCoordinatorTest extends TestCase {
         assertEquals(p3, b.getWinningProposal());
         assertEquals(new Integer(69), b.getWinningProposal().getMessage());
         assertTrue(timestamp < b.getTimestamp());
+    }
+    
+    public void testLastVoteCountingFast() {
+        CoordinatorBallot b = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, null);
+        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
+        BallotNumber b3 = new BallotNumber(new TestProcessId(2), 23, true);
+        Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(42));
+        Proposal p2 = new Proposal(new TestProcessId(2), 3, new Integer(69));
+        Proposal p3 = new Proposal(new TestProcessId(3), 2, new Integer(666));
+        Vote v1 = new Vote(b2, p1);
+        Vote v2 = new Vote(b3, p2);
+        Vote v3 = new Vote(b3, p3);
+
+        assertEquals(0, b.receivedLastVote());
+        assertNull(b.getWinningProposal());
+        b.registerLastVote(new TestProcessId(2), v1);
+        assertEquals(1, b.receivedLastVote());
+        assertEquals(p1, b.getWinningProposal());
+        b.registerLastVote(new TestProcessId(3), v1);
+        assertEquals(2, b.receivedLastVote());
+        assertEquals(p1, b.getWinningProposal());
+        b.registerLastVote(new TestProcessId(4), v2);
+        assertEquals(3, b.receivedLastVote());
+        assertEquals(p2, b.getWinningProposal());
+        b.registerLastVote(new TestProcessId(5), v3);
+        assertEquals(4, b.receivedLastVote());
+        Proposal p = b.getWinningProposal();
+        assertTrue(p.equals(p2) || p.equals(p3));
+        b.registerLastVote(new TestProcessId(6), v3);
+        assertEquals(5, b.receivedLastVote());
+        assertEquals(p3, b.getWinningProposal());
     }
     
     public void testLastVoteWithNulls() {

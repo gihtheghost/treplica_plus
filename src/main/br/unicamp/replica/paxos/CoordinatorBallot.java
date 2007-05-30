@@ -44,6 +44,7 @@ public class CoordinatorBallot {
     private long timestamp;
     private HashSet lastVoteQuorum;
     private BallotNumber winningBallot;
+    private int winningBallotMostVoted;
     private HashMap votes;
     private Proposal winningProposal;
    
@@ -67,6 +68,7 @@ public class CoordinatorBallot {
         this.state = state;
         lastVoteQuorum = new HashSet();
         winningBallot = null;
+        winningBallotMostVoted = 0;
         votes = null;
         this.winningProposal = winningProposal;
         setTimestamp();
@@ -138,6 +140,7 @@ public class CoordinatorBallot {
                     || winningBallot.compareTo(vote.getBallotNumber()) < 0)) {
                 winningBallot = vote.getBallotNumber();
                 votes = new HashMap();
+                winningBallotMostVoted = 0;
             }
             if (vote != null && vote.getBallotNumber().equals(winningBallot)) {
                 HashSet quorum = (HashSet) votes.get(vote.getProposal());
@@ -146,9 +149,9 @@ public class CoordinatorBallot {
                     votes.put(vote.getProposal(), quorum);
                 }
                 quorum.add(process);
-                if (quorum.size() > winningQuorum) {
-                    winningQuorum = quorum.size();
-                    winningProposal = proposal;
+                if (quorum.size() > winningBallotMostVoted) {
+                    winningBallotMostVoted = quorum.size();
+                    winningProposal = vote.getProposal();
                 }
             }
             setTimestamp();
