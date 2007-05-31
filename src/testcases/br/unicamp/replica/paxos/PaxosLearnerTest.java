@@ -153,7 +153,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 4, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
@@ -168,14 +168,15 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, q.size());
 
         learner.processMessage(m1, new TestProcessId(4));
-        learner.processMessage(m2, new TestProcessId(5));
+        learner.processMessage(m1, new TestProcessId(5));
+        learner.processMessage(m2, new TestProcessId(6));
         assertEquals(0, q.size());
         
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
                 l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
         assertEquals(0, q.size());
         
-        learner.processMessage(m1, new TestProcessId(6));
+        learner.processMessage(m1, new TestProcessId(7));
         assertEquals(p1, l.read(0));
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());

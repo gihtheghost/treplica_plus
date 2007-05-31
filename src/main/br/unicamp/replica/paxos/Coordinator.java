@@ -54,7 +54,8 @@ public class Coordinator {
     private int state;
     private Transport transport;
     private Ledger ledger;
-    private int majority;
+    private int classicMajority;
+    private int fastMajority;
     private int roundtrip;
     private HashMap ballots;
     private HashMap recoveryAnswers;
@@ -68,15 +69,19 @@ public class Coordinator {
      * 
      * @param transport the transport to send messages.
      * @param ledger the ledger.
-     * @param majority the number of processes that stablish a majority.
+     * @param classicMajority the number of processes that stablish a classic
+     *                        Paxos majority.
+     * @param fastMajority the number of processes that stablish a fast
+     *                     Paxos majority.
      * @param roundtrip the time to wait for replies from the other processes.
      */
-    public Coordinator(Transport transport, Ledger ledger, int majority,
-            int roundtrip) {
+    public Coordinator(Transport transport, Ledger ledger, int classicMajority,
+            int fastMajority, int roundtrip) {
         state = INACTIVE;
         this.transport = transport;
         this.ledger = ledger;
-        this.majority = majority;
+        this.classicMajority = classicMajority;
+        this.fastMajority = fastMajority;
         this.roundtrip = roundtrip;
     }
     
@@ -198,7 +203,7 @@ public class Coordinator {
             if (ballot != null &&
                 ballot.getState() == CoordinatorBallot.WAITING_LAST_VOTE) {
                 ballot.registerLastVote(sender, message.getVote());
-                if (ballot.receivedLastVote() >= majority) {
+                if (ballot.receivedLastVote() >= classicMajority) {
                     PaxosMessage reply = new PaxosMessage(
                             PaxosMessage.BEGIN_BALLOT, decreeNumber, 
                             ballotNumber, null, ballot.getWinningProposal());
@@ -226,7 +231,7 @@ public class Coordinator {
             recoveryAnswers.put(sender, message);
             recoveryTimestamp = System.currentTimeMillis();
         }
-        if (recoveryAnswers.size() >= majority) {
+        if (recoveryAnswers.size() >= classicMajority) {
             processMessages();
             state = ACTIVE;
         }
