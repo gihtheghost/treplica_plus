@@ -113,7 +113,7 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
-     * Test activation with simple recovery: no past incomplete ballots and
+     * Test activation with simple activation: no past incomplete ballots and
      * empty last votes.
      */
     public void testActivation1() throws ReplicaException {
@@ -202,12 +202,12 @@ public class PaxosCoordinatorTest extends TestCase {
     }
 
     /*
-     * Test the data gathering that happens during recovery. In this test
+     * Test the data gathering that happens during activation. In this test
      * decree 0 is decided, decree 1 can be voted (got a last vote
      * from a majority) with a previous proposal and decree 2 can be voted
      * with the null proposal.
      */
-    public void testRecoveryLastVote1() throws ReplicaException {
+    public void testActivationLastVote1() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -266,11 +266,11 @@ public class PaxosCoordinatorTest extends TestCase {
     }
 
     /*
-     * Test the data gathering that happens during recovery. In this test
+     * Test the data gathering that happens during activation. In this test
      * decree 0 is activated but did not receive a majority of last votes,
      * so it is restarted after a while.
      */
-    public void testRecoveryLastVote2()
+    public void testActivationLastVote2()
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
@@ -306,11 +306,11 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
-     * Test the data gathering that happens during recovery. In this test
+     * Test the data gathering that happens during activation. In this test
      * decree 0 was tried in another incarnation of the coordinator. It now
      * gets a majority and the election is resumed right away.
      */
-    public void testRecoveryLastVote3() throws ReplicaException {
+    public void testActivationLastVote3() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -342,11 +342,11 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
-     * Test the data gathering that happens during recovery. In this test
+     * Test the data gathering that happens during activation. In this test
      * decree 1 can be voted (got a last vote from a majority) with a previous
      * proposal but on a fast ballot with two possible proposals.
      */
-    public void testRecoveryLastVote4() throws ReplicaException {
+    public void testActivationLastVote4() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextFastBallotNumber();
@@ -391,12 +391,12 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
-     * Test the data gathering that happens during recovery. In this test
+     * Test the data gathering that happens during activation. In this test
      * decree 0 was tried by another coordinator until its ballot was larger
      * than the last vote inactive ballot. It is restarted with an even
      * larger ballot.
      */
-    public void testRecoveryLargerBallot1()
+    public void testActivationLargerBallot1()
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
@@ -432,10 +432,10 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
-     * Test the data gathering that happens during recovery. If a larger ballot
-     * message is received, the recovery processes is restarted.
+     * Test the data gathering that happens during activation. If a larger
+     * ballot message is received, the activation processes is restarted.
      */
-    public void testRecoveryLargerBallot2() throws ReplicaException {
+    public void testActivationLargerBallot2() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
@@ -467,7 +467,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * test we have decrees: 0) inactive, 1) decided, 2) active, undecided,
      * this should generate two new ballots.
      */
-    public void testRecoveryUndecided()
+    public void testActivationUndecided()
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
@@ -489,10 +489,10 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
-     * This test checks if each message received during recovery affects
-     * recovery restart.
+     * This test checks if each message received during activation affects
+     * activation restart.
      */
-    public void testRecoveryTimeout() 
+    public void testActivationTimeout() 
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
@@ -521,9 +521,9 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
-     * This test checks if the recovery timeout before any message is correct.
+     * This test checks if the activation timeout before any message is correct.
      */
-    public void testRecoveryTimeoutBeforeLastvote() 
+    public void testActivationTimeoutBeforeLastvote() 
             throws ReplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
@@ -731,7 +731,7 @@ public class PaxosCoordinatorTest extends TestCase {
     /*
      * This test shows the behavior of the LARGER_BALLOT message. A 
      * LARGER_BALLOT received when the coordinator is ACTIVE or ACTIVATING
-     * (tested above) should re-start recovery.
+     * (tested above) should re-start activation.
      */
     public void testLargerBallot() throws ReplicaException {
         Transport t = new TestTransport();
