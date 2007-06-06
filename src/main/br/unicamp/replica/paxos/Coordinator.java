@@ -60,12 +60,14 @@ public class Coordinator {
     private HashMap ballots;
     private HashMap activationAnswers;
     private long activationTimestamp;
+    private boolean useFast;
     
     /**
      * Creates a coordinator that sends messages through the provided
      * transport and uses the provided ledger. A coordinator also needs
-     * to know the number of processes that stablish a majority and
-     * how long it should wait for replies from other processes. <p>
+     * to know the number of processes that stablish a majority,
+     * how long it should wait for replies from other processes and if it
+     * should create fast ballots. <p>
      * 
      * @param transport the transport to send messages.
      * @param ledger the ledger.
@@ -74,15 +76,17 @@ public class Coordinator {
      * @param fastMajority the number of processes that stablish a fast
      *                     Paxos majority.
      * @param roundtrip the time to wait for replies from the other processes.
+     * @param useFast indicates if this coordinator will start fast ballots.
      */
     public Coordinator(Transport transport, Ledger ledger, int classicMajority,
-            int fastMajority, int roundtrip) {
+            int fastMajority, int roundtrip, boolean useFast) {
         state = INACTIVE;
         this.transport = transport;
         this.ledger = ledger;
         this.classicMajority = classicMajority;
         this.fastMajority = fastMajority;
         this.roundtrip = roundtrip;
+        this.useFast = useFast;
     }
     
     /**
@@ -203,7 +207,8 @@ public class Coordinator {
             if (ballot != null &&
                 ballot.getState() == CoordinatorBallot.WAITING_LAST_VOTE) {
                 ballot.registerLastVote(sender, message.getVote());
-                if (ballot.receivedLastVote() >= classicMajority) {
+                int majority = ballotNumber.isFast() ? fastMajority : classicMajority;
+                if (ballot.receivedLastVote() >= majority) {
                     PaxosMessage reply = new PaxosMessage(
                             PaxosMessage.BEGIN_BALLOT, decreeNumber, 
                             ballotNumber, null, ballot.getWinningProposal());
@@ -231,7 +236,8 @@ public class Coordinator {
             activationAnswers.put(sender, message);
             activationTimestamp = System.currentTimeMillis();
         }
-        if (activationAnswers.size() >= classicMajority) {
+        int majority = ballotNumber.isFast() ? fastMajority : classicMajority;
+        if (activationAnswers.size() >= majority) {
             processMessages();
             state = ACTIVE;
         }
@@ -266,7 +272,7 @@ public class Coordinator {
                     createBallotIfNecessary(decreeNumber);
                     processLastVote(message, sender);
                 } else if (message.getType() == PaxosMessage.LARGER_BALLOT) {
-                    createBallotIfNecessary(decreeNumber);
+                    ledger.getLastTried(decreeNumber); /* activates decree */
                     ledger.ensureHigherBallotNumber(message.getBallotNumber());
                 }
             }
@@ -276,6 +282,13 @@ public class Coordinator {
             if (!ledger.isDecided(i)) {
                 createBallotIfNecessary(i);
             }
+        }
+        BallotNumber ballotNumber = ledger.getInactiveLastTried();
+        if (ballotNumber.isFast()) {
+            PaxosMessage message =
+                new PaxosMessage(PaxosMessage.ANY, ledger.lastActiveDecree() + 1,
+                        ledger.getInactiveLastTried(), null, null);
+            transport.sendMessage(message);
         }
     }
 
@@ -344,7 +357,9 @@ public class Coordinator {
         if ((System.currentTimeMillis() - activationTimestamp) > roundtrip) {
             ballots = new HashMap();
             activationAnswers = new HashMap();
-            BallotNumber ballot = ledger.generateNextClassicBallotNumber();
+            BallotNumber ballot = useFast ?
+                                  ledger.generateNextFastBallotNumber() : 
+                                  ledger.generateNextClassicBallotNumber();
             for (long i = ledger.firstUndecidedDecree();
                  i <= ledger.lastActiveDecree(); i++) {
                 if (ledger.isActive(i)) {

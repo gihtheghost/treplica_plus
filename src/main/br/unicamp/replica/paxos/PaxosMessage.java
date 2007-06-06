@@ -44,6 +44,7 @@ public class PaxosMessage implements Serializable {
     public static final int VOTED                = 7;
     public static final int SUCCESS              = 8;
     public static final int LARGER_BALLOT        = 9;
+    public static final int ANY                  = 10;
     
     public static final Integer EXTRA_MESSAGES = new Integer(0);
 

@@ -61,7 +61,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         ledger = new Ledger(transport.getId());
         election = new Election(transport, roundtrip, this);
         coordinator = new Coordinator(transport, ledger, majority, majority,
-                                      roundtrip);
+                                      roundtrip, true);
         acceptor = new Acceptor(transport, ledger);
         learner = new Learner(transport, ledger, messageQueue, majority,
                               majority, 3 * roundtrip);
