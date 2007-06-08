@@ -940,10 +940,6 @@ public class PaxosCoordinatorTest extends TestCase {
      * decree 0 (decided) creates a SUCCESS message, for decree 1 (active,
      * undecided) is ignored and for decree 2 (inactive)
      * creates a BEGIN_BALLOT message.
-     * FIXME: Should a pass for an inactive ballot behave as a pass for an
-     * active but undecided ballot in this case? Because, if an learner is
-     * asking the coordinator to pass something, the fast ballot has already
-     * failed (maybe).
      */
     public void testPassFast1() throws ReplicaException {
         Transport t = new TestTransport();

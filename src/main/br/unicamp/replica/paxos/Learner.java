@@ -63,6 +63,7 @@ public class Learner {
     private int fastMajority;
     private int timeToPass;
     private long timestamp;
+    private PaxosMessage any;
     
     /**
      * Creates a learner that sends messages through the provided
@@ -92,6 +93,7 @@ public class Learner {
         this.fastMajority =  fastMajority;
         this.timeToPass = timeToPass;
         timestamp = System.currentTimeMillis();
+        any = null;
     }
     
     /**
