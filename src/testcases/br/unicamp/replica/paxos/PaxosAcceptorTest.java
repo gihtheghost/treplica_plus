@@ -136,12 +136,12 @@ public class PaxosAcceptorTest extends TestCase {
     public void testNextBallotInactive() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber b1 = l.generateNextClassicBallotNumber();
+        BallotNumber b1 = l.generateNextFastBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
-        BallotNumber b3 = l.generateNextClassicBallotNumber();
+        BallotNumber b3 = l.generateNextFastBallotNumber();
         BallotNumber b4 = l.generateNextClassicBallotNumber();
-        BallotNumber b5 = l.generateNextClassicBallotNumber();
-        BallotNumber b6 = l.generateNextClassicBallotNumber();
+        BallotNumber b5 = l.generateNextFastBallotNumber();
+        BallotNumber b6 = l.generateNextFastBallotNumber();
         BallotNumber b7 = l.generateNextClassicBallotNumber();
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(1), 2, new Integer(42));
@@ -250,9 +250,9 @@ public class PaxosAcceptorTest extends TestCase {
         Ledger l = new Ledger(t.getId());
         ProcessId p1 = new TestProcessId(1);
         ProcessId p2 = new TestProcessId(2);
-        BallotNumber b1 = new BallotNumber(p1, 5);
-        BallotNumber b2 = new BallotNumber(p2, 23);
-        BallotNumber b3 = new BallotNumber(p1, 42);
+        BallotNumber b1 = new BallotNumber(p1, 5, true);
+        BallotNumber b2 = new BallotNumber(p2, 23, true);
+        BallotNumber b3 = new BallotNumber(p1, 42, true);
         l.setNextBallot(5, b3);
         Acceptor acceptor = new Acceptor(t, l);
 
@@ -290,24 +290,28 @@ public class PaxosAcceptorTest extends TestCase {
     
     
     /*
-     * Using a properly initiated ledger, this test sends a begin
-     * ballot message and expects the correct voted message. It also
-     * sends two wrong begin ballots that should be ignored: the
-     * first has the wrong ballot number for decree 0 and the second
-     * refers a decree where next ballot wasn't set.
+     * Using a properly initiated ledger, this test sends begin
+     * ballot messages and expects the correct answers. For decree
+     * 0 two conflicting begin ballot messages are sent and just the
+     * first should be answered. Then both decrees 0 and 1 receive
+     * a begin ballot message with a ballot number larger than the
+     * next ballot promise. In both cases a voted message is sent.
+     * Finally a begin ballot message with a smaller ballot number is
+     * sent and ignored. 
      */
     public void testBeginBallot() throws ReplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
-        BallotNumber b1 = l.generateNextClassicBallotNumber();
+        BallotNumber b1 = l.generateNextFastBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
-        l.setNextBallot(0, b1);
+        l.setInactiveNextBallot(b1);
         Acceptor acceptor = new Acceptor(t, l);
+        Proposal p1 = new Proposal(new TestProcessId(2), 1, new Integer(666));
+        Proposal p2 = new Proposal(new TestProcessId(3), 1, new Integer(42));
         
-        Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
         PaxosMessage m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b1,
-                                          null, p);
-        acceptor.processMessage(m, t.getId());
+                                          null, p1);
+        acceptor.processMessage(m, new TestProcessId(2));
         Message reply = t.receiveMessage();
         assertEquals(t.getId(), reply.getSender());
         m = (PaxosMessage) reply.getPayload();
@@ -315,18 +319,42 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         assertEquals(b1, m.getBallotNumber());
         assertNull(m.getVote());
-        assertEquals(p, m.getProposal());
+        assertEquals(p1, m.getProposal());
 
-        m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b2, null, p);
-        acceptor.processMessage(m, t.getId());
+        m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b1, null, p2);
+        acceptor.processMessage(m, new TestProcessId(3));
         assertNull(t.receiveMessage());
+        assertEquals(b1, l.getNextBallot(0));
+        assertEquals(b1, l.getPrevVote(0).getBallotNumber());
+        assertEquals(p1, l.getPrevVote(0).getProposal());
         
-        m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 1, b2, null, p);
-        acceptor.processMessage(m, t.getId());
+        m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b2, null, p1);
+        acceptor.processMessage(m, new TestProcessId(4));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.VOTED, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(b2, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p1, m.getProposal());
+        assertEquals(b2, l.getNextBallot(0));
+        assertEquals(b2, l.getPrevVote(0).getBallotNumber());
+        assertEquals(p1, l.getPrevVote(0).getProposal());
+        
+        m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 1, b2, null, p2);
+        acceptor.processMessage(m, new TestProcessId(4));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.VOTED, m.getType());
+        assertEquals(1, m.getDecreeNumber());
+        assertEquals(b2, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p2, m.getProposal());
+        
+        m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 1, b1, null, p1);
+        acceptor.processMessage(m, new TestProcessId(5));
         assertNull(t.receiveMessage());
-        
-        assertEquals(l.getPrevVote(0).getBallotNumber(), b1);
-        assertEquals(l.getPrevVote(0).getProposal(), p);
+        assertEquals(b2, l.getNextBallot(1));
+        assertEquals(b2, l.getPrevVote(1).getBallotNumber());
+        assertEquals(p2, l.getPrevVote(1).getProposal());
     }
     
 }

@@ -176,8 +176,6 @@ public class Acceptor {
      * the acceptor. Messages referring to the wrong ballot number are ignored.
      * <p>
      * 
-     * FIXME: Detect duplicated begin ballots and avoid extra I/O.
-     * 
      * @param message the message received.
      * @throws ReplicaSerializationException if a serialization error occurs.
      * @throws ReplicaIOException if an I/O error occurs.
@@ -185,13 +183,18 @@ public class Acceptor {
     private void processBeginBallot(PaxosMessage message) 
             throws ReplicaIOException, ReplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
+        BallotNumber ballot = message.getBallotNumber();
         BallotNumber nextBallot = ledger.getNextBallot(decreeNumber);
-        if (nextBallot != null &&
-            nextBallot.equals(message.getBallotNumber())) {
-            Vote vote = new Vote(nextBallot, message.getProposal());
+        Vote prevVote = ledger.getPrevVote(decreeNumber);
+        if ((nextBallot == null || ! (nextBallot.compareTo(ballot) > 0)) &&
+            (prevVote == null || prevVote.getBallotNumber().compareTo(ballot) < 0)) {
+            Vote vote = new Vote(ballot, message.getProposal());
+            if (nextBallot.compareTo(ballot) < 0) {
+                ledger.setNextBallot(decreeNumber, ballot);
+            }
             ledger.setPrevVote(decreeNumber, vote);
             PaxosMessage reply = new PaxosMessage(PaxosMessage.VOTED,
-                    decreeNumber, nextBallot, null, message.getProposal());
+                    decreeNumber, ballot, null, message.getProposal());
             transport.sendMessage(reply);
         }
     }
