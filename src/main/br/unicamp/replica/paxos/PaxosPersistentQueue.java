@@ -152,6 +152,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                             System.out.println("Received message: " + payload + " From: " + sender);
                             acceptor.processMessage(payload, sender);
                             break;
+                        case PaxosMessage.ANY:
                         case PaxosMessage.VOTED:
                         case PaxosMessage.SUCCESS:
                             System.out.println("Received message: " + payload + " From: " + sender);

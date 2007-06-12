@@ -107,6 +107,9 @@ public class Learner {
     public void processMessage(PaxosMessage message, ProcessId sender)
             throws ReplicaIOException, ReplicaSerializationException {
         switch (message.getType()) {
+        case PaxosMessage.ANY:
+            processAny(message);
+            break;
         case PaxosMessage.VOTED:
             processVoted(message, sender);
             break;
@@ -116,6 +119,19 @@ public class Learner {
         }
     }
 
+    /**
+     * Processes a <code>PaxosMessage.ANY</code> message received by the
+     * learner. <p>
+     * 
+     * @param message the message received.
+     */
+    private void processAny(PaxosMessage message) {
+        if (any == null || 
+            (any.getBallotNumber().compareTo(message.getBallotNumber()) < 0)) {
+            any = message;
+        }
+    }
+    
     /**
      * Processes a <code>PaxosMessage.VOTED</code> message received by the
      * learner. <p>
@@ -180,14 +196,10 @@ public class Learner {
         ledger.write(decreeNumber, proposal);
         deliver();
         if (decreeNumber > nextToDeliver) {
-            Proposal pendingProposal =
-                (Proposal) pendingProposals.remove(new Long(decreeNumber));
-            if (pendingProposal != null && !pendingProposal.equals(proposal)) {
-                requestPass(pendingProposal);
-            }
+            removePending(decreeNumber, proposal);
         }
     }
-    
+
     /**
      * Starts the process of ordering a message. This learner will create a
      * proposal and ask the coordinator to pass the proposal. It will monitor
@@ -201,28 +213,58 @@ public class Learner {
     public void order(Serializable message) throws ReplicaIOException, ReplicaSerializationException {
         Proposal proposal =
             new Proposal(transport.getId(), new Random().nextLong(), message);
-        requestPass(proposal);
+        addPending(proposal);
     }
 
     /**
-     * Requests that a proposal be passed. This methods selects a suitable
-     * decree number and sends a request to the coordinator to pass this
-     * proposal as this decree. <p>
+     * Requests that a new proposal be passed. This methods selects a suitable
+     * decree number and sends a suitable request to pass this proposal as
+     * this decree. <p>
      * 
      * @param proposal the proposal
      * @throws ReplicaSerializationException if a serialization error occurs.
      * @throws ReplicaIOException if an I/O error occurs.
      */
-    private void requestPass(Proposal proposal) 
+    private void addPending(Proposal proposal) 
             throws ReplicaIOException, ReplicaSerializationException {
         long nextDecree = ledger.lastActiveDecree() + 1;
         while (pendingProposals.containsKey(new Long(nextDecree))) {
             nextDecree++;
         }
         pendingProposals.put(new Long(nextDecree), proposal);
-        PaxosMessage request =
-            new PaxosMessage(PaxosMessage.PASS, nextDecree, null, null, proposal);
+        PaxosMessage request;
+        BallotNumber inactiveNextBallot = ledger.getInactiveNextBallot();
+        if (any != null && (any.getDecreeNumber() <= nextDecree) &&
+            (inactiveNextBallot == null ||
+             ! (any.getBallotNumber().compareTo(inactiveNextBallot) < 0))) {
+            request = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, nextDecree,
+                                       any.getBallotNumber(), null, proposal);
+        } else {
+            request = new PaxosMessage(PaxosMessage.PASS, nextDecree, null,
+                                       null, proposal);
+        }
         transport.sendMessage(request);
+    }
+    
+    /**
+     * Registers that a the proposal has passed as the decree number. If
+     * there is a pending proposal for this decree number and the proposals
+     * don't match, the pending proposal is reasigned to a new decree
+     * number. <p>
+     * 
+     * @param decreeNumber the decree number
+     * @param proposal the proposal
+     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws ReplicaIOException if an I/O error occurs.
+     */
+    private void removePending(long decreeNumber, Proposal proposal)
+            throws ReplicaIOException, ReplicaSerializationException {
+        Proposal pendingProposal =
+            (Proposal) pendingProposals.remove(new Long(decreeNumber));
+        if (pendingProposal != null && ! pendingProposal.equals(proposal)) {
+            addPending(pendingProposal);
+        }
+        pendingBallots.remove(new Long(nextToDeliver));
     }
     
     /**
@@ -258,12 +300,7 @@ public class Learner {
                     messageQueue.notify();
                 }
             }
-            Proposal pendingProposal =
-                (Proposal) pendingProposals.remove(new Long(nextToDeliver));
-            if (pendingProposal != null && !pendingProposal.equals(proposal)) {
-                requestPass(pendingProposal);
-            }
-            pendingBallots.remove(new Long(nextToDeliver));
+            removePending(nextToDeliver, proposal);
             nextToDeliver++;
         }
     }
