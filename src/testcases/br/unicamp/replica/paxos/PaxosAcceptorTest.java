@@ -357,4 +357,30 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(p2, l.getPrevVote(1).getProposal());
     }
     
+    /*
+     * This test sends a begin ballot message when no next ballot was
+     * received.
+     */
+    public void testBeginBallotNullNextBallot() throws ReplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        BallotNumber b = l.generateNextFastBallotNumber();
+        Acceptor acceptor = new Acceptor(t, l);
+        Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
+        
+        PaxosMessage m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b,
+                                          null, p);
+        acceptor.processMessage(m, new TestProcessId(2));
+        Message reply = t.receiveMessage();
+        assertEquals(t.getId(), reply.getSender());
+        m = (PaxosMessage) reply.getPayload();
+        assertEquals(PaxosMessage.VOTED, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(b, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p, m.getProposal());
+        assertEquals(b, l.getNextBallot(0));
+        assertEquals(b, l.getPrevVote(0).getBallotNumber());
+        assertEquals(p, l.getPrevVote(0).getProposal());
+    }
 }

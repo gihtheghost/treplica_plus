@@ -189,7 +189,7 @@ public class Acceptor {
         if ((nextBallot == null || ! (nextBallot.compareTo(ballot) > 0)) &&
             (prevVote == null || prevVote.getBallotNumber().compareTo(ballot) < 0)) {
             Vote vote = new Vote(ballot, message.getProposal());
-            if (nextBallot.compareTo(ballot) < 0) {
+            if (nextBallot == null || nextBallot.compareTo(ballot) < 0) {
                 ledger.setNextBallot(decreeNumber, ballot);
             }
             ledger.setPrevVote(decreeNumber, vote);
