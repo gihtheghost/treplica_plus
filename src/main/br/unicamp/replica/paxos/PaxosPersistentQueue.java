@@ -43,28 +43,38 @@ import br.unicamp.replica.common.UDPTransport;
  */
 public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
-    private int majority;
     protected int roundtrip;
     private LinkedList messageQueue;
     protected Transport transport;
-    private Ledger ledger;
     protected Election election;
     protected Coordinator coordinator;
     protected Acceptor acceptor;
     protected Learner learner;
     
-    public PaxosPersistentQueue() throws ReplicaIOException {
-        majority = 2;
-        roundtrip = 500;
+    /**
+     * Creates a new Paxos persistent queue. <p> 
+     * 
+     * @param roundtrip the expected time for a response to a message to be
+     *                  received, including processing, in milliseconds.
+     * @param maxProcesses the maximum number of processes bound to this queue.
+     * @param fast if this queue will use fast Paxos ballots.
+     * @throws ReplicaIOException if an I/O error occurs.
+     */
+    public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast)
+            throws ReplicaIOException {
+        this.roundtrip = roundtrip;
+        int classicMajority = (maxProcesses / 2) + 1;
+        int fastMajority = ((2 * maxProcesses) / 3) + 1;
+        System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
         transport = new UDPTransport();
-        ledger = new Ledger(transport.getId());
+        Ledger ledger = new Ledger(transport.getId());
         election = new Election(transport, roundtrip, this);
-        coordinator = new Coordinator(transport, ledger, majority, majority,
-                                      roundtrip, true);
+        coordinator = new Coordinator(transport, ledger, classicMajority,
+                                      fastMajority, roundtrip, fast);
         acceptor = new Acceptor(transport, ledger);
-        learner = new Learner(transport, ledger, messageQueue, majority,
-                              majority, 3 * roundtrip);
+        learner = new Learner(transport, ledger, messageQueue, classicMajority,
+                              fastMajority, 3 * roundtrip);
         new Thread(new Receiver()).start();
         new Thread(new Timer()).start();
     }

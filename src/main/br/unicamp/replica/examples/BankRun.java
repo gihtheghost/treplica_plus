@@ -41,7 +41,7 @@ public class BankRun implements Runnable {
     public BankRun(String type) throws ReplicaException {
         this.type = type;
         stateMachine = 
-            DistributedStateMachine.createPaxosDSM(new PositiveBank());
+            DistributedStateMachine.createPaxosDSM(new PositiveBank(), 500, 5, true);
         branch = (PositiveBank) stateMachine.getStateMachine();
     }
     

@@ -188,13 +188,14 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
             Serializable stateMachine, String group)
             throws ReplicaIOException, ReplicaSerializationException {
         return new DistributedStateMachine(stateMachine,
-                                           new JGroupsPersistentQueue(group));
+            new JGroupsPersistentQueue(group));
     }
     
-    public static DistributedStateMachine createPaxosDSM(Serializable stateMachine)
+    public static DistributedStateMachine createPaxosDSM(
+            Serializable stateMachine, int roundtrip, int maxProcesses, boolean fast)
             throws ReplicaIOException, ReplicaSerializationException {
         return new DistributedStateMachine(stateMachine,
-                                           new PaxosPersistentQueue());
+            new PaxosPersistentQueue(roundtrip, maxProcesses, fast));
     }
 
 }
