@@ -53,11 +53,11 @@ public interface PersistentQueue {
      *        made persistent.
      * @return the state consistent with the next message received from the
      *         queue.
-     * @throws ReplicaIOException if an I/O error occurs.
-     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
     Serializable bind(PersistentStateHolder stateHolder)
-        throws ReplicaIOException, ReplicaSerializationException;
+        throws TreplicaIOException, TreplicaSerializationException;
     
     /**
      * Returns the unique identifier of this client. This method can only be
@@ -71,19 +71,19 @@ public interface PersistentQueue {
      * Sends a message to all clients of the queue, including this client. <p>
      * 
      * @param message the message to be sent.
-     * @throws ReplicaIOException if an I/O error occurs.
-     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
     void sendMessage(Serializable message)
-        throws ReplicaIOException, ReplicaSerializationException;
+        throws TreplicaIOException, TreplicaSerializationException;
     
     /**
      * Recieves the next message from the queue. <p>
      * 
      * @return the next message from the queue.
-     * @throws ReplicaIOException if an I/O error occurs.
-     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
     Serializable receiveMessage()
-        throws ReplicaIOException, ReplicaSerializationException;
+        throws TreplicaIOException, TreplicaSerializationException;
 }

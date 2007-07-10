@@ -25,7 +25,7 @@ package br.unicamp.replica.paxos;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.ReplicaException;
+import br.unicamp.replica.TreplicaException;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 
@@ -35,7 +35,7 @@ public class PaxosElectionTest extends TestCase {
     }
 
     public void testSingleLeader()
-            throws InterruptedException, ReplicaException {
+            throws InterruptedException, TreplicaException {
         TestTransport t = new TestTransport();
         Client ec = new Client();
         Election e = new Election(t, 10, ec);
@@ -48,7 +48,7 @@ public class PaxosElectionTest extends TestCase {
     }
 
     public void testNewLeader()
-            throws InterruptedException, ReplicaException {
+            throws InterruptedException, TreplicaException {
         TestTransport t = new TestTransport();
         Client ec = new Client();
         Election e = new Election(t, 10, ec);
@@ -65,7 +65,7 @@ public class PaxosElectionTest extends TestCase {
     }
 
     public void testNewFollower()
-            throws InterruptedException, ReplicaException {
+            throws InterruptedException, TreplicaException {
         TestTransport t = new TestTransport();
         Client ec = new Client();
         Election e = new Election(t, 10, ec);

@@ -41,8 +41,8 @@ import java.util.LinkedList;
 import java.util.Random;
 
 import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.ReplicaIOException;
-import br.unicamp.replica.ReplicaSerializationException;
+import br.unicamp.replica.TreplicaIOException;
+import br.unicamp.replica.TreplicaSerializationException;
 
 /**
  * This class implements a UDP multicast transport. It allows to send and
@@ -87,9 +87,9 @@ public class UDPTransport implements Transport {
     /**
      * Creates a new UDP transport with a default multicast IP and port. <p>
      * 
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public UDPTransport() throws ReplicaIOException {
+    public UDPTransport() throws TreplicaIOException {
         this(DEFAULT_MULT_IP, DEFAULT_MULT_PORT);
     }
 
@@ -98,9 +98,9 @@ public class UDPTransport implements Transport {
      * 
      * @param address the multicast ip address.
      * @param port the multicast port.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public UDPTransport(String address, int port) throws ReplicaIOException {
+    public UDPTransport(String address, int port) throws TreplicaIOException {
         try {
             mIP = address;
             mPort = port;
@@ -117,7 +117,7 @@ public class UDPTransport implements Transport {
             t.setDaemon(true);
             t.start();
         } catch (IOException e) {
-            throw new ReplicaIOException(e);
+            throw new TreplicaIOException(e);
         }
     }
 
@@ -157,7 +157,7 @@ public class UDPTransport implements Transport {
      * @see Transport#sendMessage(Serializable)
      */
     public void sendMessage(Serializable message) 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         sendMessage(message, null);
     }
     
@@ -165,7 +165,7 @@ public class UDPTransport implements Transport {
      * @see Transport#sendMessage(Serializable, ProcessId)
      */
     public void sendMessage(Serializable message, ProcessId destination)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         try {
             byte[] buffer = marshall(message); 
             DatagramPacket packet;
@@ -179,7 +179,7 @@ public class UDPTransport implements Transport {
             }
             uSocket.send(packet);
         } catch (IOException e) {
-            throw new ReplicaIOException(e);
+            throw new TreplicaIOException(e);
         }
     }
     
@@ -188,16 +188,16 @@ public class UDPTransport implements Transport {
      * 
      * @param o the object to the marshalled.
      * @return a newly allocated byte array contaning the marshalled object. 
-     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    protected byte[] marshall(Serializable o) throws ReplicaSerializationException {
+    protected byte[] marshall(Serializable o) throws TreplicaSerializationException {
         synchronized (outBuffer) {
             outBuffer.reset();
             try {
                 ObjectOutputStream out = new ObjectOutputStream(outBuffer);
                 out.writeObject(o);
             } catch (IOException e) {
-                throw new ReplicaSerializationException(e);
+                throw new TreplicaSerializationException(e);
             }
             return outBuffer.toByteArray();
         }
@@ -209,18 +209,18 @@ public class UDPTransport implements Transport {
      * @param buffer the byte array.
      * @param length the number of bytes in the array to be unmarshalled.
      * @return the unmarshalled object. 
-     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
     protected Serializable unmarshall(byte[] buffer, int length)
-            throws ReplicaSerializationException {
+            throws TreplicaSerializationException {
         try {
             ObjectInputStream in =
                 new ObjectInputStream(new ByteArrayInputStream(buffer, 0, length));
             return (Serializable) in.readObject();
         } catch (ClassNotFoundException e) {
-            throw new ReplicaSerializationException(e);
+            throw new TreplicaSerializationException(e);
         } catch (IOException e) {
-            throw new ReplicaSerializationException(e);
+            throw new TreplicaSerializationException(e);
         }
     }
     
@@ -260,7 +260,7 @@ public class UDPTransport implements Transport {
                     throw new RuntimeException(
                             "Exception in UDPTransport message receiver thread. "
                             + "Thread stopped!", e);
-                } catch (ReplicaSerializationException e) {
+                } catch (TreplicaSerializationException e) {
                     /* Corrupted message: discard. */
                 }
             }

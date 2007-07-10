@@ -31,8 +31,8 @@ import java.util.Map;
 import java.util.Random;
 
 import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.ReplicaIOException;
-import br.unicamp.replica.ReplicaSerializationException;
+import br.unicamp.replica.TreplicaIOException;
+import br.unicamp.replica.TreplicaSerializationException;
 import br.unicamp.replica.common.Transport;
 
 
@@ -101,11 +101,11 @@ public class Learner {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     public void processMessage(PaxosMessage message, ProcessId sender)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         switch (message.getType()) {
         case PaxosMessage.ANY:
             processAny(message);
@@ -138,11 +138,11 @@ public class Learner {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processVoted(PaxosMessage message, ProcessId sender) 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
             HashMap pendingBallotsForDecree = 
@@ -172,11 +172,11 @@ public class Learner {
      * learner. <p>
      * 
      * @param message the message received.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processSuccess(PaxosMessage message) 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
             writeDecree(decreeNumber, message.getProposal());
@@ -188,11 +188,11 @@ public class Learner {
      * 
      * @param decreeNumber the decree number.
      * @param proposal the final proposal.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void writeDecree(long decreeNumber, Proposal proposal)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         ledger.write(decreeNumber, proposal);
         deliver();
         if (decreeNumber > nextToDeliver) {
@@ -207,10 +207,10 @@ public class Learner {
      * the learner crashes. <p>
      * 
      * @param message the message to be ordered.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void order(Serializable message) throws ReplicaIOException, ReplicaSerializationException {
+    public void order(Serializable message) throws TreplicaIOException, TreplicaSerializationException {
         Proposal proposal =
             new Proposal(transport.getId(), new Random().nextLong(), message);
         addPending(proposal);
@@ -222,11 +222,11 @@ public class Learner {
      * this decree. <p>
      * 
      * @param proposal the proposal
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void addPending(Proposal proposal) 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         long nextDecree = ledger.lastActiveDecree() + 1;
         while (pendingProposals.containsKey(new Long(nextDecree))) {
             nextDecree++;
@@ -254,11 +254,11 @@ public class Learner {
      * 
      * @param decreeNumber the decree number
      * @param proposal the proposal
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void removePending(long decreeNumber, Proposal proposal)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         Proposal pendingProposal =
             (Proposal) pendingProposals.remove(new Long(decreeNumber));
         if (pendingProposal != null && ! pendingProposal.equals(proposal)) {
@@ -270,10 +270,10 @@ public class Learner {
     /**
      * Process a clock tick generated by the protocol. <p>
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processTick() throws ReplicaIOException, ReplicaSerializationException {
+    public void processTick() throws TreplicaIOException, TreplicaSerializationException {
         if ((System.currentTimeMillis() - timestamp) > timeToPass) {
             deliver();
             findGaps();
@@ -286,11 +286,11 @@ public class Learner {
      * Delivers all messages associated with decided decrees that have
      * not been delivered, and which delivery does not create gaps. <p> 
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void deliver() 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         while (ledger.isDecided(nextToDeliver)) {
             Proposal proposal = ledger.read(nextToDeliver);
             if (proposal != null) {
@@ -309,11 +309,11 @@ public class Learner {
      * Finds all gaps in the message sequence and sends a
      * <code>PaxosMessage.PASS</code> message for each gap. <p>
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void findGaps() 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         for (long i = nextToDeliver; i < ledger.lastDecidedDecree(); i++) {
             if (!ledger.isDecided(i)) {
                 PaxosMessage message = 
@@ -327,11 +327,11 @@ public class Learner {
      * Sends a <code>PaxosMessage.PASS</code> message for all pending
      * proposals. <p>
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void retryProposals()
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         for (Iterator i = pendingProposals.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Map.Entry) i.next();
             long decreeNumber = ((Long) entry.getKey()).longValue();

@@ -24,50 +24,52 @@
 package br.unicamp.replica;
 
 /**
- * This class implents a generic Replica exception. <p>
+ * This class implements a Treplica serialization exception. This exception is
+ * thrown when a failure occurs when converting an object to and from its
+ * serializable form. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class ReplicaException extends Exception {
-    private static final long serialVersionUID = 3976249244665406950L;
+public class TreplicaSerializationException extends TreplicaException {
+    private static final long serialVersionUID = -1242108592975787362L;
 
     /**
-     * Constructs a new <code>ReplicaException</code> object with
+     * Constructs a new <code>TreplicaSerializationException</code> object with
      * <code>null</code> as its detail message. <p>
      */
-    public ReplicaException() {
+    public TreplicaSerializationException() {
         super();
     }
 
     /**
-     * Constructs a new <code>ReplicaException</code> object with the
-     * specified detail message. <p>
+     * Constructs a new <code>TreplicaSerializationException</code> object with
+     * the specified detail message. <p>
      *
      * @param message the detail message.
      */
-    public ReplicaException(String message) {
+    public TreplicaSerializationException(String message) {
         super(message);
     }
 
     /**
-     * Constructs a new <code>ReplicaException</code> object with the
-     * specified detail message and cause. <p>
+     * Constructs a new <code>TreplicaSerializationException</code> object with
+     * the specified detail message and cause. <p>
      *
      * @param message the detail message.
      * @param cause the cause.
      */
-    public ReplicaException(String message, Throwable cause) {
+    public TreplicaSerializationException(String message, Throwable cause) {
         super(message, cause);
     }
 
     /**
-     * Constructs a new <code>ReplicaException</code> object with the
-     * specified cause and a detail message of
+     * Constructs a new <code>TreplicaSerializationException</code> object with
+     * the specified cause and a detail message of
      * <code>cause.toString()</code>. <p>
      *
      * @param cause the cause.
      */
-    public ReplicaException(Throwable cause) {
+    public TreplicaSerializationException(Throwable cause) {
         super(cause);
     }
 }

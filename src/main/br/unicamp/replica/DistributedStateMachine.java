@@ -52,12 +52,12 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      *    
      * @param stateMachine the initial state machine.
      * @param queue the persistent queue.
-     * @throws ReplicaIOException if an I/O error occurs.
-     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      * @see DistributedStateMachine#getStateMachine()
      */
     public DistributedStateMachine(Serializable stateMachine, PersistentQueue queue)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         this.queue = queue;
         this.stateMachine = stateMachine;
         this.stateMachine = this.queue.bind(this);
@@ -90,11 +90,11 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * Executes a command in the distributed state machine. <p>
      * 
      * @param command the command to be executed.
-     * @throws ReplicaIOException if an I/O error occurs.
-     * @throws ReplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
     public void execute(Command command)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         HashMap message = new HashMap();
         message.put("command", command);
         Object monitor = createMonitor(message);
@@ -143,7 +143,7 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
                     }
                 }
             }
-        } catch (ReplicaException e) {
+        } catch (TreplicaException e) {
             throw new RuntimeException("Exception in message receiver thread. "
                                        + "Thread stopped!", e);
         }
@@ -186,14 +186,14 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
     
     public static DistributedStateMachine createJGroupsDSM(
             Serializable stateMachine, String group)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         return new DistributedStateMachine(stateMachine,
             new JGroupsPersistentQueue(group));
     }
     
     public static DistributedStateMachine createPaxosDSM(
             Serializable stateMachine, int roundtrip, int maxProcesses, boolean fast)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         return new DistributedStateMachine(stateMachine,
             new PaxosPersistentQueue(roundtrip, maxProcesses, fast));
     }

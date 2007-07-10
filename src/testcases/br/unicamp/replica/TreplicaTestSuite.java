@@ -38,7 +38,7 @@ import junit.framework.TestSuite;
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public class ReplicaTestSuite extends TestCase {
+public class TreplicaTestSuite extends TestCase {
 
     /**
      * Makes the test suite. <p>
@@ -46,7 +46,7 @@ public class ReplicaTestSuite extends TestCase {
      * @return the suite.
      **/
     public static Test suite() {
-        TestSuite suite = new TestSuite("Replica Test Suite");
+        TestSuite suite = new TestSuite("Treplica Test Suite");
         suite.addTest(new TestSuite(UDPTransportTest.class));
         suite.addTest(new TestSuite(PaxosElectionTest.class));
         suite.addTest(new TestSuite(PaxosLedgerTest.class));

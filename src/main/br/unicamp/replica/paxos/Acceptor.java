@@ -27,8 +27,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.ReplicaIOException;
-import br.unicamp.replica.ReplicaSerializationException;
+import br.unicamp.replica.TreplicaIOException;
+import br.unicamp.replica.TreplicaSerializationException;
 import br.unicamp.replica.common.Transport;
 
 
@@ -61,11 +61,11 @@ public class Acceptor {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     public void processMessage(PaxosMessage message, ProcessId sender)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         switch (message.getType()) {
         case PaxosMessage.NEXT_BALLOT:
             processNextBallot(message, sender);
@@ -85,11 +85,11 @@ public class Acceptor {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processNextBallot(PaxosMessage message, ProcessId sender)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         PaxosMessage reply = 
             replyNextBallot(message.getDecreeNumber(), message.getBallotNumber());
         if (reply != null) {
@@ -132,11 +132,11 @@ public class Acceptor {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processNextBallotInactive(PaxosMessage message, ProcessId sender) 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         long firstDecree = message.getDecreeNumber();
         BallotNumber nextBallotInactive = ledger.getInactiveNextBallot(); 
         if (nextBallotInactive == null ||
@@ -177,11 +177,11 @@ public class Acceptor {
      * <p>
      * 
      * @param message the message received.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processBeginBallot(PaxosMessage message) 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballot = message.getBallotNumber();
         BallotNumber nextBallot = ledger.getNextBallot(decreeNumber);

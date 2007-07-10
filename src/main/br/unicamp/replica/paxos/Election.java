@@ -24,8 +24,8 @@
 package br.unicamp.replica.paxos;
 
 import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.ReplicaIOException;
-import br.unicamp.replica.ReplicaSerializationException;
+import br.unicamp.replica.TreplicaIOException;
+import br.unicamp.replica.TreplicaSerializationException;
 import br.unicamp.replica.common.Transport;
 
 
@@ -81,11 +81,11 @@ public class Election  {
      * Processes a leader election message received by the protocol. <p>
      * 
      * @param sender the sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     public void processMessage(ProcessId sender)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         if ((leader == null && sender.compareTo(transport.getId()) > 0)
                 || (leader != null && sender.compareTo(leader) > 0)) {
             leader = sender;
@@ -101,11 +101,11 @@ public class Election  {
      * method sends an I-am-alive message if it is a leader or it elects itself 
      * as a leader if it has not received a message from the leader. <p>
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     public void processTick()
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         if (transport.getId().equals(leader)) {
             PaxosMessage message =
                 new PaxosMessage(PaxosMessage.LEADER, Ledger.NULL_COUNTER,

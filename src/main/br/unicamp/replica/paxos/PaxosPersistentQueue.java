@@ -29,9 +29,9 @@ import java.util.LinkedList;
 import br.unicamp.replica.PersistentQueue;
 import br.unicamp.replica.PersistentStateHolder;
 import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.ReplicaException;
-import br.unicamp.replica.ReplicaIOException;
-import br.unicamp.replica.ReplicaSerializationException;
+import br.unicamp.replica.TreplicaException;
+import br.unicamp.replica.TreplicaIOException;
+import br.unicamp.replica.TreplicaSerializationException;
 import br.unicamp.replica.common.Message;
 import br.unicamp.replica.common.Transport;
 import br.unicamp.replica.common.UDPTransport;
@@ -58,10 +58,10 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      *                  received, including processing, in milliseconds.
      * @param maxProcesses the maximum number of processes bound to this queue.
      * @param fast if this queue will use fast Paxos ballots.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast)
-            throws ReplicaIOException {
+            throws TreplicaIOException {
         this.roundtrip = roundtrip;
         int classicMajority = (maxProcesses / 2) + 1;
         int fastMajority = ((3 * maxProcesses) / 4) + 1;
@@ -83,7 +83,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @see PersistentQueue#bind(PersistentStateHolder)
      */
     public Serializable bind(PersistentStateHolder holder)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         return holder.takeCheckpoint();
     }
     
@@ -98,7 +98,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @see PersistentQueue#sendMessage(Serializable)
      */
     public void sendMessage(Serializable message)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         synchronized (this) {
             learner.order(message);
         }
@@ -108,7 +108,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @see PersistentQueue#receiveMessage()
      */
     public Serializable receiveMessage() 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         synchronized (messageQueue) {
             if (messageQueue.size() == 0) {
                 try {
@@ -124,7 +124,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @see ElectionClient#leaderChange(ProcessId)
      */
     public void leaderChange(ProcessId newLeader)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         if (transport.getId().equals(newLeader)) {
             coordinator.activate();
         } else {
@@ -171,7 +171,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                         }
 
                     }
-                } catch (ReplicaException e) {
+                } catch (TreplicaException e) {
                     throw new RuntimeException(
                             "Exception in PaxosPersistentQueue message receiver thread. "
                             + "Thread stopped!", e);
@@ -198,7 +198,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                         coordinator.processTick();
                         learner.processTick();   
                     }
-                } catch (ReplicaException e) {
+                } catch (TreplicaException e) {
                     throw new RuntimeException(
                             "Exception in PaxosPersistentQueue timer thread. "
                             + "Thread stopped!", e);

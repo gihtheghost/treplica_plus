@@ -30,8 +30,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.ReplicaIOException;
-import br.unicamp.replica.ReplicaSerializationException;
+import br.unicamp.replica.TreplicaIOException;
+import br.unicamp.replica.TreplicaSerializationException;
 import br.unicamp.replica.common.Transport;
 
 
@@ -93,11 +93,11 @@ public class Coordinator {
      * Activates this coordinator. This method should be called whenever this
      * process becomes a leader. <p>
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     public void activate()
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         if (state == INACTIVE) {
             activationTimestamp = 0;
             startActivation();
@@ -118,11 +118,11 @@ public class Coordinator {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     public void processMessage(PaxosMessage message, ProcessId sender)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         if (state == ACTIVE) {
             switch (message.getType()) {
             case PaxosMessage.PASS:
@@ -161,11 +161,11 @@ public class Coordinator {
      * to start the final phase of the protocol. <p>
      * 
      * @param message the message received.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processPass(PaxosMessage message)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
         if (ledger.isDecided(decreeNumber)) {
             PaxosMessage reply =
@@ -194,11 +194,11 @@ public class Coordinator {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processLastVote(PaxosMessage message, ProcessId sender) 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         if (ballotNumber.equals(message.getBallotNumber())) {
@@ -226,11 +226,11 @@ public class Coordinator {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processLastVoteInactive(PaxosMessage message, ProcessId sender)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         BallotNumber ballotNumber = ledger.getInactiveLastTried();
         if (ballotNumber.equals(message.getBallotNumber())) {
             activationAnswers.put(sender, message);
@@ -250,11 +250,11 @@ public class Coordinator {
      * and update ballots with the LAST_VOTE and LARGER_BALLOT messages
      * received. <p>
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processMessages()
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         for (Iterator i = activationAnswers.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();
             ProcessId sender = (ProcessId) entry.getKey();
@@ -317,11 +317,11 @@ public class Coordinator {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void processLargerBallot(PaxosMessage message)
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         if (ledger.getInactiveLastTried().compareTo(message.getBallotNumber()) < 0) {
             ledger.ensureHigherBallotNumber(message.getBallotNumber());
             deactivate();
@@ -335,10 +335,10 @@ public class Coordinator {
      * activities: <code>startActivation</code> or <code>restartBallots</code>.
      * <p>
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processTick() throws ReplicaIOException, ReplicaSerializationException {
+    public void processTick() throws TreplicaIOException, TreplicaSerializationException {
         if (state == ACTIVATING) {
             startActivation();
         } else if (state == ACTIVE) {
@@ -349,11 +349,11 @@ public class Coordinator {
     /**
      * Starts (or restarts) the activation process. <p>
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void startActivation()
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         if ((System.currentTimeMillis() - activationTimestamp) > roundtrip) {
             ballots = new HashMap();
             activationAnswers = new HashMap();
@@ -380,11 +380,11 @@ public class Coordinator {
      * Restart all stale ballots. A stale ballot is one that have not received
      * a message for roundtrip milliseconds. <p> 
      * 
-     * @throws ReplicaSerializationException if a serialization error occurs.
-     * @throws ReplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
      */
     private void restartBallots() 
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         long now = System.currentTimeMillis();
         for (Iterator i = ballots.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();

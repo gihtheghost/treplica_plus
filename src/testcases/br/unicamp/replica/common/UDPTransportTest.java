@@ -28,8 +28,8 @@ import java.net.UnknownHostException;
 
 import junit.framework.TestCase;
 import br.unicamp.replica.ProcessId;
-import br.unicamp.replica.ReplicaException;
-import br.unicamp.replica.ReplicaIOException;
+import br.unicamp.replica.TreplicaException;
+import br.unicamp.replica.TreplicaIOException;
 
 public class UDPTransportTest extends TestCase {
 
@@ -59,7 +59,7 @@ public class UDPTransportTest extends TestCase {
         assertTrue(id1.compareTo(id3) < 0);
     }
     
-    public void testUnicast() throws ReplicaException {
+    public void testUnicast() throws TreplicaException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         
@@ -74,7 +74,7 @@ public class UDPTransportTest extends TestCase {
         assertEquals(id2, m.getReceiver());
     }
     
-    public void testMulticast() throws ReplicaException {
+    public void testMulticast() throws TreplicaException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         UDPTransport t3 = new UDPTransport();
@@ -93,7 +93,7 @@ public class UDPTransportTest extends TestCase {
         assertNotNull(m);
     }
     
-    public void testAdressing() throws ReplicaException {
+    public void testAdressing() throws TreplicaException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         t1.sendMessage(new Integer(1));
@@ -107,7 +107,7 @@ public class UDPTransportTest extends TestCase {
                    || t2.getId().equals(m2.getSender()));
     }
     
-    public void testTimeout() throws ReplicaIOException {
+    public void testTimeout() throws TreplicaIOException {
         UDPTransport t1 = new UDPTransport();
         new Thread(new TimedSender(t1, 100)).start();
         Message m = t1.receiveMessage(20);
@@ -116,14 +116,14 @@ public class UDPTransportTest extends TestCase {
         assertNotNull(m);
     }
     
-    public void testConcurrency() throws ReplicaIOException {
+    public void testConcurrency() throws TreplicaIOException {
         UDPTransport t1 = new UDPTransport();
         new Thread(new TimedSender(t1, 100)).start();
         Message m = t1.receiveMessage();
         assertNotNull(m);
     }
     
-    public void testConstructor() throws ReplicaException {
+    public void testConstructor() throws TreplicaException {
         UDPTransport t1 = new UDPTransport("225.0.0.1", 6667);
         t1.sendMessage(new Integer(5));
         Message m = t1.receiveMessage();

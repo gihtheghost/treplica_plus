@@ -30,7 +30,7 @@ import java.util.Random;
 
 import br.unicamp.replica.Command;
 import br.unicamp.replica.DistributedStateMachine;
-import br.unicamp.replica.ReplicaException;
+import br.unicamp.replica.TreplicaException;
 
 public class BankRun implements Runnable {
     
@@ -38,7 +38,7 @@ public class BankRun implements Runnable {
     private PositiveBank branch;
     private DistributedStateMachine stateMachine;
     
-    public BankRun(String type) throws ReplicaException {
+    public BankRun(String type) throws TreplicaException {
         this.type = type;
         stateMachine = 
             DistributedStateMachine.createPaxosDSM(new PositiveBank(), 500, 5, true);
@@ -58,12 +58,12 @@ public class BankRun implements Runnable {
             } else if ("magic".equals(type)) {
                 magicBank();
             }
-        } catch (ReplicaException e) {
+        } catch (TreplicaException e) {
             throw new RuntimeException(e);
         }
     }
     
-    private void normalBank() throws ReplicaException {
+    private void normalBank() throws TreplicaException {
         BufferedReader terminal =
             new BufferedReader(new InputStreamReader(System.in));
         while (true) {
@@ -95,7 +95,7 @@ public class BankRun implements Runnable {
         }
     }
 
-    private void ranBank() throws ReplicaException {
+    private void ranBank() throws TreplicaException {
         int change = new Random().nextInt(100) + 1;
         System.out.println("My change is: " + change);
         while (true) {
@@ -113,7 +113,7 @@ public class BankRun implements Runnable {
         }
     }
 
-    private void magicBank() throws ReplicaException {
+    private void magicBank() throws TreplicaException {
         for (int i = 0; i < 200; i++) {
             Command t = branch.new DepositCommand(1000);
             stateMachine.execute(t);
@@ -124,7 +124,7 @@ public class BankRun implements Runnable {
         }
     }
 
-    public static void main(String[] args) throws ReplicaException {
+    public static void main(String[] args) throws TreplicaException {
         if (args.length != 1 || (!"normal".equals(args[0]) &&
                 !"ran".equals(args[0]) &&
                 !"magic".equals(args[0]) &&

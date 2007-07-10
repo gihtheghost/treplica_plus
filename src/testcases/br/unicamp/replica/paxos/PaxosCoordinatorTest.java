@@ -27,7 +27,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import junit.framework.TestCase;
-import br.unicamp.replica.ReplicaException;
+import br.unicamp.replica.TreplicaException;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 import br.unicamp.replica.common.Transport;
@@ -116,7 +116,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * Test activation with simple activation: no past incomplete ballots and
      * empty last votes.
      */
-    public void testSimpleActivationClassic() throws ReplicaException {
+    public void testSimpleActivationClassic() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, false);
@@ -152,7 +152,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * Test activation with simple activation: no past incomplete ballots and
      * empty last votes.
      */
-    public void testSimpleActivationFast() throws ReplicaException {
+    public void testSimpleActivationFast() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, true);
@@ -188,7 +188,7 @@ public class PaxosCoordinatorTest extends TestCase {
     /*
      * Test double activation.
      */
-    public void testDoubleActivation() throws ReplicaException {
+    public void testDoubleActivation() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, true);
@@ -207,7 +207,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * Test deactivation of the coordinator while activating and inactive.
      */
     public void testDeactivation1()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 10, true);
@@ -227,7 +227,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * Test deactivation of the coordinator while active.
      */
     public void testDeactivation2()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         l.getLastTried(0);
@@ -245,7 +245,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * from a majority) with a previous proposal and decree 2 can be voted
      * with the null proposal.
      */
-    public void testActivationLastVoteClassic1() throws ReplicaException {
+    public void testActivationLastVoteClassic1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -310,7 +310,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * from a majority) with a previous proposal and decree 2 can be voted
      * with the null proposal.
      */
-    public void testActivationLastVoteFast1() throws ReplicaException {
+    public void testActivationLastVoteFast1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -381,7 +381,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * so it is restarted after a while.
      */
     public void testActivationLastVoteClassic2()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -424,7 +424,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * so it is restarted after a while.
      */
     public void testActivationLastVoteFast2()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -473,7 +473,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * decree 0 was tried in another incarnation of the coordinator. It now
      * gets a majority and the election is resumed right away.
      */
-    public void testActivationLastVoteClassic3() throws ReplicaException {
+    public void testActivationLastVoteClassic3() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -510,7 +510,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * decree 0 was tried in another incarnation of the coordinator. It now
      * gets a majority and the election is resumed right away.
      */
-    public void testActivationLastVoteFast3() throws ReplicaException {
+    public void testActivationLastVoteFast3() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -553,7 +553,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * decree 1 can be voted (got a last vote from a majority) with a previous
      * proposal but on a fast ballot with two possible proposals.
      */
-    public void testActivationLastVoteClassic4() throws ReplicaException {
+    public void testActivationLastVoteClassic4() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextFastBallotNumber();
@@ -603,7 +603,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * decree 1 can be voted (got a last vote from a majority) with a previous
      * proposal but on a fast ballot with two possible proposals.
      */
-    public void testActivationLastVoteFast4() throws ReplicaException {
+    public void testActivationLastVoteFast4() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextFastBallotNumber();
@@ -669,7 +669,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * larger ballot.
      */
     public void testActivationLargerBallotClassic1()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
@@ -712,7 +712,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * larger ballot.
      */
     public void testActivationLargerBallotFast1()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
@@ -758,7 +758,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * Test the data gathering that happens during activation. If a larger
      * ballot message is received, the activation processes is restarted.
      */
-    public void testActivationLargerBallotClassic2() throws ReplicaException {
+    public void testActivationLargerBallotClassic2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
@@ -791,7 +791,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * Test the data gathering that happens during activation. If a larger
      * ballot message is received, the activation processes is restarted.
      */
-    public void testActivationLargerBallotFast2() throws ReplicaException {
+    public void testActivationLargerBallotFast2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
@@ -826,7 +826,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * this should generate two new ballots.
      */
     public void testActivationUndecided()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         l.write(1, null);
@@ -851,7 +851,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * activation restart.
      */
     public void testActivationTimeout() 
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 3, 4, 150, true);
@@ -882,7 +882,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * This test checks if the activation timeout before any message is correct.
      */
     public void testActivationTimeoutBeforeLastvote() 
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 3, 4, 150, true);
@@ -901,7 +901,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * undecided) is ignored and for decree 2 (inactive)
      * creates a BEGIN_BALLOT message.  
      */
-    public void testPassClassic1() throws ReplicaException {
+    public void testPassClassic1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposal p1 = new Proposal(t.getId(), 1, new Integer(666));
@@ -941,7 +941,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * undecided) is ignored and for decree 2 (inactive)
      * creates a BEGIN_BALLOT message.
      */
-    public void testPassFast1() throws ReplicaException {
+    public void testPassFast1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposal p1 = new Proposal(t.getId(), 1, new Integer(666));
@@ -981,7 +981,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * started for it (unlikely, but possible). It is ignored, but the
      * coordinator eventually tries to pass this decree.  
      */
-    public void testPassClassic2() throws ReplicaException, InterruptedException {
+    public void testPassClassic2() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(42));
@@ -1009,7 +1009,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * started for it (unlikely, but possible). It is ignored, but the
      * coordinator eventually tries to pass this decree.  
      */
-    public void testPassFast2() throws ReplicaException, InterruptedException {
+    public void testPassFast2() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(42));
@@ -1038,7 +1038,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * with correct the proposal should be generated. 
      */
     public void testLastVoteClassic() 
-            throws InterruptedException, ReplicaException {
+            throws InterruptedException, TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -1077,7 +1077,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * with correct the proposal should be generated. 
      */
     public void testLastVoteFast()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextFastBallotNumber();
@@ -1121,7 +1121,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * decide the winning proposal. 
      */
     public void testSlowVoteSequence()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -1164,7 +1164,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * LARGER_BALLOT received when the coordinator is ACTIVE or ACTIVATING
      * (tested above) should re-start activation.
      */
-    public void testLargerBallot() throws ReplicaException {
+    public void testLargerBallot() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
@@ -1199,7 +1199,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * end of the election. 
      */
     public void testClassicFastVoteSequence() 
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = activate(t, l, 2, 3, 10, false);
@@ -1226,7 +1226,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * Checks if messages are ignored after a ballot changes state. 
      */
     public void testIgnoreAfterMajority()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
@@ -1257,7 +1257,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * is restarted. It sends a PASS and BEGIN_BALLOT messages, times out
      * with no voters, and goes all the way to BEGIN_BALLOT again.
      */
-    public void testRestart() throws ReplicaException, InterruptedException {
+    public void testRestart() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = activate(t, l, 2, 3, 10, false);
@@ -1294,7 +1294,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * ballot restart.
      */
     public void testRestartTimeout()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Coordinator coordinator = activate(t, l, 2, 3, 100, false);
@@ -1329,7 +1329,7 @@ public class PaxosCoordinatorTest extends TestCase {
     
     private static Coordinator activate(Transport transport, Ledger ledger,
             int classicMajority, int fastMajority, int timeout, boolean fast)
-            throws ReplicaException {
+            throws TreplicaException {
         Coordinator coordinator = new Coordinator(transport, ledger,
                 classicMajority, fastMajority, timeout, fast);
         coordinator.activate();

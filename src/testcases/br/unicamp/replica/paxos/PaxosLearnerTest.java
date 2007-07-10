@@ -26,9 +26,9 @@ package br.unicamp.replica.paxos;
 import java.util.LinkedList;
 
 import junit.framework.TestCase;
-import br.unicamp.replica.ReplicaException;
-import br.unicamp.replica.ReplicaIOException;
-import br.unicamp.replica.ReplicaSerializationException;
+import br.unicamp.replica.TreplicaException;
+import br.unicamp.replica.TreplicaIOException;
+import br.unicamp.replica.TreplicaSerializationException;
 import br.unicamp.replica.common.TestProcessId;
 import br.unicamp.replica.common.TestTransport;
 import br.unicamp.replica.common.Transport;
@@ -76,7 +76,7 @@ public class PaxosLearnerTest extends TestCase {
      * ballots. The first for decree 0, then decrees 2 and 1, out of order.
      * Checks to see if the gaps are handled correctly. 
      */
-    public void testVotedClassic1() throws ReplicaException {
+    public void testVotedClassic1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -118,7 +118,7 @@ public class PaxosLearnerTest extends TestCase {
      * ballots. The first for decree 0, then decrees 2 and 1, out of order.
      * Checks to see if the gaps are handled correctly. 
      */
-    public void testVotedFast1() throws ReplicaException {
+    public void testVotedFast1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -162,7 +162,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tests if voted messages are kept track correctly for classic ballots.
      * Duplicated voted messages are sent and should be properly ignored.
      */
-    public void testVotedClassic2() throws ReplicaException {
+    public void testVotedClassic2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -194,7 +194,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tests if voted messages are kept track correctly for fast ballots.
      * Duplicated voted messages are sent and should be properly ignored.
      */
-    public void testVotedFast2() throws ReplicaException {
+    public void testVotedFast2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -235,7 +235,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tracks voted messages with the null proposal, checks to see if the
      * ledger is updated and the message is ignored. 
      */
-    public void testVotedClassicNullProposal() throws ReplicaException {
+    public void testVotedClassicNullProposal() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -255,7 +255,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tracks voted messages with the null proposal in a fast ballot, checks
      * to see if the ledger is updated and the message is ignored. 
      */
-    public void testVotedFastNullProposal() throws ReplicaException {
+    public void testVotedFastNullProposal() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -278,7 +278,7 @@ public class PaxosLearnerTest extends TestCase {
      * 2 and 1, out of order. Checks to see if the gaps are handled
      * correctly and a repeated message is ignored. 
      */
-    public void testSuccess() throws ReplicaException {
+    public void testSuccess() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -315,7 +315,7 @@ public class PaxosLearnerTest extends TestCase {
      * Sends a success with the null proposal, checks to see if the ledger is
      * updated and the message is ignored. 
      */
-    public void testSuccessNullProposal() throws ReplicaException {
+    public void testSuccessNullProposal() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -333,7 +333,7 @@ public class PaxosLearnerTest extends TestCase {
      * Sends a success message for decree 1, waits for a timeout and checks
      * if pass messages are sent for the gaps. 
      */
-    public void testGapTimeout() throws ReplicaException, InterruptedException {
+    public void testGapTimeout() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -362,7 +362,7 @@ public class PaxosLearnerTest extends TestCase {
      * delivered. Waits for a timeout and checks that nothing else happened.
      */
     public void testOrderSuccessClassic()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -398,7 +398,7 @@ public class PaxosLearnerTest extends TestCase {
      * never send a SUCCESS message. 
      */
     public void testOrderSuccessFast()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -437,7 +437,7 @@ public class PaxosLearnerTest extends TestCase {
      * nothing else happened.
      */
     public void testOderClassicBallot()
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -473,7 +473,7 @@ public class PaxosLearnerTest extends TestCase {
      * else happened.
      */
     public void testOrderFastBallot() 
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -513,7 +513,7 @@ public class PaxosLearnerTest extends TestCase {
      * correct choice of classic or fast ballots. In this case no
      * ANY message was received.
      */
-    public void testOrderFastOrClassic1() throws ReplicaException {
+    public void testOrderFastOrClassic1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -533,7 +533,7 @@ public class PaxosLearnerTest extends TestCase {
      * correct choice of classic or fast ballots. In this case an appropriate
      * ANY message was received.
      */
-    public void testOrderFastOrClassic2() throws ReplicaException {
+    public void testOrderFastOrClassic2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -558,7 +558,7 @@ public class PaxosLearnerTest extends TestCase {
      * correct choice of classic or fast ballots. In this case an ANY message
      * was received but only to a future decree.
      */
-    public void testOrderFastOrClassic3() throws ReplicaException {
+    public void testOrderFastOrClassic3() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -583,7 +583,7 @@ public class PaxosLearnerTest extends TestCase {
      * correct choice of classic or fast ballots. In this case the ANY message
      * received contains a smaller ballot that the next ballot inactive.
      */
-    public void testOrderFastOrClassic4() throws ReplicaException {
+    public void testOrderFastOrClassic4() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -610,7 +610,7 @@ public class PaxosLearnerTest extends TestCase {
      * messages are received, only the one with the larger ballot should
      * count.
      */
-    public void testOrderFastOrClassic5() throws ReplicaException {
+    public void testOrderFastOrClassic5() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -638,7 +638,7 @@ public class PaxosLearnerTest extends TestCase {
      * classic ballot.
      */
     public void testDoubleOrderClassic()
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -660,7 +660,7 @@ public class PaxosLearnerTest extends TestCase {
      * fast ballot.
      */
     public void testDoubleOrderFast()
-            throws ReplicaIOException, ReplicaSerializationException {
+            throws TreplicaIOException, TreplicaSerializationException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -687,7 +687,7 @@ public class PaxosLearnerTest extends TestCase {
      * and checks if the messages are sent again.
      */
     public void testOrderTimeoutClassic() 
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -714,7 +714,7 @@ public class PaxosLearnerTest extends TestCase {
      * and checks if a PASS message is sent.
      */
     public void testOrderTimeoutFast() 
-            throws ReplicaException, InterruptedException {
+            throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -745,7 +745,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal in a classic ballot, checks if nothing
      * happens before the timeout.
      */
-    public void testOrderEarlyTimeoutClassic() throws ReplicaException {
+    public void testOrderEarlyTimeoutClassic() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -763,7 +763,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal in a fast ballot, checks if nothing
      * happens before the timeout.
      */
-    public void testOrderEarlyTimeoutFast() throws ReplicaException {
+    public void testOrderEarlyTimeoutFast() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -789,7 +789,7 @@ public class PaxosLearnerTest extends TestCase {
      * deciding 1, checks if a new message is sent requesting a new decree
      * number (3).
      */
-    public void testOrderDecreeTakenClassic1() throws ReplicaException {
+    public void testOrderDecreeTakenClassic1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -829,7 +829,7 @@ public class PaxosLearnerTest extends TestCase {
      * deciding 1, checks if a new message is sent requesting a new decree
      * number (3).
      */
-    public void testOrderDecreeTakenFast1() throws ReplicaException {
+    public void testOrderDecreeTakenFast1() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -875,7 +875,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal at 0, decides the null proposal for decree 0,
      * checks if a new message is sent requesting a new decree number (1).
      */
-    public void testOrderDecreeTakenClassic2() throws ReplicaException {
+    public void testOrderDecreeTakenClassic2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -901,7 +901,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal at 0, decides the null proposal for decree 0,
      * checks if a new message is sent requesting a new decree number (1).
      */
-    public void testOrderDecreeTakenFast2() throws ReplicaException {
+    public void testOrderDecreeTakenFast2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
@@ -934,7 +934,7 @@ public class PaxosLearnerTest extends TestCase {
      * Creates a ledger with two decided decrees (0 and 2) and a hole (1).
      * Checks if the timed deliver and resend are working.
      */
-    public void testRestoredLedger() throws ReplicaException, InterruptedException {
+    public void testRestoredLedger() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));

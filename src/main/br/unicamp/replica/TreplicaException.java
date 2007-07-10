@@ -24,51 +24,50 @@
 package br.unicamp.replica;
 
 /**
- * This class implents a Replica I/O exception. This exception is thrown when
- * an I/O error occurs. <p>
+ * This class implements a generic Treplica exception. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class ReplicaIOException extends ReplicaException {
-    private static final long serialVersionUID = -7424122581745631953L;
+public class TreplicaException extends Exception {
+    private static final long serialVersionUID = 3976249244665406950L;
 
     /**
-     * Constructs a new <code>ReplicaIOException</code> object with
+     * Constructs a new <code>TreplicaException</code> object with
      * <code>null</code> as its detail message. <p>
      */
-    public ReplicaIOException() {
+    public TreplicaException() {
         super();
     }
 
     /**
-     * Constructs a new <code>ReplicaIOException</code> object with the
+     * Constructs a new <code>TreplicaException</code> object with the
      * specified detail message. <p>
      *
      * @param message the detail message.
      */
-    public ReplicaIOException(String message) {
+    public TreplicaException(String message) {
         super(message);
     }
 
     /**
-     * Constructs a new <code>ReplicaIOException</code> object with the
+     * Constructs a new <code>TreplicaException</code> object with the
      * specified detail message and cause. <p>
      *
      * @param message the detail message.
      * @param cause the cause.
      */
-    public ReplicaIOException(String message, Throwable cause) {
+    public TreplicaException(String message, Throwable cause) {
         super(message, cause);
     }
 
     /**
-     * Constructs a new <code>ReplicaIOException</code> object with the
+     * Constructs a new <code>TreplicaException</code> object with the
      * specified cause and a detail message of
      * <code>cause.toString()</code>. <p>
      *
      * @param cause the cause.
      */
-    public ReplicaIOException(Throwable cause) {
+    public TreplicaException(Throwable cause) {
         super(cause);
     }
 }
