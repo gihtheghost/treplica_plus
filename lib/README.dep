@@ -1,0 +1,24 @@
+
+Replica - A Replicated Objects Testbed
+======================================
+
+Dependencies
+------------
+
+Replica requires the following software to run:
+
+ * J2SE JRE >= 1.4
+   URL: http://java.sun.com/
+
+Replica requires the aditional software to compile:
+
+ * J2SE SDK >= 1.4
+   URL: http://java.sun.com/
+
+ * Ant >= 1.6.2
+   Notes: Older versions may work.
+   URL: http://ant.apache.org/
+
+ * JUnit >= 3.8.1
+   Notes: For the tests only.
+   URL: http://www.junit.org/

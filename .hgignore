@@ -1,3 +1,4 @@
-(^|/)CVS($|/)
-(^|/)\.hg($|/)
-(^|/)\.hgtags($|/)
+syntax: glob
+build
+dist
+lib/*.jar
