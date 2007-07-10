@@ -1,16 +1,16 @@
 
-Replica - A Replicated Objects Testbed
-======================================
+Treplica - I/O Optimized Replication Middleware
+===============================================
 
 Dependencies
 ------------
 
-Replica requires the following software to run:
+Treplica requires the following software to run:
 
  * J2SE JRE >= 1.4
    URL: http://java.sun.com/
 
-Replica requires the aditional software to compile:
+Treplica requires the aditional software to compile:
 
  * J2SE SDK >= 1.4
    URL: http://java.sun.com/

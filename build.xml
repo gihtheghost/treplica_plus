@@ -1,13 +1,13 @@
 <?xml version="1.0"?>
 
 <!--
- Replica - A Replicated Objects Testbed
+ Treplica - I/O Optimized Replication Middleware
 
  Copyright © 2007 Gustavo Maciel Dias Vieira
 
- This file is part of Replica.
+ This file is part of Treplica.
 
- Replica is free software; you can redistribute it and/or modify it
+ Treplica is free software; you can redistribute it and/or modify it
  under the terms of the GNU General Public License as published by the
  Free Software Foundation; either version 2 of the License, or (at
  your option) any later version.
@@ -23,7 +23,7 @@
  Boston, MA 02111-1307, USA.
 -->
 
-<project name="Replica" default="build" basedir=".">
+<project name="Treplica" default="build" basedir=".">
 
   <!-- Give the user a chance to override without editing this file
        (and without typing -D each time he compiles it) -->
@@ -31,8 +31,8 @@
   <property file="${user.home}/.ant.properties" />
 
   <!-- Name of project and version, used to create filenames -->
-  <property name="Name"    value="Replica"/>
-  <property name="name"    value="replica"/>
+  <property name="Name"    value="Treplica"/>
+  <property name="name"    value="treplica"/>
   <property name="version" value="0.1.0"/>
   <property name="fullname" value="${name}-${version}" />
 

@@ -1,11 +1,11 @@
 /*
- * Replica - A Replicated Objects Testbed
+ * Treplica - I/O Optimized Replication Middleware
  *
  * Copyright © 2007 Gustavo Maciel Dias Vieira
  *
- * This file is part of Replica.
+ * This file is part of Treplica.
  *
- * Replica is free software; you can redistribute it and/or modify it
+ * Treplica is free software; you can redistribute it and/or modify it
  * under the terms of the GNU General Public License as published by the
  * Free Software Foundation; either version 2 of the License, or (at
  * your option) any later version.
@@ -34,7 +34,7 @@ import junit.framework.TestCase;
 import junit.framework.TestSuite;
 
 /**
- * This class is the root of Replica test suite. <p>
+ * This class is the root of Treplica test suite. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */

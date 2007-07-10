@@ -1,44 +1,42 @@
 
-PROVISIONAL README....
+Treplica - I/O Optimized Replication Middleware
+===============================================
 
-Replica - A Replicated Objects Testbed
-======================================
+Treplica is...
 
-Replica is...
-
-Replica is free software, licensed under the GNU GPL (see the file
+Treplica is free software, licensed under the GNU GPL (see the file
 "COPYING", or visit the site http://www.gnu.org/).
 
-This file describes how to build and install Replica. For more information
+This file describes how to build and install Treplica. For more information
 see the project page: ...
 
 
 Dependencies
 ------------
 
-For a list of Replica dependencies see the lib/README.dep file.
+For a list of Treplica dependencies see the lib/README.dep file.
 
 
 Compiling
 ---------
 
-It is just necessary to compile Replica if you want to build from source. If
+It is just necessary to compile Treplica if you want to build from source. If
 you have downloaded the binary jar, you can jump directly to the next section.
-Follow these steps to compile ChkSim: 
+Follow these steps to compile Treplica: 
 
 1) Setup your local ant build system, including the Java compiler and
-   runtime. ChkSim uses ant to build.
+   runtime. Treplica uses ant to build.
 
-2) Check if ChkSim dependencies are in the CLASSPATH or put the appropriate
+2) Check if Treplica dependencies are in the CLASSPATH or put the appropriate
    JARs or, if you are in a Unix like environment, create soft links to them
    in the lib directory under the main tree.
 
 3) Run:
    $ ant jar
 
-4) Pick the chksim-x.y.z.jar in the dist directory. Use as prescribed.
+4) Pick the treplica-x.y.z.jar in the dist directory. Use as prescribed.
 
-5) (Optional) To test ChkSim in your setup, run: 
+5) (Optional) To test Treplica in your setup, run: 
    $ ant test
 
 6) (Optional) To generate the javadocs, run:
@@ -50,23 +48,15 @@ Installation
 ------------
 
 The procedures for installation of a Java program vary wildly from platform
-to platform. In general, it is only necessary to put chksim-x.y.z.jar and all
+to platform. In general, it is only necessary to put treplica-x.y.z.jar and all
 its runtime dependencies in your CLASSPATH. For a Unix like environment using
 the Sun JVM this would look something like:
 
-   $ export CLASSPATH=dist/chksim-x.y.z.jar:lib/jdom.jar
+   $ export CLASSPATH=dist/treplica-x.y.z.jar
 
 
 Running
 -------
-
-To start a simulation once the CLASSPATH is set correctly, run:
-
-   $ java org.sagui.chksim.ChkSim <run_file>
-
-After a while the simulation will end and the run data will be in *.data
-files created in the current directory. See the ChkSim manual for
-information on how to create a run definition file and more.
 
 java -cp /usr/share/java/commons-logging.jar:lib/jgroups-all.jar:build/eclipse/:../JGroups/lib/concurrent.jar -Djava.net.preferIPv4Stack=truebr.unicamp.replica.examples.BankRun normal
 
