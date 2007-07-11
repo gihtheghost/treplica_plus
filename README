@@ -62,3 +62,10 @@ java -cp /usr/share/java/commons-logging.jar:lib/jgroups-all.jar:build/eclipse/:
 
 It may be necessary to add bind_addr=10.23.23.1 to the UDP JGroups configuration
 in multihomed machines.
+
+
+  Copyright © 2007 Gustavo Maciel Dias Vieira
+
+  Copying and distribution of this file, with or without modification,
+  are permitted in any medium without royalty provided the copyright
+  notice and this notice are preserved.
