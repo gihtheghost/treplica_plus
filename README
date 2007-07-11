@@ -58,7 +58,7 @@ the Sun JVM this would look something like:
 Running
 -------
 
-java -cp /usr/share/java/commons-logging.jar:lib/jgroups-all.jar:build/eclipse/:../JGroups/lib/concurrent.jar -Djava.net.preferIPv4Stack=truebr.unicamp.replica.examples.BankRun normal
+java -cp /usr/share/java/commons-logging.jar:lib/jgroups-all.jar:build/eclipse/:../JGroups/lib/concurrent.jar -Djava.net.preferIPv4Stack=truebr.unicamp.treplica.examples.BankRun normal
 
 It may be necessary to add bind_addr=10.23.23.1 to the UDP JGroups configuration
 in multihomed machines.

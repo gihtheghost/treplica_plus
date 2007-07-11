@@ -44,7 +44,7 @@
   <property name="optimize" value="true"/>
 
   <!-- Set JUnit properties -->
-  <property name="testcase" value="br.unicamp.replica.ReplicaTestSuite"/>
+  <property name="testcase" value="br.unicamp.treplica.TreplicaTestSuite"/>
   <property name="junit.fork" value="false"/>
   <property name="junit.filtertrace" value="off"/>
   <property name="junit.summary" value="no"/>
