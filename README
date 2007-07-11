@@ -5,7 +5,7 @@ Treplica - I/O Optimized Replication Middleware
 Treplica is...
 
 Treplica is free software, licensed under the GNU GPL (see the file
-"COPYING", or visit the site http://www.gnu.org/).
+"COPYING", or visit the site http://www.gnu.org/licenses/).
 
 This file describes how to build and install Treplica. For more information
 see the project page: ...
