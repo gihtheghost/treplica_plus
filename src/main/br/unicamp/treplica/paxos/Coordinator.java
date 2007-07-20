@@ -170,18 +170,20 @@ public class Coordinator {
                 new PaxosMessage(PaxosMessage.SUCCESS, decreeNumber,
                                  null, null, ledger.read(decreeNumber));
             transport.sendMessage(reply);
-        } else if (!ledger.isActive(decreeNumber)) {
-            BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
-            Proposal proposal = message.getProposal();
-            CoordinatorBallot ballot =
-                new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS, proposal);
-            ballots.put(new Long(decreeNumber), ballot);
-            PaxosMessage reply =
-                new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
-                                 ballotNumber, null, proposal);
-            transport.sendMessage(reply);
         } else {
-            createBallotIfNecessary(decreeNumber);
+            CoordinatorBallot ballot = 
+                (CoordinatorBallot) ballots.get(new Long(decreeNumber));
+            if (ballot == null) {
+                BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
+                Proposal proposal = message.getProposal();
+                ballot = new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS,
+                                               proposal);
+                ballots.put(new Long(decreeNumber), ballot);
+                PaxosMessage reply =
+                    new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
+                            ballotNumber, null, proposal);
+                transport.sendMessage(reply);
+            }
         }
     }
 

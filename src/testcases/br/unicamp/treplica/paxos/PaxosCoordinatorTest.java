@@ -983,10 +983,10 @@ public class PaxosCoordinatorTest extends TestCase {
      * This test shows the behavior of the PASS message received while the
      * coordinator holds a classic last tried inactive. A PASS sent for
      * decree 0 (active, undecided) but the coordinator hasn't a ballot
-     * started for it (unlikely, but possible). It is ignored, but the
-     * coordinator eventually tries to pass this decree.  
+     * started for it (unlikely, but possible). The coordinator tries to pass
+     * this decree with the suggested proposal.  
      */
-    public void testPassClassic2() throws TreplicaException, InterruptedException {
+    public void testPassClassic2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(42));
@@ -995,26 +995,22 @@ public class PaxosCoordinatorTest extends TestCase {
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
         coordinator.processMessage(m, new TestProcessId(1));
-        assertNull(t.receiveMessage());
-        
-        Thread.sleep(20);
-        coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
-        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertNotNull(m.getBallotNumber());
         assertNull(m.getVote());
-        assertNull(m.getProposal());
+        assertEquals(p, m.getProposal());
     }
 
     /*
      * This test shows the behavior of the PASS message received while the
      * coordinator holds a fast last tried inactive. A PASS sent for
      * decree 0 (active, undecided) but the coordinator hasn't a ballot
-     * started for it (unlikely, but possible). It is ignored, but the
-     * coordinator eventually tries to pass this decree.  
+     * started for it (unlikely, but possible). The coordinator tries to pass
+     * this decree with the suggested proposal.  
      */
-    public void testPassFast2() throws TreplicaException, InterruptedException {
+    public void testPassFast2() throws TreplicaException {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(42));
@@ -1023,16 +1019,12 @@ public class PaxosCoordinatorTest extends TestCase {
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.PASS, 0, null, null, p);
         coordinator.processMessage(m, new TestProcessId(1));
-        assertNull(t.receiveMessage());
-        
-        Thread.sleep(20);
-        coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
-        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertNotNull(m.getBallotNumber());
         assertNull(m.getVote());
-        assertNull(m.getProposal());
+        assertEquals(p, m.getProposal());
     }
     
     /*
