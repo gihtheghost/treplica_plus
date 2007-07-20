@@ -355,7 +355,12 @@ public class PaxosAcceptorTest extends TestCase {
         
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 1, b1, null, p1);
         acceptor.processMessage(m, new TestProcessId(5));
-        assertNull(t.receiveMessage());
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
+        assertEquals(1, m.getDecreeNumber());
+        assertEquals(b2, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
         assertEquals(b2, l.getNextBallot(1));
         assertEquals(b2, l.getPrevVote(1).getBallotNumber());
         assertEquals(p2, l.getPrevVote(1).getProposal());

@@ -72,7 +72,7 @@ public class Acceptor {
             processNextBallotInactive(message, sender);
             break;
         case PaxosMessage.BEGIN_BALLOT:
-            processBeginBallot(message);
+            processBeginBallot(message, sender);
             break;
         }
     }
@@ -175,10 +175,11 @@ public class Acceptor {
      * <p>
      * 
      * @param message the message received.
+     * @param sender the message sender.
      * @throws TreplicaSerializationException if a serialization error occurs.
      * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processBeginBallot(PaxosMessage message) 
+    private void processBeginBallot(PaxosMessage message, ProcessId sender) 
             throws TreplicaIOException, TreplicaSerializationException {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballot = message.getBallotNumber();
@@ -194,6 +195,10 @@ public class Acceptor {
             PaxosMessage reply = new PaxosMessage(PaxosMessage.VOTED,
                     decreeNumber, ballot, null, message.getProposal());
             transport.sendMessage(reply);
+        } else if (nextBallot != null && nextBallot.compareTo(ballot) > 0) {
+            PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
+                    decreeNumber, nextBallot, null, null);
+            transport.sendMessage(reply, sender);
         }
     }
 
