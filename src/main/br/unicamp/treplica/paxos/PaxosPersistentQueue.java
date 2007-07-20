@@ -62,7 +62,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             throws TreplicaIOException {
         this.roundtrip = roundtrip;
         int classicMajority = (maxProcesses / 2) + 1;
-        int fastMajority = ((3 * maxProcesses) / 4) + 1;
+        int fastMajority = maxProcesses - (maxProcesses / 4);
         System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
         transport = new UDPTransport();
