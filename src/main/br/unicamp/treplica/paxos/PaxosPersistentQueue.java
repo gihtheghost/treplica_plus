@@ -73,8 +73,12 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         acceptor = new Acceptor(transport, ledger);
         learner = new Learner(transport, ledger, messageQueue, classicMajority,
                               fastMajority, 3 * roundtrip);
-        new Thread(new Receiver()).start();
-        new Thread(new Timer()).start();
+        Thread receiver = new Thread(new Receiver(), "Paxos Receiver Thread");
+        receiver.setDaemon(true);
+        receiver.start();
+        Thread timer = new Thread(new Timer(), "Paxos Timer Thread");
+        timer.setDaemon(true);
+        timer.start();
     }
     
     /**

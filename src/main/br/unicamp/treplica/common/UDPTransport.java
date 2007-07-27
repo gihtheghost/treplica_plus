@@ -108,10 +108,12 @@ public class UDPTransport implements Transport {
             mSocket.joinGroup(InetAddress.getByName(mIP));
             id = discoverTransportId();
             messageQueue = new LinkedList();
-            Thread t = new Thread(new Receiver(uSocket, id));
+            Thread t = new Thread(new Receiver(uSocket, id),
+                                  "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
             t.start();
-            t = new Thread(new Receiver(mSocket, null));
+            t = new Thread(new Receiver(mSocket, null), 
+                           "UDPTransport Multicast Receiver Thread");
             t.setDaemon(true);
             t.start();
         } catch (IOException e) {

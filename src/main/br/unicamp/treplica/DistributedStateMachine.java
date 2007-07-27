@@ -61,7 +61,8 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
         this.stateMachine = this.queue.bind(this);
         lastMessage = 0;
         waiting = new HashMap();
-        Thread receiver = new Thread(this);
+        Thread receiver = 
+            new Thread(this, "DistributedStateMachine Receiver Thread");
         receiver.setDaemon(true);
         receiver.start();
     }
