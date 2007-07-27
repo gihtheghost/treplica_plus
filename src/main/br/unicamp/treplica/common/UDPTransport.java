@@ -175,7 +175,8 @@ public class UDPTransport implements Transport {
             } else {
                 UDPProcessId destId = (UDPProcessId) destination;
                 packet = new DatagramPacket(buffer, buffer.length,
-                        destId.getAddress(), destId.getPort());
+                        InetAddress.getByAddress(destId.getAddress()),
+                        destId.getPort());
             }
             uSocket.send(packet);
         } catch (IOException e) {
@@ -246,12 +247,12 @@ public class UDPTransport implements Transport {
             while (true) {
                 try {
                     socket.receive(receivePacket);
-                    UDPMessage message = 
-                        new UDPMessage(unmarshall(receivePacket.getData(), 
-                                                  receivePacket.getLength()),
-                                       new UDPProcessId(receivePacket.getAddress(),
-                                                        receivePacket.getPort()),
-                                       receiver);
+                    UDPMessage message = new UDPMessage(
+                        unmarshall(receivePacket.getData(), 
+                                   receivePacket.getLength()),
+                        new UDPProcessId(receivePacket.getAddress().getAddress(),
+                                         receivePacket.getPort()),
+                        receiver);
                     synchronized (messageQueue) {
                         messageQueue.addLast(message);
                         messageQueue.notify();
@@ -295,7 +296,8 @@ public class UDPTransport implements Transport {
             dummy.receive(dummyPacket);
         }
         t.interrupt();
-        return new UDPProcessId(dummyPacket.getAddress(), dummyPacket.getPort());
+        return new UDPProcessId(dummyPacket.getAddress().getAddress(),
+                                dummyPacket.getPort());
     }
 
     /**

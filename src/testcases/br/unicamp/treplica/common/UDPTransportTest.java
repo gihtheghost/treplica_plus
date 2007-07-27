@@ -21,33 +21,30 @@
 
 package br.unicamp.treplica.common;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
-
 import junit.framework.TestCase;
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.common.Message;
-import br.unicamp.treplica.common.UDPProcessId;
-import br.unicamp.treplica.common.UDPTransport;
 
 public class UDPTransportTest extends TestCase {
 
     protected void setUp() {
     }
 
-    public void testProcessId() throws UnknownHostException {
-        UDPProcessId id1
-            = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 23);
-        UDPProcessId id2
-            = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 5);
-        UDPProcessId id3
-            = new UDPProcessId(InetAddress.getByName("127.0.1.0"), 23);
-        UDPProcessId id4
-            = new UDPProcessId(InetAddress.getByName("127.0.0.1"), 23);
+    public void testProcessId() {
+        byte[] address1 = {127, 0, 0, 1};
+        byte[] address2 = {127, 0, 1, 0};
         
-        assertEquals(InetAddress.getByName("127.0.0.1"), id1.getAddress());
+        UDPProcessId id1
+            = new UDPProcessId(address1, 23);
+        UDPProcessId id2
+            = new UDPProcessId(address1, 5);
+        UDPProcessId id3
+            = new UDPProcessId(address2, 23);
+        UDPProcessId id4
+            = new UDPProcessId(address1, 23);
+        
+        assertEquals(address1, id1.getAddress());
         assertEquals(23, id1.getPort());
         assertTrue(id1.equals(id4));
         assertTrue(id1.hashCode() == id4.hashCode());

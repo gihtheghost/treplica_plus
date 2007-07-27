@@ -21,7 +21,7 @@
 
 package br.unicamp.treplica.common;
 
-import java.net.InetAddress;
+import java.util.Arrays;
 
 import br.unicamp.treplica.ProcessId;
 
@@ -32,28 +32,30 @@ import br.unicamp.treplica.ProcessId;
  * @author Gustavo Maciel Dias Vieira
  */
 public class UDPProcessId implements ProcessId {
-    private static final long serialVersionUID = 6416649229971908262L;
-
-    private InetAddress address;
+    private static final long serialVersionUID = -4450891110647090858L;
+    
+    private byte[] address;
     private int port;
     
     /**
      * Creates a new process id with the provided ip address and port. <p>
      * 
-     * @param address the internet protocol address of the process.
+     * @param address the raw internet protocol address of the process in
+     *                network byte order (highest order byte at index 0).
      * @param port the port the process listens to.
      */
-    public UDPProcessId(InetAddress address, int port) {
+    public UDPProcessId(byte[] address, int port) {
         this.address = address;
         this.port = port;
     }
     
     /**
-     * Returns the internet protocol address of the process. <p>
+     * Returns the raw internet protocol address of the process. <p>
      * 
-     * @return the internet protocol address of the process.
+     * @return the raw internet protocol address of the process in
+     *         network byte order (highest order byte at index 0).
      */
-    public InetAddress getAddress() {
+    public byte[] getAddress() {
         return address;
     }
     
@@ -72,7 +74,7 @@ public class UDPProcessId implements ProcessId {
     public boolean equals(Object o) {
         if (o instanceof UDPProcessId) {
             UDPProcessId id = (UDPProcessId) o;
-            return address.equals(id.address) && 
+            return Arrays.equals(address, id.address) && 
                    port == id.port;
         }
         return false;
@@ -82,15 +84,15 @@ public class UDPProcessId implements ProcessId {
      * @see Object#hashCode()
      */
     public int hashCode() {
-        return (address.hashCode() << 16) + port;
+        return (Arrays.hashCode(address) << 16) + port;
     }
 
     /**
      * @see java.lang.Comparable#compareTo(java.lang.Object)
      */
     public int compareTo(Object o) {
-        byte[] us = address.getAddress();
-        byte[] them = ((UDPProcessId) o).address.getAddress();
+        byte[] us = address;
+        byte[] them = ((UDPProcessId) o).address;
         for (int i = 0; i < us.length; i++) {
             if (us[i] > them[i]) {
                 return 1;
@@ -107,7 +109,7 @@ public class UDPProcessId implements ProcessId {
     }
 
     public String toString() {
-        return address + ":" + port;
+        return Arrays.toString(address) + ":" + port;
     }
-    
+
 }
