@@ -95,4 +95,11 @@ public class Proposal implements Serializable {
         return (id.hashCode() << 16) + (int) counter;
     }
 
+    /**
+     * @see Object#toString()
+     */
+    public String toString() {
+        return Integer.toHexString(hashCode());
+    }
+    
 }
