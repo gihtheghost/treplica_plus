@@ -94,8 +94,8 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      */
     public void execute(Command command)
             throws TreplicaIOException, TreplicaSerializationException {
-        HashMap message = new HashMap();
-        message.put("command", command);
+        RSMMessage message =
+            new RSMMessage(command, queue.getId(), lastMessage++);
         Object monitor = createMonitor(message);
         synchronized (monitor) {
             queue.sendMessage(message);
@@ -133,8 +133,8 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
     public void run() {
         try {
             while (true) {
-                HashMap message = (HashMap) queue.receiveMessage();
-                executeOrdered((Command) message.get("command"));
+                RSMMessage message = (RSMMessage) queue.receiveMessage();
+                executeOrdered(message.getCommand());
                 Object monitor = destroyMonitor(message);
                 if (monitor != null) {
                     synchronized (monitor) {
@@ -155,12 +155,9 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * @param message the message to be sent.
      * @return the created monitor.
      */
-    private Object createMonitor(HashMap message) {
-        Integer counter = new Integer(lastMessage++);
+    private Object createMonitor(RSMMessage message) {
         Boolean monitor = new Boolean(true);
-        waiting.put(counter, monitor);
-        message.put("counter", counter);
-        message.put("id", queue.getId());
+        waiting.put(new Integer(message.getCounter()), monitor);
         return monitor;
     }
 
@@ -171,18 +168,16 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * @param message the message received.
      * @return the previously registered monitor.
      */
-    private Object destroyMonitor(HashMap message) {
+    private Object destroyMonitor(RSMMessage message) {
         Object monitor = null;
-        Object id = message.get("id");
-        if (queue.getId().equals(id)) {
-            Object counter = message.get("counter");
+        if (queue.getId().equals(message.getId())) {
+            Integer counter = new Integer(message.getCounter());
             monitor = waiting.get(counter);
             waiting.remove(counter);
         }
         return monitor;
     }
 
-    
     public static DistributedStateMachine createJGroupsDSM(
             Serializable stateMachine, String group)
             throws TreplicaIOException, TreplicaSerializationException {
