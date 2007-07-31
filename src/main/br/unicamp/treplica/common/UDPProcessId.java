@@ -109,7 +109,14 @@ public class UDPProcessId implements ProcessId {
     }
 
     public String toString() {
-        return Arrays.toString(address) + ":" + port;
+        StringBuffer buffer = new StringBuffer();
+        for (int i = 0; i < address.length; i++) {
+            int unsigned = address[i] & 0xFF;
+            buffer.append(unsigned);
+            buffer.append(".");
+        }
+        buffer.setLength(buffer.length() - 1);
+        return buffer.toString();
     }
 
 }
