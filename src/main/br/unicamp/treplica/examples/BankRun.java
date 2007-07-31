@@ -27,19 +27,19 @@ import java.io.InputStreamReader;
 import java.util.Random;
 
 import br.unicamp.treplica.Command;
-import br.unicamp.treplica.DistributedStateMachine;
+import br.unicamp.treplica.ReplicatedStateMachine;
 import br.unicamp.treplica.TreplicaException;
 
 public class BankRun implements Runnable {
     
     private String type;
     private PositiveBank branch;
-    private DistributedStateMachine stateMachine;
+    private ReplicatedStateMachine stateMachine;
     
     public BankRun(String type) throws TreplicaException {
         this.type = type;
         stateMachine = 
-            DistributedStateMachine.createPaxosDSM(new PositiveBank(), 500, 5, true);
+            ReplicatedStateMachine.createPaxosRSM(new PositiveBank(), 500, 5, true);
         branch = (PositiveBank) stateMachine.getStateMachine();
     }
     

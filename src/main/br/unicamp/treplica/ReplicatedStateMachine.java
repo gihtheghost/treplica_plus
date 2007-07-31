@@ -28,13 +28,13 @@ import br.unicamp.treplica.jgroups.JGroupsPersistentQueue;
 import br.unicamp.treplica.paxos.PaxosPersistentQueue;
 
 /**
- * This class implements a distributed state machine using a local,
+ * This class implements a replicated state machine using a local,
  * deterministic state machine and a totally ordered, persistent message
  * queue primitive. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public class DistributedStateMachine implements Runnable, PersistentStateHolder {
+public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
 
     private PersistentQueue queue;
     private Serializable stateMachine;
@@ -42,7 +42,7 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
     private HashMap waiting;
     
     /**
-     * Creates a new distributed state machine. If there isn't any previous
+     * Creates a new replicated state machine. If there isn't any previous
      * state available in the provided queue, the provided state machine will
      * be used. Otherwise, a state retrieved from the queue will be used
      * instead. So, it is important to always access the state machine
@@ -52,9 +52,9 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
      * @param queue the persistent queue.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
-     * @see DistributedStateMachine#getStateMachine()
+     * @see ReplicatedStateMachine#getStateMachine()
      */
-    public DistributedStateMachine(Serializable stateMachine, PersistentQueue queue)
+    public ReplicatedStateMachine(Serializable stateMachine, PersistentQueue queue)
             throws TreplicaIOException, TreplicaSerializationException {
         this.queue = queue;
         this.stateMachine = stateMachine;
@@ -62,7 +62,7 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
         lastMessage = 0;
         waiting = new HashMap();
         Thread receiver = 
-            new Thread(this, "DistributedStateMachine Receiver Thread");
+            new Thread(this, "ReplicatedStateMachine Receiver Thread");
         receiver.setDaemon(true);
         receiver.start();
     }
@@ -86,7 +86,7 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
     }
 
     /**
-     * Executes a command in the distributed state machine. <p>
+     * Executes a command in the replicated state machine. <p>
      * 
      * @param command the command to be executed.
      * @throws TreplicaIOException if an I/O error occurs.
@@ -178,17 +178,17 @@ public class DistributedStateMachine implements Runnable, PersistentStateHolder 
         return monitor;
     }
 
-    public static DistributedStateMachine createJGroupsDSM(
+    public static ReplicatedStateMachine createJGroupsRSM(
             Serializable stateMachine, String group)
             throws TreplicaIOException, TreplicaSerializationException {
-        return new DistributedStateMachine(stateMachine,
+        return new ReplicatedStateMachine(stateMachine,
             new JGroupsPersistentQueue(group));
     }
     
-    public static DistributedStateMachine createPaxosDSM(
+    public static ReplicatedStateMachine createPaxosRSM(
             Serializable stateMachine, int roundtrip, int maxProcesses, boolean fast)
             throws TreplicaIOException, TreplicaSerializationException {
-        return new DistributedStateMachine(stateMachine,
+        return new ReplicatedStateMachine(stateMachine,
             new PaxosPersistentQueue(roundtrip, maxProcesses, fast));
     }
 
