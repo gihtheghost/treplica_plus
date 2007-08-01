@@ -185,4 +185,16 @@ public class PaxosDataStructuresTest extends TestCase {
         new Vote(new BallotNumber(pid, 23), null).toString();
     }
 
+    public void testPaxosMessageToString() {
+        ProcessId pid = new TestProcessId(1);
+        BallotNumber b = new BallotNumber(pid, 2);
+        Proposal p = new Proposal(pid, 0, new Integer(5));
+        Vote v = new Vote(b, p);
+        
+        new PaxosMessage(PaxosMessage.ANY, 0, b, v, p).toString();
+        new PaxosMessage(PaxosMessage.ANY, 0, b, v, null).toString();
+        new PaxosMessage(PaxosMessage.ANY, 0, b, null, null).toString();
+        new PaxosMessage(PaxosMessage.ANY, 0, null, null, null).toString();
+    }
+
 }
