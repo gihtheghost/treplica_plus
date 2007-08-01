@@ -43,8 +43,12 @@ public class Proposal implements Serializable {
      * @param id the id of the proposing process.
      * @param counter the counter of this proposal.
      * @param message the message of this proposal.
+     * @throws NullPointerException if the process id is <code>null</code>. 
      */
     public Proposal(ProcessId id, long counter, Serializable message) {
+        if (id == null) {
+            throw new NullPointerException();
+        }
         this.id = id;
         this.counter = counter;
         this.message = message;

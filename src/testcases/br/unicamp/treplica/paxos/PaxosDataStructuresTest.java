@@ -95,6 +95,49 @@ public class PaxosDataStructuresTest extends TestCase {
         new BallotNumber(new TestProcessId(1), 23, true).toString();
     }
 
+    public void testProposalEqualsHashCode() {
+        ProcessId pid1 = new TestProcessId(1);
+        ProcessId pid2 = new TestProcessId(2);
+        
+        Proposal p1 = new Proposal(pid1, 0, new Integer(5));
+        Proposal p2 = new Proposal(pid1, 1, new Integer(23));
+        Proposal p3 = new Proposal(pid2, 0, new Integer(5));
+        Proposal p4 = new Proposal(pid1, 0, new Integer(23));
+        Proposal p5 = new Proposal(pid1, 0, null);
+
+        assertTrue(p1.equals(p4));
+        assertTrue(p4.equals(p1));
+        assertTrue(p1.hashCode() == p4.hashCode());
+        assertFalse(p1.equals(p2));
+        assertFalse(p1.hashCode() == p2.hashCode());
+        assertFalse(p1.equals(p3));
+        assertFalse(p1.hashCode() == p3.hashCode());
+        assertTrue(p1.equals(p5));
+        assertTrue(p5.equals(p1));
+        assertTrue(p1.hashCode() == p5.hashCode());
+    }
+    
+    public void testProposalNullArguments() {
+        try {
+            new Proposal(new TestProcessId(1), 0, null);
+        } catch (NullPointerException e) {
+            fail();
+        }
+        try {
+            new Proposal(null, 0, null);
+        } catch (NullPointerException e) {
+            return;
+        }
+        fail();
+    }
+    
+    public void testProposalToString() {
+        ProcessId pid = new TestProcessId(1);
+        
+        new Proposal(pid, 0, new Integer(23)).toString();
+        new Proposal(pid, 0, null).toString();
+    }
+
     public void testVoteEqualsHashCode() {
         ProcessId pid = new TestProcessId(1);
         BallotNumber b1 = new BallotNumber(pid, 2);
