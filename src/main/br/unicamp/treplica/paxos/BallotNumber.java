@@ -44,9 +44,13 @@ public class BallotNumber implements Serializable, Comparable {
      * @param id the id of this process.
      * @param counter the local counter.
      * @param fast <code>true</code> if it is a fast ballot number;
-     *             <code>false</code> if it is a classic ballot number. 
+     *             <code>false</code> if it is a classic ballot number.
+     * @throws NullPointerException if the process id is <code>null</code>. 
      */
     public BallotNumber(ProcessId id, long counter, boolean fast) {
+        if (id == null) {
+            throw new NullPointerException();
+        }
         this.id = id;
         this.counter = counter;
         this.fast = fast;
@@ -57,6 +61,7 @@ public class BallotNumber implements Serializable, Comparable {
      * 
      * @param id the id of this process.
      * @param counter the local counter.
+     * @throws NullPointerException if the process id is <code>null</code>. 
      */
     public BallotNumber(ProcessId id, long counter) {
         this(id, counter, false);
@@ -132,6 +137,9 @@ public class BallotNumber implements Serializable, Comparable {
         return 1;
     }
 
+    /**
+     * @see Object#toString()
+     */
     public String toString() {
         return id + "|" + counter + "(" + (fast ? "f":"c") + ")";
     }

@@ -40,8 +40,12 @@ public class Vote implements Serializable {
      * 
      * @param ballotNumber the ballot number for which this vote was cast.
      * @param proposal the proposal voted.
+     * @throws NullPointerException if the ballot number is <code>null</code>. 
      */
     public Vote(BallotNumber ballotNumber, Proposal proposal) {
+        if (ballotNumber == null) {
+            throw new NullPointerException();
+        }
         this.ballotNumber = ballotNumber;
         this.proposal = proposal;
     }
@@ -71,7 +75,8 @@ public class Vote implements Serializable {
         if (o instanceof Vote) {
             Vote vote = (Vote) o;
             return ballotNumber.equals(vote.ballotNumber)
-                   && proposal.equals(vote.proposal);
+                   && (proposal == null ? vote.proposal == null : 
+                                          proposal.equals(vote.proposal));
         }
         return false;
     }
@@ -80,7 +85,15 @@ public class Vote implements Serializable {
      * @see Object#hashCode()
      */
     public int hashCode() {
-        return (ballotNumber.hashCode() << 16) + proposal.hashCode();
+        int proposalHashCode = proposal == null ? 0 : proposal.hashCode();
+        return (ballotNumber.hashCode() << 16) + proposalHashCode;
     }
 
+    /**
+     * @see Object#toString()
+     */
+    public String toString() {
+        return Integer.toHexString(hashCode());
+    }
+    
 }
