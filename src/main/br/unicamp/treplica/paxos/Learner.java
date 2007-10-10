@@ -313,7 +313,8 @@ public class Learner {
     private void findGaps() 
             throws TreplicaIOException, TreplicaSerializationException {
         for (long i = nextToDeliver; i < ledger.lastDecidedDecree(); i++) {
-            if (!ledger.isDecided(i)) {
+            if (!ledger.isDecided(i) && 
+                !pendingProposals.containsKey(new Long(i))) {
                 PaxosMessage message = 
                     new PaxosMessage(PaxosMessage.PASS, i, null, null, null);
                 transport.sendMessage(message);

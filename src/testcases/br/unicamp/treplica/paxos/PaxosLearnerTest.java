@@ -818,6 +818,40 @@ public class PaxosLearnerTest extends TestCase {
     }
     
     /*
+     * Tries to order a proposal as decree 0 in a classic ballot. Receives a
+     * success message for decree 1, waits for a timeout and checks if only
+     * the gap timeout fires. 
+     */
+    public void testOrderAndGapTimeout() throws TreplicaException, InterruptedException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        LinkedList q = new LinkedList();
+        Learner learner = new Learner(t, l, q, 2, 3, 10);
+
+        learner.order(new Integer(666));
+        PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        Proposal p = m.getProposal();
+
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null,
+                             new Proposal(new TestProcessId(1), 1,
+                                          new Integer(23)));
+        learner.processMessage(m, new TestProcessId(1));
+        assertTrue(l.isDecided(1));
+        assertEquals(0, q.size());
+        
+        Thread.sleep(15);
+        learner.processTick();
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertNull(m.getBallotNumber());
+        assertEquals(p, m.getProposal());
+        assertNull(m.getVote());
+        assertNull(t.receiveMessage());
+    }
+
+    /*
      * Tries to order a proposal at 0, activates decree 1, decides a different
      * proposal for decree 0, checks if a new message is sent requesting a
      * new decree number (2). Decides the wrong proposal at 2 before
