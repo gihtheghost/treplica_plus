@@ -57,6 +57,7 @@ public class Learner {
     private HashMap pendingBallots;
     private long nextToDeliver;
     private LinkedList messageQueue;
+    private int maxProcesses;
     private int classicMajority;
     private int fastMajority;
     private int timeToPass;
@@ -73,6 +74,7 @@ public class Learner {
      * @param transport the transport to send messages.
      * @param ledger the ledger.
      * @param messageQueue the message queue to deliver messages.
+     * @param maxProcesses the maximum number of processes.
      * @param classicMajority the number of processes that stablish a classic
      *                        Paxos majority.
      * @param fastMajority the number of processes that stablish a fast
@@ -80,13 +82,15 @@ public class Learner {
      * @param timeToPass the time to wait for a decree to pass.
      */
     public Learner(Transport transport, Ledger ledger, LinkedList messageQueue,
-                   int classicMajority, int fastMajority, int timeToPass) {
+                   int maxProcesses, int classicMajority, int fastMajority,
+                   int timeToPass) {
         this.transport = transport;
         this.ledger = ledger;
         pendingProposals = new HashMap();
         pendingBallots = new HashMap();
         nextToDeliver = 0;
         this.messageQueue = messageQueue;
+        this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
         this.fastMajority =  fastMajority;
         this.timeToPass = timeToPass;
@@ -149,18 +153,30 @@ public class Learner {
                 pendingBallotsForDecree = new HashMap();
                 pendingBallots.put(new Long(decreeNumber), pendingBallotsForDecree);
             }
+            BallotNumber ballotNumber = message.getBallotNumber();
             LearnerBallot ballot = (LearnerBallot)
-                pendingBallotsForDecree.get(message.getBallotNumber());
+                pendingBallotsForDecree.get(ballotNumber);
             if (ballot == null) {
                 ballot = new LearnerBallot();
-                pendingBallotsForDecree.put(message.getBallotNumber(), ballot);
+                pendingBallotsForDecree.put(ballotNumber, ballot);
             }
             ballot.registerVoted(sender, message.getProposal());
-            if ((message.getBallotNumber().isFast() 
+            if ((ballotNumber.isFast() 
                  && ballot.getWinningQuorum() >= fastMajority)
-                || (! message.getBallotNumber().isFast() 
+                || (! ballotNumber.isFast() 
                     && ballot.getWinningQuorum() >= classicMajority)) {
                 writeDecree(decreeNumber, ballot.getWinningProposal());
+            } else if (ballotNumber.isFast()) { /* Collision detection */
+                if ((maxProcesses - ballot.receivedVotes() +
+                     ballot.getWinningQuorum()) < fastMajority &&
+                     pendingProposals.containsKey(new Long(decreeNumber))) {
+                    Proposal pending =
+                        (Proposal) pendingProposals.get(new Long(decreeNumber));
+                    PaxosMessage reply = 
+                        new PaxosMessage(PaxosMessage.PASS, decreeNumber,
+                                ballotNumber, null, pending);
+                    transport.sendMessage(reply);
+                }
             }
         }
     }

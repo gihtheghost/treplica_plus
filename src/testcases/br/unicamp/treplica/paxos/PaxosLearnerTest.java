@@ -131,7 +131,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
@@ -173,7 +173,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
@@ -187,7 +187,7 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());
         
-        ballot = l.generateNextClassicBallotNumber();
+        ballot = l.generateNextFastBallotNumber();
         p = new Proposal(new TestProcessId(1), 2, new Integer(42));
         m = new PaxosMessage(PaxosMessage.VOTED, 2, ballot, null, p);
         learner.processMessage(m, new TestProcessId(1));
@@ -196,7 +196,7 @@ public class PaxosLearnerTest extends TestCase {
         assertTrue(l.isDecided(2));
         assertEquals(0, q.size());
 
-        ballot = l.generateNextClassicBallotNumber();
+        ballot = l.generateNextFastBallotNumber();
         p = new Proposal(new TestProcessId(1), 3, new Integer(23));
         m = new PaxosMessage(PaxosMessage.VOTED, 1, ballot, null, p);
         learner.processMessage(m, new TestProcessId(1));
@@ -217,7 +217,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
@@ -249,7 +249,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 3, 4, 1000);
+        Learner learner = new Learner(t, l, q, 5, 3, 4, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
@@ -290,7 +290,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         PaxosMessage m = 
@@ -310,7 +310,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
         BallotNumber ballot = l.generateNextFastBallotNumber();
         PaxosMessage m = 
@@ -325,6 +325,28 @@ public class PaxosLearnerTest extends TestCase {
     }
     
     /*
+     * Counts voted messages and discovers a collision. Checks to see if 
+     * nothing is done about it. 
+     */
+    public void testVotedFastCollision() throws TreplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        LinkedList q = new LinkedList();
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
+
+        BallotNumber ballot = l.generateNextFastBallotNumber();
+        Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(23));
+        Proposal p2 = new Proposal(new TestProcessId(2), 1, new Integer(666));
+        PaxosMessage m1 = 
+            new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p1);
+        PaxosMessage m2 = 
+            new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p2);
+        learner.processMessage(m1, new TestProcessId(1));
+        learner.processMessage(m2, new TestProcessId(2));
+        assertNull(t.receiveMessage());
+    }
+
+    /*
      * Sends three success messages, the first for decree 0, then decrees
      * 2 and 1, out of order. Checks to see if the gaps are handled
      * correctly and a repeated message is ignored. 
@@ -333,7 +355,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         PaxosMessage m =
@@ -370,7 +392,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, null);
@@ -388,7 +410,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         PaxosMessage m =
@@ -417,7 +439,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -453,7 +475,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -492,7 +514,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -528,7 +550,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -568,7 +590,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -588,7 +610,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -613,7 +635,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -638,7 +660,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         l.setInactiveNextBallot(l.generateNextFastBallotNumber());
         
@@ -665,7 +687,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot1 = l.generateNextFastBallotNumber();
         BallotNumber ballot2 = l.generateNextFastBallotNumber();
         
@@ -693,7 +715,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -715,7 +737,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -742,7 +764,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -769,7 +791,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -800,7 +822,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -818,7 +840,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -842,7 +864,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
 
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -878,7 +900,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -918,7 +940,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -964,7 +986,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
         learner.order(new Integer(666));
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -990,7 +1012,7 @@ public class PaxosLearnerTest extends TestCase {
         Transport t = new TestTransport();
         Ledger l = new Ledger(t.getId());
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 1000);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -1016,6 +1038,46 @@ public class PaxosLearnerTest extends TestCase {
     }
     
     /*
+     * Sees if the PASS message is sent if a leaner discovers a collision
+     * for a proposal it created. A collision can only happen in a fast
+     * ballot.
+     */
+    public void testOrderCollisionFast() throws TreplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        LinkedList q = new LinkedList();
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
+        BallotNumber ballot = l.generateNextFastBallotNumber();
+        
+        PaxosMessage m =
+            new PaxosMessage(PaxosMessage.ANY, 0, ballot, null, null);
+        learner.processMessage(m, t.getId());
+        
+        learner.order(new Integer(666));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        Proposal p = m.getProposal();
+
+        PaxosMessage m1 =
+            new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, m.getProposal());    
+        PaxosMessage m2 =
+            new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);    
+        learner.processMessage(m1, new TestProcessId(1));
+        assertNull(t.receiveMessage());
+        learner.processMessage(m2, new TestProcessId(2));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(ballot, m.getBallotNumber());
+        assertEquals(p, m.getProposal());
+        assertNull(m.getVote());
+        
+        assertEquals(0, q.size());
+        assertNull(t.receiveMessage());
+    }
+    
+    /*
      * Creates a ledger with two decided decrees (0 and 2) and a hole (1).
      * Checks if the timed deliver and resend are working.
      */
@@ -1027,7 +1089,7 @@ public class PaxosLearnerTest extends TestCase {
         l.write(0, p1);
         l.write(2, p2);
         LinkedList q = new LinkedList();
-        Learner learner = new Learner(t, l, q, 2, 3, 10);
+        Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
         Thread.sleep(15);
         learner.processTick();
