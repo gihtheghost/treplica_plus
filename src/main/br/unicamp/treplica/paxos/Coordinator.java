@@ -174,7 +174,13 @@ public class Coordinator {
             CoordinatorBallot ballot = 
                 (CoordinatorBallot) ballots.get(new Long(decreeNumber));
             if (ballot == null) {
-                startPresetBallot(decreeNumber, message.getProposal());
+                BallotNumber ballotNumber = message.getBallotNumber();
+                if (ballotNumber != null && ballotNumber.compareTo(
+                        ledger.getInactiveLastTried()) >= 0) {
+                    startCompleteBallot(decreeNumber, message.getProposal());
+                } else {
+                    startPresetBallot(decreeNumber, message.getProposal());
+                }
             }
         }
     }

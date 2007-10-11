@@ -1067,6 +1067,43 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
+     * This test shows the behavior of the PASS message received while the
+     * coordinator holds a fast last tried inactive. A PASS sent for
+     * decree 0 indicating a smaller ballot creates a BEGIN_BALLOT message,
+     * for decree 1 indicating an equal ballot creates a NEXT_BALLOT message,
+     * in both cases using the suggested proposal.
+     */
+    public void testPassFastCollision() throws TreplicaException {
+        Transport t = new TestTransport();
+        Ledger l = new Ledger(t.getId());
+        Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
+        Proposal p2 = new Proposal(new TestProcessId(2), 1, new Integer(42));
+        BallotNumber b1 = l.generateNextFastBallotNumber();
+        Coordinator coordinator = activate(t, l, 2, 3, 1000, true);
+        BallotNumber b2 = l.getInactiveLastTried();
+        
+        PaxosMessage m = 
+            new PaxosMessage(PaxosMessage.PASS, 0, b1, null, p1);
+        coordinator.processMessage(m, new TestProcessId(1));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(b2, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p1, m.getProposal());
+        
+        m = new PaxosMessage(PaxosMessage.PASS, 1, b2, null, p2);
+        coordinator.processMessage(m, new TestProcessId(2));
+        m = (PaxosMessage) t.receiveMessage().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(1, m.getDecreeNumber());
+        assertTrue(b2.compareTo(m.getBallotNumber()) < 0);
+        assertFalse(m.getBallotNumber().isFast());
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+    }
+    
+    /*
      * This test sees if last votes are correctly processed for classic ballots.
      * First, an incomplete election is created in the ledger. The activation
      * process should mark it as in progress. After the timeout, a NEXT_BALLOT
