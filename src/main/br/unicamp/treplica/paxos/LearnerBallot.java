@@ -35,6 +35,7 @@ import br.unicamp.treplica.ProcessId;
 public class LearnerBallot {
     
     private HashMap votes;
+    private int voters;
     private Proposal winningProposal;
     private int winningQuorum;
    
@@ -44,6 +45,7 @@ public class LearnerBallot {
      */
     public LearnerBallot() {
         votes = new HashMap();
+        voters = 0;
         winningProposal = null;
         winningQuorum = 0;
     }
@@ -61,7 +63,9 @@ public class LearnerBallot {
             quorum = new HashSet();
             votes.put(proposal, quorum);
         }
-        quorum.add(process);
+        if (quorum.add(process)) {
+            voters++;
+        }
         if (quorum.size() > winningQuorum) {
             winningQuorum = quorum.size();
             winningProposal = proposal;
@@ -69,10 +73,19 @@ public class LearnerBallot {
     }
     
     /**
+     * Returns the total number of votes registered for this ballot. <p>
+     * 
+     * @return the total number of votes registered for this ballot.
+     */
+    public int receivedVotes() {
+        return voters;
+    }
+    
+    /**
      * Returns the winning proposal. The winning proposal is the proposal that
-     * received the larger number of voted messages. If two or more proposals
-     * received the same number of votes this method may return
-     * deterministically any of the proposals. <p>
+     * received the larger number of votes. If two or more proposals received
+     * the same number of votes this method may return deterministically any
+     * of the proposals. <p>
      * 
      * @return the winning proposal.
      */
@@ -81,11 +94,9 @@ public class LearnerBallot {
     }
     
     /**
-     * Returns the number of voted messages registered for the winning
-     * proposal. <p>
+     * Returns the number of votes registered for the winning proposal. <p>
      * 
-     * @return the number of voted messages registered for the winning
-     *         proposal.
+     * @return the number of votes registered for the winning proposal.
      */
     public int getWinningQuorum() {
         return winningQuorum;

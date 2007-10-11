@@ -46,12 +46,16 @@ public class PaxosLearnerTest extends TestCase {
         LearnerBallot b = new LearnerBallot();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
 
+        assertEquals(0, b.receivedVotes());
         assertEquals(0, b.getWinningQuorum());
         b.registerVoted(new TestProcessId(2), p);
+        assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         b.registerVoted(new TestProcessId(2), p);
+        assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         b.registerVoted(new TestProcessId(3), p);
+        assertEquals(2, b.receivedVotes());
         assertEquals(2, b.getWinningQuorum());
         assertEquals(p, b.getWinningProposal());
     }
@@ -59,12 +63,16 @@ public class PaxosLearnerTest extends TestCase {
     public void testVotedCountingSameNullProposal() {
         LearnerBallot b = new LearnerBallot();
 
+        assertEquals(0, b.receivedVotes());
         assertEquals(0, b.getWinningQuorum());
         b.registerVoted(new TestProcessId(2), null);
+        assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         b.registerVoted(new TestProcessId(2), null);
+        assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         b.registerVoted(new TestProcessId(3), null);
+        assertEquals(2, b.receivedVotes());
         assertEquals(2, b.getWinningQuorum());
         assertNull(b.getWinningProposal());
     }
@@ -74,16 +82,20 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(2), 1, new Integer(42));
 
+        assertEquals(0, b.receivedVotes());
         assertEquals(0, b.getWinningQuorum());
         b.registerVoted(new TestProcessId(2), p1);
+        assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         assertEquals(p1, b.getWinningProposal());
         b.registerVoted(new TestProcessId(3), p2);
+        assertEquals(2, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         Proposal p = b.getWinningProposal();
         assertTrue(p.equals(p1) || p.equals(p2));
         assertEquals(p, b.getWinningProposal());
         b.registerVoted(new TestProcessId(4), p2);
+        assertEquals(3, b.receivedVotes());
         assertEquals(2, b.getWinningQuorum());
         assertEquals(p2, b.getWinningProposal());
     }
@@ -92,16 +104,20 @@ public class PaxosLearnerTest extends TestCase {
         LearnerBallot b = new LearnerBallot();
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
 
+        assertEquals(0, b.receivedVotes());
         assertEquals(0, b.getWinningQuorum());
         b.registerVoted(new TestProcessId(2), p1);
+        assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         assertEquals(p1, b.getWinningProposal());
         b.registerVoted(new TestProcessId(3), null);
+        assertEquals(2, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         Proposal p = b.getWinningProposal();
         assertTrue(p == null || p.equals(p1));
         assertEquals(p, b.getWinningProposal());
         b.registerVoted(new TestProcessId(4), null);
+        assertEquals(3, b.receivedVotes());
         assertEquals(2, b.getWinningQuorum());
         assertEquals(null, b.getWinningProposal());
     }
