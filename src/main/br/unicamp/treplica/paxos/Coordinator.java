@@ -174,17 +174,55 @@ public class Coordinator {
             CoordinatorBallot ballot = 
                 (CoordinatorBallot) ballots.get(new Long(decreeNumber));
             if (ballot == null) {
-                BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
-                Proposal proposal = message.getProposal();
-                ballot = new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS,
-                                               proposal);
-                ballots.put(new Long(decreeNumber), ballot);
-                PaxosMessage reply =
-                    new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
-                            ballotNumber, null, proposal);
-                transport.sendMessage(reply);
+                startPresetBallot(decreeNumber, message.getProposal());
             }
         }
+    }
+
+    /**
+     * Starts a ballot with the same ballot number this coordinator used for
+     * activation. At least a majority of processes has agreed to vote in
+     * this ballot number, so this ballot starts in the PENDING_SUCCESS state. 
+     * 
+     * @param decreeNumber the decree number of the ballot.
+     * @param proposal the proposal to be voted.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
+     */
+    private void startPresetBallot(long decreeNumber, Proposal proposal)
+            throws TreplicaIOException, TreplicaSerializationException {
+        BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
+        CoordinatorBallot ballot = 
+            new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS, proposal);
+        ballots.put(new Long(decreeNumber), ballot);
+        PaxosMessage reply =
+            new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
+                             ballotNumber, null, proposal);
+        transport.sendMessage(reply);
+    }
+
+    /**
+     * Starts a ballot from scratch, using a new ballot number larger than any
+     * other this coordinator has used. Even when using fast ballots, the
+     * ballot created by this method is always classic, as a complete ballot
+     * starts by asking last votes for a majority. 
+     * 
+     * @param decreeNumber the decree number of the ballot.
+     * @param proposal the proposal to be voted.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @throws TreplicaIOException if an I/O error occurs.
+     */
+    private void startCompleteBallot(long decreeNumber, Proposal proposal)
+            throws TreplicaIOException, TreplicaSerializationException {
+        BallotNumber ballotNumber = ledger.generateNextClassicBallotNumber();
+        ledger.setLastTried(decreeNumber, ballotNumber);
+        CoordinatorBallot ballot =
+            new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, proposal);
+        ballots.put(new Long(decreeNumber), ballot);
+        PaxosMessage reply =
+            new PaxosMessage(PaxosMessage.NEXT_BALLOT, decreeNumber,
+                             ballotNumber, null, null);
+        transport.sendMessage(reply);
     }
 
     /**
@@ -393,16 +431,7 @@ public class Coordinator {
             if (ledger.isDecided(decreeNumber)) {
                 i.remove();
             } else if ((now - ballot.getTimestamp()) > roundtrip) {
-                ledger.setLastTried(decreeNumber,
-                        ledger.generateNextClassicBallotNumber());
-                PaxosMessage reply =
-                    new PaxosMessage(PaxosMessage.NEXT_BALLOT, decreeNumber,
-                                     ledger.getLastTried(decreeNumber),
-                                     null, null);
-                transport.sendMessage(reply);
-                ballot = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE,
-                        ballot.getWinningProposal());
-                ballots.put(new Long(decreeNumber), ballot);
+                startCompleteBallot(decreeNumber, ballot.getWinningProposal());
             }
         }
     }
