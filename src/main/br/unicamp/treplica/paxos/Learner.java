@@ -174,7 +174,7 @@ public class Learner {
                         (Proposal) pendingProposals.get(new Long(decreeNumber));
                     PaxosMessage reply = 
                         new PaxosMessage(PaxosMessage.PASS, decreeNumber,
-                                ballotNumber, null, pending);
+                                         null, null, pending);
                     transport.sendMessage(reply);
                 }
             }

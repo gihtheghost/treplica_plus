@@ -1069,7 +1069,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertEquals(ballot, m.getBallotNumber());
+        assertNull(m.getBallotNumber());
         assertEquals(p, m.getProposal());
         assertNull(m.getVote());
         
