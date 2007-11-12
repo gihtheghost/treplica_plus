@@ -94,9 +94,13 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
      */
     public void execute(Command command)
             throws TreplicaIOException, TreplicaSerializationException {
-        RSMMessage message =
-            new RSMMessage(command, queue.getId(), lastMessage++);
-        Object monitor = createMonitor(message);
+        int counter;
+        Object monitor;
+        synchronized (this) {
+            counter = lastMessage++;
+            monitor = createMonitor(counter);
+        }
+        RSMMessage message = new RSMMessage(command, queue.getId(), counter);
         synchronized (monitor) {
             queue.sendMessage(message);
             try {
@@ -135,10 +139,15 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
             while (true) {
                 RSMMessage message = (RSMMessage) queue.receiveMessage();
                 executeOrdered(message.getCommand());
-                Object monitor = destroyMonitor(message);
-                if (monitor != null) {
-                    synchronized (monitor) {
-                        monitor.notify();
+                if (queue.getId().equals(message.getId())) {
+                    Object monitor;
+                    synchronized (this) {
+                        monitor = destroyMonitor(message.getCounter());
+                    }
+                    if (monitor != null) {
+                        synchronized (monitor) {
+                            monitor.notify();
+                        }
                     }
                 }
             }
@@ -152,12 +161,12 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
      * Creates and registers a monitor to aid the syncronization of the
      * sending and receiving threads of a message. <p>
      * 
-     * @param message the message to be sent.
+     * @param counter the message counter.
      * @return the created monitor.
      */
-    private Object createMonitor(RSMMessage message) {
+    private Object createMonitor(int counter) {
         Boolean monitor = new Boolean(true);
-        waiting.put(new Integer(message.getCounter()), monitor);
+        waiting.put(new Integer(counter), monitor);
         return monitor;
     }
 
@@ -165,16 +174,11 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
      * Finds and de-registers a monitor to aid the syncronization of the
      * sending and receiving threads of a message. <p>
      * 
-     * @param message the message received.
+     * @param counter the message counter.
      * @return the previously registered monitor.
      */
-    private Object destroyMonitor(RSMMessage message) {
-        Object monitor = null;
-        if (queue.getId().equals(message.getId())) {
-            Integer counter = new Integer(message.getCounter());
-            monitor = waiting.get(counter);
-            waiting.remove(counter);
-        }
+    private Object destroyMonitor(int counter) {
+        Object monitor = waiting.remove(new Integer(counter));
         return monitor;
     }
 
