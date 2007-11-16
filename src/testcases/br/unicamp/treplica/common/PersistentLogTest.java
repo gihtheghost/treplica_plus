@@ -45,6 +45,7 @@ public class PersistentLogTest extends TestCase {
         ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
         log.writeChange("event1");
         log.writeChange("event2");
+        
         ObjectInputStream stream = openStream("0-0.events");
         assertEquals("event1", stream.readObject());
         assertEquals("event2", stream.readObject());
@@ -54,11 +55,44 @@ public class PersistentLogTest extends TestCase {
         } catch (EOFException e) {}
     }
     
-    public void testWriteCheckpoint() throws Exception {
+    public void testWriteCheckpointNoEvents() throws Exception {
         ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
         log.writeCheckpoint("checkpoint1");
+        log.writeCheckpoint("checkpoint2");
+        
         ObjectInputStream stream = openStream("1.checkpoint");
         assertEquals("checkpoint1", stream.readObject());
+        try {
+            stream.readObject();
+            fail("Read extra object.");
+        } catch (EOFException e) {}
+        stream = openStream("2.checkpoint");
+        assertEquals("checkpoint2", stream.readObject());
+        try {
+            stream.readObject();
+            fail("Read extra object.");
+        } catch (EOFException e) {}
+    }
+    
+    public void testWriteEventsAndCheckpoints() throws Exception {
+        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
+        log.writeChange("event1");
+        log.writeChange("event2");
+        log.writeCheckpoint("checkpoint1");
+        log.writeChange("event3");
+        log.writeChange("event4");
+        log.writeCheckpoint("checkpoint2");
+        
+        ObjectInputStream stream = openStream("0-0.events");
+        assertEquals("event1", stream.readObject());
+        assertEquals("event2", stream.readObject());
+        stream = openStream("1.checkpoint");
+        assertEquals("checkpoint1", stream.readObject());
+        stream = openStream("1-0.events");
+        assertEquals("event3", stream.readObject());
+        assertEquals("event4", stream.readObject());
+        stream = openStream("2.checkpoint");
+        assertEquals("checkpoint2", stream.readObject());
     }
     
     private ObjectInputStream openStream(String name) throws IOException {

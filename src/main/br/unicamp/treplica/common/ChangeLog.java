@@ -97,9 +97,18 @@ public class ChangeLog {
         return new File(name);
     }
 
-    public void writeChange(Serializable event) throws TreplicaIOException {
+    /**
+     * Writes a change to this change log. <p>
+     * 
+     * FIXME: What happens to this log in case of failure writing to disk?
+     * Ideally it should refuse to write anything else. 
+     * 
+     * @param change the change to be written.
+     * @throws TreplicaIOException if an I/O error occurs.
+     */
+    public void writeChange(Serializable change) throws TreplicaIOException {
         try {
-            changesStream.writeObject(event);
+            changesStream.writeObject(change);
             changesStream.flush();
             changesFileDescriptor.sync();
         } catch (IOException e) {
@@ -107,16 +116,34 @@ public class ChangeLog {
         }
     }
     
+    /**
+     * Writes a checkpoint to this change log. <p>
+     * 
+     * FIXME: What happens to this log in case of failure writing to disk?
+     * Ideally it should refuse to write anything else. 
+     * 
+     * @param checkpoint the checkpoint to be written.
+     * @throws TreplicaIOException if an I/O error occurs.
+     */
     public void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException {
         lastCheckpoint++;
-        ObjectOutputStream checkpointStream;
+        lastChangeBlock = 0;
         try {
             FileOutputStream fileStream = 
                 new FileOutputStream(generateCheckpointName());
-            checkpointStream = new ObjectOutputStream(fileStream);
+            ObjectOutputStream checkpointStream =
+                new ObjectOutputStream(fileStream);
             checkpointStream.writeObject(checkpoint);
+            checkpointStream.flush();
             fileStream.getFD().sync();
             checkpointStream.close();
+            
+            changesStream.flush();
+            changesFileDescriptor.sync();
+            changesStream.close();
+            fileStream = new FileOutputStream(generateChangeBlockName());
+            changesFileDescriptor = fileStream.getFD();
+            changesStream = new ObjectOutputStream(fileStream);
         } catch (IOException e) {
             throw new TreplicaIOException(e);
         }
