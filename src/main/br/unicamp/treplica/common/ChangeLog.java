@@ -115,8 +115,8 @@ public class ChangeLog {
                 new FileOutputStream(generateCheckpointName());
             checkpointStream = new ObjectOutputStream(fileStream);
             checkpointStream.writeObject(checkpoint);
-            checkpointStream.close();
             fileStream.getFD().sync();
+            checkpointStream.close();
         } catch (IOException e) {
             throw new TreplicaIOException(e);
         }
