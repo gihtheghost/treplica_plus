@@ -24,11 +24,8 @@ package br.unicamp.treplica.common;
 import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
@@ -45,9 +42,9 @@ public class PersistentLogTest extends TestCase {
     }
 
     public void testWriteEventsNoCheckpoint() throws Exception {
-        PersistentLog log = new PersistentLog(TreplicaTestUtil.testDirectory);
-        log.writeEvent("event1");
-        log.writeEvent("event2");
+        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
+        log.writeChange("event1");
+        log.writeChange("event2");
         ObjectInputStream stream = openStream("0-0.events");
         assertEquals("event1", stream.readObject());
         assertEquals("event2", stream.readObject());
@@ -58,7 +55,7 @@ public class PersistentLogTest extends TestCase {
     }
     
     public void testWriteCheckpoint() throws Exception {
-        PersistentLog log = new PersistentLog(TreplicaTestUtil.testDirectory);
+        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
         log.writeCheckpoint("checkpoint1");
         ObjectInputStream stream = openStream("1.checkpoint");
         assertEquals("checkpoint1", stream.readObject());

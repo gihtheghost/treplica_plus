@@ -1,0 +1,125 @@
+/*
+ * Treplica - I/O Optimized Replication Middleware
+ *
+ * Copyright © 2007 Gustavo Maciel Dias Vieira
+ *
+ * This file is part of Treplica.
+ *
+ * Treplica is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package br.unicamp.treplica.common;
+
+import java.io.File;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
+
+import br.unicamp.treplica.TreplicaIOException;
+
+/**
+ * This class implements a persistent log of changes to an object, with support
+ * for checkpointing. Changes can be persistently stored in the log and the
+ * object can be reconstructed by replaying these changes. Checkpointing
+ * is used to improve the performance of reconstruction, and can also be
+ * used to reset the state of the object. <p>
+ *
+ * @author Gustavo Maciel Dias Vieira
+ */
+public class ChangeLog {
+    
+    private long lastCheckpoint;
+    private long lastChangeBlock;
+    private File directory;
+    private FileDescriptor changesFileDescriptor;
+    private ObjectOutputStream changesStream;
+    
+    /**
+     * Creates a new persistent log, that restores data from and saves data to
+     * the provided directory. <p> 
+     * 
+     * Before returning, this constructor will recover the current state of the
+     * object by piping the most recent checkpoint and all subsequent changes
+     * to a change client provided as argument.  This constructor guarantees
+     * it will only call the <code>processCheckpoint()</code> method of the
+     * client once, and after all changes are replayed by calling
+     * <code>processChange()</code> on the client, no further calls will be
+     * made. <p>
+     * 
+     * Ordinary errors found during this process are ignored and necessary
+     * measures are taken to ensure deterministic behaviour after new changes
+     * or checkpoints are added to the log, without necessarily correcting
+     * the error. Unexpected errors will abort the construction of the
+     * persistent log. <p>
+     * 
+     * @param directory the directory where this persistent log stores its
+     *                  data.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @see ChangeLogClient
+     */
+    public ChangeLog(String directory, ChangeLogClient client)
+            throws TreplicaIOException {
+        this.directory = new File(directory);
+        lastCheckpoint = 0;
+        lastChangeBlock = 0;
+        try {
+            FileOutputStream fileStream = 
+                new FileOutputStream(generateChangeBlockName());
+            changesFileDescriptor = fileStream.getFD();
+            changesStream = new ObjectOutputStream(fileStream);
+        } catch (IOException e) {
+            throw new TreplicaIOException(e);
+        }
+    }
+    
+    private File generateChangeBlockName() {
+        String name = directory.getPath() + File.separator +
+                      lastCheckpoint + "-" + lastChangeBlock + ".events";
+        return new File(name);
+    }
+
+    private File generateCheckpointName() {
+        String name = directory.getPath() + File.separator +
+                      lastCheckpoint + ".checkpoint";
+        return new File(name);
+    }
+
+    public void writeChange(Serializable event) throws TreplicaIOException {
+        try {
+            changesStream.writeObject(event);
+            changesStream.flush();
+            changesFileDescriptor.sync();
+        } catch (IOException e) {
+            throw new TreplicaIOException(e);
+        }
+    }
+    
+    public void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException {
+        lastCheckpoint++;
+        ObjectOutputStream checkpointStream;
+        try {
+            FileOutputStream fileStream = 
+                new FileOutputStream(generateCheckpointName());
+            checkpointStream = new ObjectOutputStream(fileStream);
+            checkpointStream.writeObject(checkpoint);
+            checkpointStream.close();
+            fileStream.getFD().sync();
+        } catch (IOException e) {
+            throw new TreplicaIOException(e);
+        }
+    }
+
+}
