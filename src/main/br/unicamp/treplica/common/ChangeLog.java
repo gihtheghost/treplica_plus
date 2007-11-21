@@ -81,8 +81,8 @@ public class ChangeLog {
         loadLastCheckpoint();
         loadChangeBlocks();
         try {
-            FileOutputStream fileStream = 
-                new FileOutputStream(generateChangeBlockName());
+            FileOutputStream fileStream = new FileOutputStream(
+                    generateChangeBlockName(nextCheckpoint - 1, nextChangeBlock));
             changesFileDescriptor = fileStream.getFD();
             changesStream = new ObjectOutputStream(fileStream);
         } catch (IOException e) {
@@ -91,26 +91,28 @@ public class ChangeLog {
     }
 
     /**
-     * Generates an appropriate name for the next changes file, using the
-     * checkpoint and change block sequence number. <p>
+     * Generates an appropriate name for the changes block file, using the
+     * provided checkpoint and changes block sequence numbers. <p>
      * 
-     * @return The next changes file.
+     * @param checkpoint the checkpoint sequence number.
+     * @param changes the changes block sequence number.
+     * @return The changes block file.
      */
-    private File generateChangeBlockName() {
+    private File generateChangeBlockName(long checkpoint, long changes) {
         String name = directory.getPath() + File.separator +
-                      (nextCheckpoint - 1) + "-" + nextChangeBlock + CHANGE_SUFFIX;
+                      checkpoint + "-" + changes + CHANGE_SUFFIX;
         return new File(name);
     }
 
     /**
-     * Generates an appropriate name for the next checkpoint file, using the
-     * checkpoint sequence number. <p>
+     * Generates an appropriate name for the checkpoint file, using the
+     * provided checkpoint sequence number. <p>
      * 
-     * @return The next checkpoint file.
+     * @return The checkpoint file.
      */
-    private File generateCheckpointName() {
+    private File generateCheckpointName(long checkpoint) {
         String name = directory.getPath() + File.separator +
-                      nextCheckpoint + CHECKPOINT_SUFFIX;
+                      checkpoint + CHECKPOINT_SUFFIX;
         return new File(name);
     }
 
@@ -155,7 +157,7 @@ public class ChangeLog {
     public void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException {
         try {
             FileOutputStream fileStream = 
-                new FileOutputStream(generateCheckpointName());
+                new FileOutputStream(generateCheckpointName(nextCheckpoint));
             ObjectOutputStream checkpointStream =
                 new ObjectOutputStream(fileStream);
             checkpointStream.writeObject(checkpoint);
@@ -171,8 +173,8 @@ public class ChangeLog {
             changesStream.flush();
             changesFileDescriptor.sync();
             changesStream.close();
-            FileOutputStream fileStream = 
-                new FileOutputStream(generateChangeBlockName());
+            FileOutputStream fileStream = new FileOutputStream(
+                    generateChangeBlockName(nextCheckpoint - 1, nextChangeBlock));
             changesFileDescriptor = fileStream.getFD();
             changesStream = new ObjectOutputStream(fileStream);
         } catch (IOException e) {
