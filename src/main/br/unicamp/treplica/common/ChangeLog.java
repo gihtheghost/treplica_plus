@@ -21,6 +21,7 @@
 
 package br.unicamp.treplica.common;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
@@ -29,6 +30,10 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.Map.Entry;
 
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
@@ -66,7 +71,7 @@ public class ChangeLog {
      * made. <p>
      * 
      * Ordinary errors found during this process are ignored and necessary
-     * measures are taken to ensure deterministic behaviour after new changes
+     * measures are taken to ensure deterministic behavior after new changes
      * or checkpoints are added to the log, without necessarily correcting
      * the error. Unexpected errors will abort the construction of the
      * persistent log. <p>
@@ -120,6 +125,15 @@ public class ChangeLog {
         return new File(name);
     }
 
+    /**
+     * Locates the latest checkpoint stored in the change log directory, loads
+     * the checkpoint, applies it to the client and updates the local
+     * checkpoint sequence number. <p>
+     *  
+     * @param client the client to receive the loaded checkpoint.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     */
     private void loadLastCheckpoint(ChangeLogClient client)
             throws TreplicaIOException, TreplicaSerializationException {
         File[] files = directory.listFiles();
@@ -153,9 +167,51 @@ public class ChangeLog {
         }
     }
 
+    /**
+     * Locates all the changes blocks to the current loaded checkpoint stored
+     * in the change log directory, loads and applies them to the client and
+     * updates the local change block sequence number. If an error occurs
+     * when reading a change block, this error is considered to be
+     * deterministic and is ignored. <p>
+     *  
+     * @param client the client to receive the loaded changes.
+     */
     private void loadChangeBlocks(ChangeLogClient client) {
-        // TODO Auto-generated method stub
-        
+        File[] files = directory.listFiles();
+        if (files == null) {
+            return;
+        }
+        long lastChkptSequence = nextCheckpoint - 1;
+        TreeMap changeBlocks = new TreeMap();
+        for (int i = 0; i < files.length; i++) {
+            String name = files[i].getName();
+            if (name.matches(lastChkptSequence + "-\\d+\\." + CHANGE_SUFFIX + "$")) {
+                changeBlocks.put(new Long(name.split("[\\-.]", 3)[1]), files[i]);
+            }
+        }
+        if (changeBlocks.size() > 0) {
+            long sequence = -1;
+            for (Iterator i = changeBlocks.entrySet().iterator(); i.hasNext(); ) {
+                Map.Entry entry = (Entry) i.next();
+                sequence = ((Long) entry.getKey()).longValue();
+                try {
+                    ObjectInputStream stream = new ObjectInputStream(
+                            new FileInputStream((File) entry.getValue()));
+                    while (true) {
+                        try {
+                            Serializable change =
+                                (Serializable) stream.readObject();
+                            client.processChange(change);
+                        } catch (EOFException e) {
+                            break;
+                        }
+                    }
+                } catch (IOException e) {
+                } catch (ClassNotFoundException e) {
+                }
+            }
+            nextChangeBlock = sequence + 1;
+        }
     }
 
     /**
