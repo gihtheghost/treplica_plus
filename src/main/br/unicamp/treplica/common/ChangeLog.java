@@ -44,8 +44,8 @@ public class ChangeLog {
     private static final String CHANGE_SUFFIX = ".changes";
     private static final String CHECKPOINT_SUFFIX = ".checkpoint";
     
-    private long lastCheckpoint;
-    private long lastChangeBlock;
+    private long nextCheckpoint;
+    private long nextChangeBlock;
     private File directory;
     private FileDescriptor changesFileDescriptor;
     private ObjectOutputStream changesStream;
@@ -76,8 +76,10 @@ public class ChangeLog {
     public ChangeLog(String directory, ChangeLogClient client)
             throws TreplicaIOException {
         this.directory = new File(directory);
-        lastCheckpoint = 0;
-        lastChangeBlock = 0;
+        nextCheckpoint = 1;
+        nextChangeBlock = 0;
+        loadLastCheckpoint();
+        loadChangeBlocks();
         try {
             FileOutputStream fileStream = 
                 new FileOutputStream(generateChangeBlockName());
@@ -87,17 +89,39 @@ public class ChangeLog {
             throw new TreplicaIOException(e);
         }
     }
-    
+
+    /**
+     * Generates an appropriate name for the next changes file, using the
+     * checkpoint and change block sequence number. <p>
+     * 
+     * @return The next changes file.
+     */
     private File generateChangeBlockName() {
         String name = directory.getPath() + File.separator +
-                      lastCheckpoint + "-" + lastChangeBlock + CHANGE_SUFFIX;
+                      (nextCheckpoint - 1) + "-" + nextChangeBlock + CHANGE_SUFFIX;
         return new File(name);
     }
 
+    /**
+     * Generates an appropriate name for the next checkpoint file, using the
+     * checkpoint sequence number. <p>
+     * 
+     * @return The next checkpoint file.
+     */
     private File generateCheckpointName() {
         String name = directory.getPath() + File.separator +
-                      lastCheckpoint + CHECKPOINT_SUFFIX;
+                      nextCheckpoint + CHECKPOINT_SUFFIX;
         return new File(name);
+    }
+
+    private void loadLastCheckpoint() {
+        // TODO Auto-generated method stub
+        
+    }
+
+    private void loadChangeBlocks() {
+        // TODO Auto-generated method stub
+        
     }
 
     /**
@@ -129,8 +153,6 @@ public class ChangeLog {
      * @throws TreplicaIOException if an I/O error occurs.
      */
     public void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException {
-        lastCheckpoint++;
-        lastChangeBlock = 0;
         try {
             FileOutputStream fileStream = 
                 new FileOutputStream(generateCheckpointName());
@@ -140,11 +162,17 @@ public class ChangeLog {
             checkpointStream.flush();
             fileStream.getFD().sync();
             checkpointStream.close();
-            
+        } catch (IOException e) {
+            throw new TreplicaIOException(e);
+        }
+        nextCheckpoint++;
+        nextChangeBlock = 0;
+        try {
             changesStream.flush();
             changesFileDescriptor.sync();
             changesStream.close();
-            fileStream = new FileOutputStream(generateChangeBlockName());
+            FileOutputStream fileStream = 
+                new FileOutputStream(generateChangeBlockName());
             changesFileDescriptor = fileStream.getFD();
             changesStream = new ObjectOutputStream(fileStream);
         } catch (IOException e) {
