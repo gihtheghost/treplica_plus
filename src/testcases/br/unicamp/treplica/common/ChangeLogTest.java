@@ -46,7 +46,8 @@ public class ChangeLogTest extends TestCase {
     }
 
     public void testWriteChangesNoCheckpoint() throws Exception {
-        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
+        ChangeLog log = 
+            new ChangeLog(TreplicaTestUtil.testDirectory, new TestClient());
         log.writeChange("change1");
         log.writeChange("change2");
         
@@ -60,7 +61,8 @@ public class ChangeLogTest extends TestCase {
     }
     
     public void testWriteCheckpointNoChanges() throws Exception {
-        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
+        ChangeLog log = 
+            new ChangeLog(TreplicaTestUtil.testDirectory, new TestClient());
         log.writeCheckpoint("change1|change2");
         log.writeCheckpoint("change1|change2|change3|change4");
         
@@ -79,7 +81,8 @@ public class ChangeLogTest extends TestCase {
     }
     
     public void testWriteChangesAndCheckpoints() throws Exception {
-        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
+        ChangeLog log = 
+            new ChangeLog(TreplicaTestUtil.testDirectory, new TestClient());
         log.writeChange("change1");
         log.writeChange("change2");
         log.writeCheckpoint("change1|change2");
@@ -194,15 +197,19 @@ public class ChangeLogTest extends TestCase {
         stream.writeObject("change5");
         stream.writeObject("change6");
         stream.close();
+        stream = openOutpuStream("1-2.changes");
+        stream.writeObject("change7");
+        stream.close();
         
         TestClient client = new TestClient();
         new ChangeLog(TreplicaTestUtil.testDirectory, client);
         assertEquals("change1|change2", client.lastCheckpoint);
-        assertEquals(4, client.changes.size());
+        assertEquals(5, client.changes.size());
         assertEquals("change3", client.changes.get(0));
         assertEquals("change4", client.changes.get(1));
         assertEquals("change5", client.changes.get(2));
         assertEquals("change6", client.changes.get(3));
+        assertEquals("change7", client.changes.get(4));
     }
     
     public void testWriteReadChangesNoCheckpoint() throws Exception {
