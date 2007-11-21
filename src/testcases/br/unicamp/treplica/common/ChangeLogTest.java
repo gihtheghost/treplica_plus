@@ -43,58 +43,62 @@ public class ChangeLogTest extends TestCase {
         assertTrue(TreplicaTestUtil.removeTestDirectory());
     }
 
-    public void testWriteEventsNoCheckpoint() throws Exception {
+    public void testWriteChangesNoCheckpoint() throws Exception {
         ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
-        log.writeChange("event1");
-        log.writeChange("event2");
+        log.writeChange("change1");
+        log.writeChange("change2");
         
-        ObjectInputStream stream = openInputStream("0-0.events");
-        assertEquals("event1", stream.readObject());
-        assertEquals("event2", stream.readObject());
+        ObjectInputStream stream = openInputStream("0-0.changes");
+        assertEquals("change1", stream.readObject());
+        assertEquals("change2", stream.readObject());
         try {
             stream.readObject();
             fail("Read extra object.");
         } catch (EOFException e) {}
     }
     
-    public void testWriteCheckpointNoEvents() throws Exception {
+    public void testWriteCheckpointNoChanges() throws Exception {
         ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
-        log.writeCheckpoint("event1|event2");
-        log.writeCheckpoint("event1|event2|event3|event4");
+        log.writeCheckpoint("change1|change2");
+        log.writeCheckpoint("change1|change2|change3|change4");
         
         ObjectInputStream stream = openInputStream("1.checkpoint");
-        assertEquals("event1|event2", stream.readObject());
+        assertEquals("change1|change2", stream.readObject());
         try {
             stream.readObject();
             fail("Read extra object.");
         } catch (EOFException e) {}
         stream = openInputStream("2.checkpoint");
-        assertEquals("event1|event2|event3|event4", stream.readObject());
+        assertEquals("change1|change2|change3|change4", stream.readObject());
         try {
             stream.readObject();
             fail("Read extra object.");
         } catch (EOFException e) {}
     }
     
-    public void testWriteEventsAndCheckpoints() throws Exception {
+    public void testWriteChangesAndCheckpoints() throws Exception {
         ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
-        log.writeChange("event1");
-        log.writeChange("event2");
-        log.writeCheckpoint("event1|event2");
-        log.writeChange("event3");
-        log.writeChange("event4");
-        log.writeCheckpoint("event1|event2|event3|event4");
+        log.writeChange("change1");
+        log.writeChange("change2");
+        log.writeCheckpoint("change1|change2");
+        log.writeChange("change3");
+        log.writeChange("change4");
+        log.writeCheckpoint("change1|change2|change3|change4");
         
-        ObjectInputStream stream = openInputStream("0-0.events");
-        assertEquals("event1", stream.readObject());
-        assertEquals("event2", stream.readObject());
+        ObjectInputStream stream = openInputStream("0-0.changes");
+        assertEquals("change1", stream.readObject());
+        assertEquals("change2", stream.readObject());
         stream = openInputStream("1.checkpoint");
-        assertEquals("event1|event2", stream.readObject());
-        stream = openInputStream("1-0.events");
-        assertEquals("event3", stream.readObject());
-        assertEquals("event4", stream.readObject());
+        assertEquals("change1|change2", stream.readObject());
+        stream = openInputStream("1-0.changes");
+        assertEquals("change3", stream.readObject());
+        assertEquals("change4", stream.readObject());
         stream = openInputStream("2.checkpoint");
-        assertEquals("event1|event2|event3|event4", stream.readObject());
+        assertEquals("change1|change2|change3|change4", stream.readObject());
+    }
+    
+    public void testReadChangesNoCheckpoint() throws IOException {
+        ObjectOutputStream stream = openOutpuStream("0-1.changes");
     }
     
     private ObjectInputStream openInputStream(String name) throws IOException {

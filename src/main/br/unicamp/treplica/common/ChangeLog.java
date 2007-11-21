@@ -41,6 +41,9 @@ import br.unicamp.treplica.TreplicaIOException;
  */
 public class ChangeLog {
     
+    private static final String CHANGE_SUFFIX = ".changes";
+    private static final String CHECKPOINT_SUFFIX = ".checkpoint";
+    
     private long lastCheckpoint;
     private long lastChangeBlock;
     private File directory;
@@ -87,13 +90,13 @@ public class ChangeLog {
     
     private File generateChangeBlockName() {
         String name = directory.getPath() + File.separator +
-                      lastCheckpoint + "-" + lastChangeBlock + ".events";
+                      lastCheckpoint + "-" + lastChangeBlock + CHANGE_SUFFIX;
         return new File(name);
     }
 
     private File generateCheckpointName() {
         String name = directory.getPath() + File.separator +
-                      lastCheckpoint + ".checkpoint";
+                      lastCheckpoint + CHECKPOINT_SUFFIX;
         return new File(name);
     }
 
