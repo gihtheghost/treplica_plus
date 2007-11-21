@@ -24,8 +24,10 @@ package br.unicamp.treplica.common;
 import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
@@ -46,7 +48,7 @@ public class ChangeLogTest extends TestCase {
         log.writeChange("event1");
         log.writeChange("event2");
         
-        ObjectInputStream stream = openStream("0-0.events");
+        ObjectInputStream stream = openInputStream("0-0.events");
         assertEquals("event1", stream.readObject());
         assertEquals("event2", stream.readObject());
         try {
@@ -57,17 +59,17 @@ public class ChangeLogTest extends TestCase {
     
     public void testWriteCheckpointNoEvents() throws Exception {
         ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
-        log.writeCheckpoint("checkpoint1");
-        log.writeCheckpoint("checkpoint2");
+        log.writeCheckpoint("event1|event2");
+        log.writeCheckpoint("event1|event2|event3|event4");
         
-        ObjectInputStream stream = openStream("1.checkpoint");
-        assertEquals("checkpoint1", stream.readObject());
+        ObjectInputStream stream = openInputStream("1.checkpoint");
+        assertEquals("event1|event2", stream.readObject());
         try {
             stream.readObject();
             fail("Read extra object.");
         } catch (EOFException e) {}
-        stream = openStream("2.checkpoint");
-        assertEquals("checkpoint2", stream.readObject());
+        stream = openInputStream("2.checkpoint");
+        assertEquals("event1|event2|event3|event4", stream.readObject());
         try {
             stream.readObject();
             fail("Read extra object.");
@@ -78,26 +80,30 @@ public class ChangeLogTest extends TestCase {
         ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
         log.writeChange("event1");
         log.writeChange("event2");
-        log.writeCheckpoint("checkpoint1");
+        log.writeCheckpoint("event1|event2");
         log.writeChange("event3");
         log.writeChange("event4");
-        log.writeCheckpoint("checkpoint2");
+        log.writeCheckpoint("event1|event2|event3|event4");
         
-        ObjectInputStream stream = openStream("0-0.events");
+        ObjectInputStream stream = openInputStream("0-0.events");
         assertEquals("event1", stream.readObject());
         assertEquals("event2", stream.readObject());
-        stream = openStream("1.checkpoint");
-        assertEquals("checkpoint1", stream.readObject());
-        stream = openStream("1-0.events");
+        stream = openInputStream("1.checkpoint");
+        assertEquals("event1|event2", stream.readObject());
+        stream = openInputStream("1-0.events");
         assertEquals("event3", stream.readObject());
         assertEquals("event4", stream.readObject());
-        stream = openStream("2.checkpoint");
-        assertEquals("checkpoint2", stream.readObject());
+        stream = openInputStream("2.checkpoint");
+        assertEquals("event1|event2|event3|event4", stream.readObject());
     }
     
-    private ObjectInputStream openStream(String name) throws IOException {
+    private ObjectInputStream openInputStream(String name) throws IOException {
         String path = TreplicaTestUtil.testDirectory + File.separator + name;
         return new ObjectInputStream(new FileInputStream(path));
     }
     
+    private ObjectOutputStream openOutpuStream(String name) throws IOException {
+        String path = TreplicaTestUtil.testDirectory + File.separator + name;
+        return new ObjectOutputStream(new FileOutputStream(path));
+    }
 }
