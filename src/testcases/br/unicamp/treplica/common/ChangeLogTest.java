@@ -28,6 +28,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.Serializable;
+import java.util.ArrayList;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
@@ -97,8 +99,150 @@ public class ChangeLogTest extends TestCase {
         assertEquals("change1|change2|change3|change4", stream.readObject());
     }
     
-    public void testReadChangesNoCheckpoint() throws IOException {
-        ObjectOutputStream stream = openOutpuStream("0-1.changes");
+    public void testReadChangesNoCheckpoint() throws Exception {
+        ObjectOutputStream stream = openOutpuStream("0-0.changes");
+        stream.writeObject("change1");
+        stream.writeObject("change2");
+        stream.close();
+        
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertNull(client.lastCheckpoint);
+        assertEquals(2, client.changes.size());
+        assertEquals("change1", client.changes.get(0));
+        assertEquals("change2", client.changes.get(1));
+    }
+    
+    public void testReadCheckpointNoChanges() throws Exception {
+        ObjectOutputStream stream = openOutpuStream("1.checkpoint");
+        stream.writeObject("change1|change2");
+        stream.close();
+        
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertEquals("change1|change2", client.lastCheckpoint);
+        assertEquals(0, client.changes.size());
+    }
+    
+    public void testReadChangesAndCheckpoints1() throws Exception {
+        ObjectOutputStream stream = openOutpuStream("0-0.changes");
+        stream.writeObject("change1");
+        stream.writeObject("change2");
+        stream.close();
+        stream = openOutpuStream("1.checkpoint");
+        stream.writeObject("change1|change2");
+        stream.close();
+        
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertEquals("change1|change2", client.lastCheckpoint);
+        assertEquals(0, client.changes.size());
+    }
+    
+    public void testReadChangesAndCheckpoints2() throws Exception {
+        ObjectOutputStream stream = openOutpuStream("0-0.changes");
+        stream.writeObject("change1");
+        stream.writeObject("change2");
+        stream.close();
+        stream = openOutpuStream("1.checkpoint");
+        stream.writeObject("change1|change2");
+        stream.close();
+        stream = openOutpuStream("1-0.changes");
+        stream.writeObject("change3");
+        stream.writeObject("change4");
+        stream.close();
+        
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertEquals("change1|change2", client.lastCheckpoint);
+        assertEquals(2, client.changes.size());
+        assertEquals("change3", client.changes.get(0));
+        assertEquals("change4", client.changes.get(1));
+    }
+    
+    public void testReadChangesAndCheckpoints3() throws Exception {
+        ObjectOutputStream stream = openOutpuStream("0-0.changes");
+        stream.writeObject("change1");
+        stream.writeObject("change2");
+        stream.close();
+        stream = openOutpuStream("1.checkpoint");
+        stream.writeObject("change1|change2");
+        stream.close();
+        stream = openOutpuStream("1-0.changes");
+        stream.writeObject("change3");
+        stream.writeObject("change4");
+        stream.close();
+        stream = openOutpuStream("2.checkpoint");
+        stream.writeObject("change1|change2|change3|change4");
+        stream.close();
+        
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertEquals("change1|change2|change3|change4", client.lastCheckpoint);
+        assertEquals(0, client.changes.size());
+    }
+    
+    public void testReadManyChanges() throws Exception {
+        ObjectOutputStream stream = openOutpuStream("1.checkpoint");
+        stream.writeObject("change1|change2");
+        stream.close();
+        stream = openOutpuStream("1-0.changes");
+        stream.writeObject("change3");
+        stream.writeObject("change4");
+        stream.close();
+        stream = openOutpuStream("1-1.changes");
+        stream.writeObject("change5");
+        stream.writeObject("change6");
+        stream.close();
+        
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertEquals("change1|change2", client.lastCheckpoint);
+        assertEquals(4, client.changes.size());
+        assertEquals("change3", client.changes.get(0));
+        assertEquals("change4", client.changes.get(1));
+        assertEquals("change5", client.changes.get(2));
+        assertEquals("change6", client.changes.get(3));
+    }
+    
+    public void testWriteReadChangesNoCheckpoint() throws Exception {
+        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
+        log.writeChange("change1");
+        log.writeChange("change2");
+        
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertNull(client.lastCheckpoint);
+        assertEquals(2, client.changes.size());
+        assertEquals("change1", client.changes.get(0));
+        assertEquals("change2", client.changes.get(1));
+    }
+    
+    public void testWriteReadCheckpointNoChanges() throws Exception {
+        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
+        log.writeCheckpoint("change1|change2");
+        log.writeCheckpoint("change1|change2|change3|change4");
+        
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertEquals("change1|change2|change3|change4", client.lastCheckpoint);
+        assertEquals(0, client.changes.size());
+    }
+    
+    public void testWriteReadChangesAndCheckpoints() throws Exception {
+        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, null);
+        log.writeChange("change1");
+        log.writeChange("change2");
+        log.writeCheckpoint("change1|change2");
+        log.writeChange("change3");
+        log.writeChange("change4");
+
+        TestClient client = new TestClient();
+        new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        assertEquals("change1|change2", client.lastCheckpoint);
+        assertEquals(2, client.changes.size());
+        assertEquals("change3", client.changes.get(0));
+        assertEquals("change4", client.changes.get(1));
     }
     
     private ObjectInputStream openInputStream(String name) throws IOException {
@@ -109,5 +253,19 @@ public class ChangeLogTest extends TestCase {
     private ObjectOutputStream openOutpuStream(String name) throws IOException {
         String path = TreplicaTestUtil.testDirectory + File.separator + name;
         return new ObjectOutputStream(new FileOutputStream(path));
+    }
+    
+    protected class TestClient implements ChangeLogClient {
+
+        public ArrayList changes = new ArrayList();
+        public Serializable lastCheckpoint;
+        
+        public void processChange(Serializable change) {
+            changes.add(change);
+        }
+
+        public void processCheckpoint(Serializable checkpoint) {
+            lastCheckpoint = checkpoint;
+        }
     }
 }
