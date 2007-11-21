@@ -245,6 +245,56 @@ public class ChangeLogTest extends TestCase {
         assertEquals("change4", client.changes.get(1));
     }
     
+    public void testReadWriteChangesAndCheckpoints1() throws Exception {
+        ObjectOutputStream outStream = openOutpuStream("0-0.changes");
+        outStream.writeObject("change1");
+        outStream.writeObject("change2");
+        outStream.close();
+        outStream = openOutpuStream("1.checkpoint");
+        outStream.writeObject("change1|change2");
+        outStream.close();
+        
+        TestClient client = new TestClient();
+        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        log.writeChange("change3");
+        log.writeChange("change4");
+        log.writeCheckpoint("change1|change2|change3|change4");
+        log.writeChange("change5");
+        log.writeChange("change6");
+
+        ObjectInputStream inStream = openInputStream("1-0.changes");
+        assertEquals("change3", inStream.readObject());
+        assertEquals("change4", inStream.readObject());
+        inStream = openInputStream("2.checkpoint");
+        assertEquals("change1|change2|change3|change4", inStream.readObject());
+        inStream = openInputStream("2-0.changes");
+        assertEquals("change5", inStream.readObject());
+        assertEquals("change6", inStream.readObject());
+    }
+    
+    public void testReadWriteChangesAndCheckpoints2() throws Exception {
+        ObjectOutputStream outStream = openOutpuStream("1.checkpoint");
+        outStream.writeObject("start");
+        outStream.close();
+        outStream = openOutpuStream("1-0.changes");
+        outStream.writeObject("change1");
+        outStream.writeObject("change2");
+        outStream.close();
+        
+        TestClient client = new TestClient();
+        ChangeLog log = new ChangeLog(TreplicaTestUtil.testDirectory, client);
+        log.writeChange("change3");
+        log.writeChange("change4");
+
+        ObjectInputStream inStream = openInputStream("1-1.changes");
+        assertEquals("change3", inStream.readObject());
+        assertEquals("change4", inStream.readObject());
+        try {
+            inStream.readObject();
+            fail("Read extra object.");
+        } catch (EOFException e) {}
+    }
+    
     private ObjectInputStream openInputStream(String name) throws IOException {
         String path = TreplicaTestUtil.testDirectory + File.separator + name;
         return new ObjectInputStream(new FileInputStream(path));

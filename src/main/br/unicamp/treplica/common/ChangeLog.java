@@ -23,12 +23,15 @@ package br.unicamp.treplica.common;
 
 import java.io.File;
 import java.io.FileDescriptor;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
 
 import br.unicamp.treplica.TreplicaIOException;
+import br.unicamp.treplica.TreplicaSerializationException;
 
 /**
  * This class implements a persistent log of changes to an object, with support
@@ -41,8 +44,8 @@ import br.unicamp.treplica.TreplicaIOException;
  */
 public class ChangeLog {
     
-    private static final String CHANGE_SUFFIX = ".changes";
-    private static final String CHECKPOINT_SUFFIX = ".checkpoint";
+    private static final String CHANGE_SUFFIX = "changes";
+    private static final String CHECKPOINT_SUFFIX = "checkpoint";
     
     private long nextCheckpoint;
     private long nextChangeBlock;
@@ -71,15 +74,16 @@ public class ChangeLog {
      * @param directory the directory where this persistent log stores its
      *                  data.
      * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      * @see ChangeLogClient
      */
     public ChangeLog(String directory, ChangeLogClient client)
-            throws TreplicaIOException {
+            throws TreplicaIOException, TreplicaSerializationException {
         this.directory = new File(directory);
         nextCheckpoint = 1;
         nextChangeBlock = 0;
-        loadLastCheckpoint();
-        loadChangeBlocks();
+        loadLastCheckpoint(client);
+        loadChangeBlocks(client);
         try {
             FileOutputStream fileStream = new FileOutputStream(
                     generateChangeBlockName(nextCheckpoint - 1, nextChangeBlock));
@@ -100,7 +104,7 @@ public class ChangeLog {
      */
     private File generateChangeBlockName(long checkpoint, long changes) {
         String name = directory.getPath() + File.separator +
-                      checkpoint + "-" + changes + CHANGE_SUFFIX;
+                      checkpoint + "-" + changes + "." + CHANGE_SUFFIX;
         return new File(name);
     }
 
@@ -112,16 +116,44 @@ public class ChangeLog {
      */
     private File generateCheckpointName(long checkpoint) {
         String name = directory.getPath() + File.separator +
-                      checkpoint + CHECKPOINT_SUFFIX;
+                      checkpoint + "." + CHECKPOINT_SUFFIX;
         return new File(name);
     }
 
-    private void loadLastCheckpoint() {
-        // TODO Auto-generated method stub
-        
+    private void loadLastCheckpoint(ChangeLogClient client)
+            throws TreplicaIOException, TreplicaSerializationException {
+        File[] files = directory.listFiles();
+        if (files == null) {
+            return;
+        }
+        long lastChkptSequence = 0;
+        File lastChkptFile = null;
+        for (int i = 0; i < files.length; i++) {
+            String name = files[i].getName();
+            if (name.matches("\\d+\\." + CHECKPOINT_SUFFIX + "$")) {
+                long sequence = Long.parseLong(name.split("\\.", 2)[0]);
+                if (sequence > lastChkptSequence) {
+                    lastChkptSequence = sequence;
+                    lastChkptFile = files[i];
+                }
+            }
+        }
+        if (lastChkptFile != null) {
+            try {
+                ObjectInputStream stream = 
+                    new ObjectInputStream(new FileInputStream(lastChkptFile));
+                Serializable checkpoint = (Serializable) stream.readObject();
+                client.processCheckpoint(checkpoint);
+            } catch (IOException e) {
+                throw new TreplicaIOException(e);
+            } catch (ClassNotFoundException e) {
+                throw new TreplicaSerializationException(e);
+            }
+            nextCheckpoint = lastChkptSequence + 1;
+        }
     }
 
-    private void loadChangeBlocks() {
+    private void loadChangeBlocks(ChangeLogClient client) {
         // TODO Auto-generated method stub
         
     }
