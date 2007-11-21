@@ -30,7 +30,7 @@ import java.io.ObjectInputStream;
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
 
-public class PersistentLogTest extends TestCase {
+public class ChangeLogTest extends TestCase {
 
     protected void setUp() {
         assertTrue(TreplicaTestUtil.removeTestDirectory());
