@@ -31,9 +31,8 @@ import br.unicamp.treplica.ProcessId;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Ledger {
+public class TransientLedger implements AbstractLedger {
 
-    public static final long NULL_COUNTER = -1;
     public static final long FIRST_COUNTER = 0;
     
     private ProcessId id;
@@ -50,7 +49,7 @@ public class Ledger {
      * 
      * @param id this process id, used to create ballots.
      */
-    public Ledger(ProcessId id) {
+    public TransientLedger(ProcessId id) {
         this.id = id;
         nextBallotCounter = FIRST_COUNTER;
         decrees = new ArrayList();
@@ -61,24 +60,16 @@ public class Ledger {
         lastDecidedDecree = NULL_COUNTER;
     }
 
-    /**
-     * Returns the last ballot the owner of this ledger has initiated for a
-     * specified decree. If the decree isn't active, it is activated. <p>
-     * 
-     * @param decreeNumber the decree number.
-     * @return the last ballot number the owner of this ledger has initiated.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#getLastTried(long)
      */
     public BallotNumber getLastTried(long decreeNumber) {
         activateDecree(decreeNumber);
         return ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).lastTried;
     }
     
-    /**
-     * Registers the last ballot the owner of this ledger has initiated for a
-     * specified decree. If the decree isn't active, it is activated. <p>  
-     * 
-     * @param decreeNumber the decree number.
-     * @param ballot the ballot number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#setLastTried(long, br.unicamp.treplica.paxos.BallotNumber)
      */
     public void setLastTried(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
@@ -86,44 +77,30 @@ public class Ledger {
         decree.lastTried = ballot;
     }
 
-    /**
-     * Returns the last ballot the owner of this ledger has initiated for
-     * all inactive decrees. <p>
-     * 
-     * @return the last ballot number the owner of this ledger has initiated.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#getInactiveLastTried()
      */
     public BallotNumber getInactiveLastTried() {
         return inactiveLastTried;
     }
     
-    /**
-     * Registers the last ballot the owner of this ledger has initiated for
-     * all inactive decrees. <p>
-     * 
-     * @param ballot the ballot number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#setInactiveLastTried(br.unicamp.treplica.paxos.BallotNumber)
      */
     public void setInactiveLastTried(BallotNumber ballot) {
         inactiveLastTried = ballot;
     }
     
-    /**
-     * Returns the current ballot the owner of this ledger has promised to vote,
-     * for a specified decree. If the decree isn't active, it is activated. <p>  
-     * 
-     * @param decreeNumber the decree number.
-     * @return the ballot number the owner of this ledger has promised to vote.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#getNextBallot(long)
      */
     public BallotNumber getNextBallot(long decreeNumber) {
         activateDecree(decreeNumber);
         return ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).nextBallot;
     }
     
-    /**
-     * Registers the current ballot the owner of this ledger has promised to vote,
-     * for a specified decree. If the decree isn't active, it is activated. <p>
-     * 
-     * @param decreeNumber the decree number.
-     * @param ballot the ballot number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#setNextBallot(long, br.unicamp.treplica.paxos.BallotNumber)
      */
     public void setNextBallot(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
@@ -131,34 +108,22 @@ public class Ledger {
         decree.nextBallot = ballot;
     }
     
-    /**
-     * Returns the current ballot the owner of this ledger has promised to vote,
-     * for all inactive decrees. <p>
-     * 
-     * @return the current ballot number the owner of this ledger has promised to vote.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#getInactiveNextBallot()
      */
     public BallotNumber getInactiveNextBallot() {
         return inactiveNextBallot;
     }
     
-    /**
-     * Registers the current ballot the owner of this ledger has promised to vote,
-     * for all inactive decrees. <p>
-     * 
-     * @param ballot the ballot number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#setInactiveNextBallot(br.unicamp.treplica.paxos.BallotNumber)
      */
     public void setInactiveNextBallot(BallotNumber ballot) {
         inactiveNextBallot = ballot;
     }
     
-    /**
-     * Returns the last vote the owner of this ledger has cast for a
-     * specified decree. <p> 
-     * 
-     * @param decreeNumber the decree number.
-     * @return the last vote the owner of this ledger has cast;
-     *         <code>null</code> if no vote was cast or if the decree
-     *         is inactive.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#getPrevVote(long)
      */
     public Vote getPrevVote(long decreeNumber) {
         Vote vote = null;
@@ -168,12 +133,8 @@ public class Ledger {
         return vote;
     }
     
-    /**
-     * Returns the last vote the owner of this ledger has cast for a
-     * specified decree. This method does nothing if the decree is inactive. <p>
-     * 
-     * @param decreeNumber the decree number.
-     * @param vote the vote.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#setPrevVote(long, br.unicamp.treplica.paxos.Vote)
      */
     public void setPrevVote(long decreeNumber, Vote vote) {
         if (isActive(decreeNumber)) {
@@ -182,18 +143,8 @@ public class Ledger {
         }        
     }
     
-    /**
-     * Returns the winning proposal for a decree. This method returns 
-     * <code>null</code> when the decree is undecided, however it also
-     * returns <code>null</code> when the <code>null</code> proposal
-     * is decided. To discover is a decree is decided use the
-     * <code>isDecided(long)</code> method. <p>
-     * 
-     * @param decreeNumber the decree number.
-     * @return the winning proposal for a decree;
-     *         <code>null</code> if no vote has won, if the decree
-     *         is inactive or if the <code>null</code> proposal was decided.
-     * @see Ledger#isDecided(long)
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#read(long)
      */
     public Proposal read(long decreeNumber) {
         Proposal proposal = null;
@@ -203,12 +154,8 @@ public class Ledger {
         return proposal;
     }
 
-    /**
-     * Registers the winning vote for a decree. If the decree isn't active,
-     * it is activated. <p>
-     * 
-     * @param decreeNumber the decree number.
-     * @param proposal the winning proposal.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#write(long, br.unicamp.treplica.paxos.Proposal)
      */
     public void write(long decreeNumber, Proposal proposal) {
         activateDecree(decreeNumber);
@@ -226,31 +173,22 @@ public class Ledger {
         }
     }
     
-    /**
-     * Generates a unique classic ballot number higher than all ballots created
-     * by previous invocations of this method. <p>
-     * 
-     * @return a unique classic ballot number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#generateNextClassicBallotNumber()
      */
     public BallotNumber generateNextClassicBallotNumber() {
         return new BallotNumber(id, nextBallotCounter++);
     }
     
-    /**
-     * Generates a unique fast ballot number higher than all ballots created
-     * by previous invocations of this method. <p>
-     * 
-     * @return a unique fast ballot number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#generateNextFastBallotNumber()
      */
     public BallotNumber generateNextFastBallotNumber() {
         return new BallotNumber(id, nextBallotCounter++, true);
     }
     
-    /**
-     * Ensures that the next ballot number generated will be higher than all
-     * ballots created and higher than the provided ballot. <p>
-     * 
-     * @param ballot the reference ballot. 
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#ensureHigherBallotNumber(br.unicamp.treplica.paxos.BallotNumber)
      */
     public void ensureHigherBallotNumber(BallotNumber ballot) {
         if (ballot.getCounter() >= nextBallotCounter) {
@@ -258,51 +196,37 @@ public class Ledger {
         }
     }
 
-    /**
-     * Returns the number of the active decree with the highest number. <p>
-     *  
-     * @return the number of the active decree with the highest number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#lastActiveDecree()
      */
     public long lastActiveDecree() {
         return lastActiveDecree;
     }
     
-    /**
-     * Returns the number of the undecided decree with the lowest number. <p>
-     * 
-     * @return the number of the undecided decree with the lowest number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#firstUndecidedDecree()
      */
     public long firstUndecidedDecree() {
         return firstUndecidedDecree;
     }
     
-    /**
-     * Returns the number of the decided decree with the highest number. <p>
-     * 
-     * @return the number of the decided decree with the highest number.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#lastDecidedDecree()
      */
     public long lastDecidedDecree() {
         return lastDecidedDecree;
     }
 
-    /**
-     * Indicates if a decree is active. <p>
-     * 
-     * @param decreeNumber the decree number.
-     * @return <code>true</code> if the decree is active;
-     *         <code>false</code> otherwise.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#isActive(long)
      */
     public boolean isActive(long decreeNumber) {
         int index = decreeNumberToIndex(decreeNumber);
         return index < decrees.size() && decrees.get(index) != null;
     }
     
-    /**
-     * Indicates is a decree is decided. <p>
-     * 
-     * @param decreeNumber the decree number.
-     * @return <code>true</code> if the decree is decided;
-     *         <code>false</code> otherwise.
+    /* (non-Javadoc)
+     * @see br.unicamp.treplica.paxos.AbstractLedger#isDecided(long)
      */
     public boolean isDecided(long decreeNumber) {
         boolean decided = false;

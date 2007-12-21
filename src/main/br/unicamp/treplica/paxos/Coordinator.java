@@ -51,7 +51,7 @@ public class Coordinator {
 
     private int state;
     private Transport transport;
-    private Ledger ledger;
+    private AbstractLedger ledger;
     private int classicMajority;
     private int fastMajority;
     private int roundtrip;
@@ -76,7 +76,7 @@ public class Coordinator {
      * @param roundtrip the time to wait for replies from the other processes.
      * @param useFast indicates if this coordinator will start fast ballots.
      */
-    public Coordinator(Transport transport, Ledger ledger, int classicMajority,
+    public Coordinator(Transport transport, AbstractLedger ledger, int classicMajority,
             int fastMajority, int roundtrip, boolean useFast) {
         state = INACTIVE;
         this.transport = transport;

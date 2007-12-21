@@ -1,0 +1,182 @@
+package br.unicamp.treplica.paxos;
+
+public interface AbstractLedger {
+
+    public static final long NULL_COUNTER = -1;
+
+    /**
+     * Returns the last ballot the owner of this ledger has initiated for a
+     * specified decree. If the decree isn't active, it is activated. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @return the last ballot number the owner of this ledger has initiated.
+     */
+    public abstract BallotNumber getLastTried(long decreeNumber);
+
+    /**
+     * Registers the last ballot the owner of this ledger has initiated for a
+     * specified decree. If the decree isn't active, it is activated. <p>  
+     * 
+     * @param decreeNumber the decree number.
+     * @param ballot the ballot number.
+     */
+    public abstract void setLastTried(long decreeNumber, BallotNumber ballot);
+
+    /**
+     * Returns the last ballot the owner of this ledger has initiated for
+     * all inactive decrees. <p>
+     * 
+     * @return the last ballot number the owner of this ledger has initiated.
+     */
+    public abstract BallotNumber getInactiveLastTried();
+
+    /**
+     * Registers the last ballot the owner of this ledger has initiated for
+     * all inactive decrees. <p>
+     * 
+     * @param ballot the ballot number.
+     */
+    public abstract void setInactiveLastTried(BallotNumber ballot);
+
+    /**
+     * Returns the current ballot the owner of this ledger has promised to vote,
+     * for a specified decree. If the decree isn't active, it is activated. <p>  
+     * 
+     * @param decreeNumber the decree number.
+     * @return the ballot number the owner of this ledger has promised to vote.
+     */
+    public abstract BallotNumber getNextBallot(long decreeNumber);
+
+    /**
+     * Registers the current ballot the owner of this ledger has promised to vote,
+     * for a specified decree. If the decree isn't active, it is activated. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @param ballot the ballot number.
+     */
+    public abstract void setNextBallot(long decreeNumber, BallotNumber ballot);
+
+    /**
+     * Returns the current ballot the owner of this ledger has promised to vote,
+     * for all inactive decrees. <p>
+     * 
+     * @return the current ballot number the owner of this ledger has promised to vote.
+     */
+    public abstract BallotNumber getInactiveNextBallot();
+
+    /**
+     * Registers the current ballot the owner of this ledger has promised to vote,
+     * for all inactive decrees. <p>
+     * 
+     * @param ballot the ballot number.
+     */
+    public abstract void setInactiveNextBallot(BallotNumber ballot);
+
+    /**
+     * Returns the last vote the owner of this ledger has cast for a
+     * specified decree. <p> 
+     * 
+     * @param decreeNumber the decree number.
+     * @return the last vote the owner of this ledger has cast;
+     *         <code>null</code> if no vote was cast or if the decree
+     *         is inactive.
+     */
+    public abstract Vote getPrevVote(long decreeNumber);
+
+    /**
+     * Returns the last vote the owner of this ledger has cast for a
+     * specified decree. This method does nothing if the decree is inactive. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @param vote the vote.
+     */
+    public abstract void setPrevVote(long decreeNumber, Vote vote);
+
+    /**
+     * Returns the winning proposal for a decree. This method returns 
+     * <code>null</code> when the decree is undecided, however it also
+     * returns <code>null</code> when the <code>null</code> proposal
+     * is decided. To discover is a decree is decided use the
+     * <code>isDecided(long)</code> method. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @return the winning proposal for a decree;
+     *         <code>null</code> if no vote has won, if the decree
+     *         is inactive or if the <code>null</code> proposal was decided.
+     * @see AbstractLedger#isDecided(long)
+     */
+    public abstract Proposal read(long decreeNumber);
+
+    /**
+     * Registers the winning vote for a decree. If the decree isn't active,
+     * it is activated. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @param proposal the winning proposal.
+     */
+    public abstract void write(long decreeNumber, Proposal proposal);
+
+    /**
+     * Generates a unique classic ballot number higher than all ballots created
+     * by previous invocations of this method. <p>
+     * 
+     * @return a unique classic ballot number.
+     */
+    public abstract BallotNumber generateNextClassicBallotNumber();
+
+    /**
+     * Generates a unique fast ballot number higher than all ballots created
+     * by previous invocations of this method. <p>
+     * 
+     * @return a unique fast ballot number.
+     */
+    public abstract BallotNumber generateNextFastBallotNumber();
+
+    /**
+     * Ensures that the next ballot number generated will be higher than all
+     * ballots created and higher than the provided ballot. <p>
+     * 
+     * @param ballot the reference ballot. 
+     */
+    public abstract void ensureHigherBallotNumber(BallotNumber ballot);
+
+    /**
+     * Returns the number of the active decree with the highest number. <p>
+     *  
+     * @return the number of the active decree with the highest number.
+     */
+    public abstract long lastActiveDecree();
+
+    /**
+     * Returns the number of the undecided decree with the lowest number. <p>
+     * 
+     * @return the number of the undecided decree with the lowest number.
+     */
+    public abstract long firstUndecidedDecree();
+
+    /**
+     * Returns the number of the decided decree with the highest number. <p>
+     * 
+     * @return the number of the decided decree with the highest number.
+     */
+    public abstract long lastDecidedDecree();
+
+    /**
+     * Indicates if a decree is active. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @return <code>true</code> if the decree is active;
+     *         <code>false</code> otherwise.
+     */
+    public abstract boolean isActive(long decreeNumber);
+
+    /**
+     * Indicates if a decree is decided. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @return <code>true</code> if the decree is decided;
+     *         <code>false</code> otherwise.
+     */
+    public abstract boolean isDecided(long decreeNumber);
+
+}

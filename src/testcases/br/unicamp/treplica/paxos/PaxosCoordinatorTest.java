@@ -29,13 +29,6 @@ import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.TestProcessId;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.common.Transport;
-import br.unicamp.treplica.paxos.BallotNumber;
-import br.unicamp.treplica.paxos.Coordinator;
-import br.unicamp.treplica.paxos.CoordinatorBallot;
-import br.unicamp.treplica.paxos.Ledger;
-import br.unicamp.treplica.paxos.PaxosMessage;
-import br.unicamp.treplica.paxos.Proposal;
-import br.unicamp.treplica.paxos.Vote;
 
 public class PaxosCoordinatorTest extends TestCase {
 
@@ -162,7 +155,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testSimpleActivationClassic() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, false);
         
         coordinator.activate();
@@ -179,7 +172,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(1));
         coordinator.processMessage(m, new TestProcessId(2));
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
@@ -198,7 +191,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testSimpleActivationFast() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, true);
         
         coordinator.activate();
@@ -215,7 +208,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(1));
         coordinator.processMessage(m, new TestProcessId(2));
         assertNull(t.receiveMessage());
@@ -234,7 +227,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testDoubleActivation() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, true);
         
         coordinator.activate();
@@ -253,7 +246,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testDeactivation1()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 10, true);
         
         coordinator.activate();
@@ -273,7 +266,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testDeactivation2()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         l.getLastTried(0);
         Coordinator coordinator = activate(t, l, 2, 3, 10, true);
     
@@ -291,7 +284,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLastVoteClassic1() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, false);
         coordinator.activate();
@@ -320,7 +313,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         
         messages = new ArrayList();
@@ -329,7 +322,7 @@ public class PaxosCoordinatorTest extends TestCase {
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(4));
         
         assertTrue(l.isDecided(0));
@@ -356,7 +349,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLastVoteFast1() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, true);
         coordinator.activate();
@@ -385,7 +378,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         
         messages = new ArrayList();
@@ -394,7 +387,7 @@ public class PaxosCoordinatorTest extends TestCase {
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(4));
         assertNull(t.receiveMessage());
         coordinator.processMessage(m, new TestProcessId(5));
@@ -427,7 +420,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testActivationLastVoteClassic2()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 10, false);
         coordinator.activate();
@@ -444,13 +437,13 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(2));
 
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         
         Thread.sleep(20);
@@ -470,7 +463,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testActivationLastVoteFast2()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 10, true);
         coordinator.activate();
@@ -487,7 +480,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(2));
         coordinator.processMessage(m, new TestProcessId(3));
         assertNull(t.receiveMessage());
@@ -495,7 +488,7 @@ public class PaxosCoordinatorTest extends TestCase {
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(4));
         
         m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -519,7 +512,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLastVoteClassic3() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         l.setLastTried(0, previousBallot);
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, false);
@@ -536,7 +529,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         coordinator.processMessage(m, new TestProcessId(4));
         
@@ -556,7 +549,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLastVoteFast3() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         l.setLastTried(0, previousBallot);
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, true);
@@ -573,7 +566,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         coordinator.processMessage(m, new TestProcessId(4));
         assertNull(t.receiveMessage());
@@ -599,7 +592,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLastVoteClassic4() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextFastBallotNumber();
         Coordinator coordinator = new Coordinator(t, l, 3, 4, 1000, false);
         coordinator.activate();
@@ -622,7 +615,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(1));
         coordinator.processMessage(m, new TestProcessId(2));
         
@@ -631,7 +624,7 @@ public class PaxosCoordinatorTest extends TestCase {
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         
         m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -649,7 +642,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLastVoteFast4() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextFastBallotNumber();
         Coordinator coordinator = new Coordinator(t, l, 3, 4, 1000, true);
         coordinator.activate();
@@ -672,7 +665,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(1));
         coordinator.processMessage(m, new TestProcessId(2));
         
@@ -681,7 +674,7 @@ public class PaxosCoordinatorTest extends TestCase {
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         
         assertNull(t.receiveMessage());
@@ -691,7 +684,7 @@ public class PaxosCoordinatorTest extends TestCase {
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(4));
         
         m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -715,7 +708,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testActivationLargerBallotClassic1()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 10, false);
         coordinator.activate();
@@ -730,13 +723,13 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE, 
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(2));
 
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         
         Thread.sleep(20);
@@ -758,7 +751,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testActivationLargerBallotFast1()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 10, true);
         coordinator.activate();
@@ -773,13 +766,13 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE, 
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(2));
 
         extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
         coordinator.processMessage(m, new TestProcessId(3));
         coordinator.processMessage(m, new TestProcessId(4));
         
@@ -804,7 +797,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLargerBallotClassic2() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, false);
         coordinator.activate();
@@ -813,7 +806,7 @@ public class PaxosCoordinatorTest extends TestCase {
         assertFalse(m.getBallotNumber().isFast());
         assertTrue(b.compareTo(nextBallot) > 0);
         
-        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, AbstractLedger.NULL_COUNTER,
                              b, null, null);
         coordinator.processMessage(m, new TestProcessId(2));
 
@@ -825,7 +818,7 @@ public class PaxosCoordinatorTest extends TestCase {
         assertNull(m.getVote());
         assertNull(m.getProposal());
         
-        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, AbstractLedger.NULL_COUNTER,
                 b, null, null);
         coordinator.processMessage(m, new TestProcessId(2));
         assertNull(t.receiveMessage());
@@ -837,7 +830,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLargerBallotFast2() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
         Coordinator coordinator = new Coordinator(t, l, 2, 3, 1000, true);
         coordinator.activate();
@@ -846,7 +839,7 @@ public class PaxosCoordinatorTest extends TestCase {
         assertTrue(m.getBallotNumber().isFast());
         assertTrue(b.compareTo(nextBallot) > 0);
         
-        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, AbstractLedger.NULL_COUNTER,
                              b, null, null);
         coordinator.processMessage(m, new TestProcessId(2));
 
@@ -858,7 +851,7 @@ public class PaxosCoordinatorTest extends TestCase {
         assertNull(m.getVote());
         assertNull(m.getProposal());
         
-        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+        m = new PaxosMessage(PaxosMessage.LARGER_BALLOT, AbstractLedger.NULL_COUNTER,
                 b, null, null);
         coordinator.processMessage(m, new TestProcessId(2));
         assertNull(t.receiveMessage());
@@ -872,7 +865,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testActivationUndecided()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         l.write(1, null);
         l.getLastTried(2);
         Coordinator coordinator = activate(t, l, 2, 3, 10, true);
@@ -897,7 +890,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testActivationTimeout() 
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 3, 4, 150, true);
         coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
@@ -905,7 +898,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
+                AbstractLedger.NULL_COUNTER, nextBallot, null, null, extraData);
 
         coordinator.processMessage(m, new TestProcessId(1));
         Thread.sleep(76);
@@ -928,7 +921,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testActivationTimeoutBeforeLastvote() 
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = new Coordinator(t, l, 3, 4, 150, true);
         coordinator.activate();
         t.receiveMessage().getPayload();
@@ -947,7 +940,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testPassClassic1() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Proposal p1 = new Proposal(t.getId(), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(1), 1, new Integer(42));
         l.write(0, p1);
@@ -987,7 +980,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testPassFast1() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Proposal p1 = new Proposal(t.getId(), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(1), 1, new Integer(42));
         l.write(0, p1);
@@ -1028,7 +1021,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testPassClassic2() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(42));
         Coordinator coordinator = activate(t, l, 2, 3, 10, false);
         l.getLastTried(0);
@@ -1052,7 +1045,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testPassFast2() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(42));
         Coordinator coordinator = activate(t, l, 2, 3, 10, true);
         l.getLastTried(0);
@@ -1078,7 +1071,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testLastVoteClassic() 
             throws InterruptedException, TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         l.getLastTried(0);
         Coordinator coordinator = activate(t, l, 2, 3, 10, true);
@@ -1117,7 +1110,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testLastVoteFast()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextFastBallotNumber();
         l.getLastTried(0);
         Coordinator coordinator = activate(t, l, 3, 4, 10, true);
@@ -1161,7 +1154,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testSlowVoteSequence()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         l.getLastTried(0);
         Coordinator coordinator = activate(t, l, 2, 3, 10, true);
@@ -1204,7 +1197,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testLargerBallot() throws TreplicaException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber b = new BallotNumber(new TestProcessId(1), 42);
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         Coordinator coordinator = activate(t, l, 2, 3, 1000, true);
@@ -1239,7 +1232,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testClassicFastVoteSequence() 
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = activate(t, l, 2, 3, 10, false);
         BallotNumber nextBallot = l.getInactiveLastTried();
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
@@ -1266,7 +1259,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testIgnoreAfterMajority()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
         l.getLastTried(0);
         Coordinator coordinator = activate(t, l, 2, 3, 10, true);
@@ -1297,7 +1290,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testRestart() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = activate(t, l, 2, 3, 10, false);
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         
@@ -1334,7 +1327,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testRestartTimeout()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        Ledger l = new Ledger(t.getId());
+        AbstractLedger l = new TransientLedger(t.getId());
         Coordinator coordinator = activate(t, l, 2, 3, 100, false);
         Proposal p = new Proposal(t.getId(), 1, new Integer(666));
         
@@ -1365,7 +1358,7 @@ public class PaxosCoordinatorTest extends TestCase {
         assertTrue(nextBallot.compareTo(m.getBallotNumber()) < 0);
     }
     
-    private static Coordinator activate(Transport transport, Ledger ledger,
+    private static Coordinator activate(Transport transport, AbstractLedger ledger,
             int classicMajority, int fastMajority, int timeout, boolean fast)
             throws TreplicaException {
         Coordinator coordinator = new Coordinator(transport, ledger,
@@ -1375,7 +1368,7 @@ public class PaxosCoordinatorTest extends TestCase {
         HashMap extraData = new HashMap();
         extraData.put(PaxosMessage.EXTRA_MESSAGES, new ArrayList());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                Ledger.NULL_COUNTER, m.getBallotNumber(), null, null, extraData);
+                AbstractLedger.NULL_COUNTER, m.getBallotNumber(), null, null, extraData);
         int majority = fast ? fastMajority : classicMajority;
         for (int i = 1; i <= majority; i++) {
             coordinator.processMessage(m, new TestProcessId(i));
