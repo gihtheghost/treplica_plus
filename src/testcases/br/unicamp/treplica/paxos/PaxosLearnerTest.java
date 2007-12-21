@@ -123,7 +123,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testVotedClassic1() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
@@ -165,7 +165,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testVotedFast1() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
@@ -209,7 +209,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testVotedClassic2() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
@@ -241,7 +241,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testVotedFast2() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 5, 3, 4, 1000);
 
@@ -282,7 +282,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testVotedClassicNullProposal() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
@@ -302,7 +302,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testVotedFastNullProposal() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
@@ -324,7 +324,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testVotedFastCollision() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
@@ -347,7 +347,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testSuccess() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
@@ -384,7 +384,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testSuccessNullProposal() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
@@ -402,7 +402,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testGapTimeout() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
@@ -431,7 +431,7 @@ public class PaxosLearnerTest extends TestCase {
     public void testOrderSuccessClassic()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
@@ -467,7 +467,7 @@ public class PaxosLearnerTest extends TestCase {
     public void testOrderSuccessFast()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -506,7 +506,7 @@ public class PaxosLearnerTest extends TestCase {
     public void testOderClassicBallot()
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
@@ -542,7 +542,7 @@ public class PaxosLearnerTest extends TestCase {
     public void testOrderFastBallot() 
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -582,7 +582,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderFastOrClassic1() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
@@ -602,7 +602,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderFastOrClassic2() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -627,7 +627,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderFastOrClassic3() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -652,7 +652,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderFastOrClassic4() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -679,7 +679,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderFastOrClassic5() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot1 = l.generateNextFastBallotNumber();
@@ -707,7 +707,7 @@ public class PaxosLearnerTest extends TestCase {
     public void testDoubleOrderClassic()
             throws TreplicaIOException, TreplicaSerializationException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
 
@@ -729,7 +729,7 @@ public class PaxosLearnerTest extends TestCase {
     public void testDoubleOrderFast()
             throws TreplicaIOException, TreplicaSerializationException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -756,7 +756,7 @@ public class PaxosLearnerTest extends TestCase {
     public void testOrderTimeoutClassic() 
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
@@ -783,7 +783,7 @@ public class PaxosLearnerTest extends TestCase {
     public void testOrderTimeoutFast() 
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -814,7 +814,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderEarlyTimeoutClassic() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         
@@ -832,7 +832,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderEarlyTimeoutFast() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -856,7 +856,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderAndGapTimeout() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 10);
 
@@ -892,7 +892,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderDecreeTakenClassic1() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
@@ -932,7 +932,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderDecreeTakenFast1() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -978,7 +978,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderDecreeTakenClassic2() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         
@@ -1004,7 +1004,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderDecreeTakenFast2() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -1038,7 +1038,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderCollisionFast() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         LinkedList q = new LinkedList();
         Learner learner = new Learner(t, l, q, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -1077,7 +1077,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testRestoredLedger() throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(2), 1, new Integer(42));
         l.write(0, p1);

@@ -66,7 +66,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
         transport = new UDPTransport();
-        AbstractLedger ledger = new TransientLedger(transport.getId());
+        Ledger ledger = new TransientLedger(transport.getId());
         election = new Election(transport, roundtrip, this);
         coordinator = new Coordinator(transport, ledger, classicMajority,
                                       fastMajority, roundtrip, fast);

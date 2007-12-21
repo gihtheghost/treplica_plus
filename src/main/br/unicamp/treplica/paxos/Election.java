@@ -106,7 +106,7 @@ public class Election  {
             throws TreplicaIOException, TreplicaSerializationException {
         if (transport.getId().equals(leader)) {
             PaxosMessage message =
-                new PaxosMessage(PaxosMessage.LEADER, AbstractLedger.NULL_COUNTER,
+                new PaxosMessage(PaxosMessage.LEADER, Ledger.NULL_COUNTER,
                                  null, null, null);
             transport.sendMessage(message);
         } else if ((System.currentTimeMillis() - leaderTimestamp) > delta) {

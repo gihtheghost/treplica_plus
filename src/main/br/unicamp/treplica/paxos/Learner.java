@@ -52,7 +52,7 @@ import br.unicamp.treplica.common.Transport;
 public class Learner {
     
     private Transport transport;
-    private AbstractLedger ledger;
+    private Ledger ledger;
     private HashMap pendingProposals;
     private HashMap pendingBallots;
     private long nextToDeliver;
@@ -81,7 +81,7 @@ public class Learner {
      *                     Paxos majority.
      * @param timeToPass the time to wait for a decree to pass.
      */
-    public Learner(Transport transport, AbstractLedger ledger, LinkedList messageQueue,
+    public Learner(Transport transport, Ledger ledger, LinkedList messageQueue,
                    int maxProcesses, int classicMajority, int fastMajority,
                    int timeToPass) {
         this.transport = transport;

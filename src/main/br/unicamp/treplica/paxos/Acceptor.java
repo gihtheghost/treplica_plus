@@ -39,7 +39,7 @@ import br.unicamp.treplica.common.Transport;
 public class Acceptor {
     
     private Transport transport;
-    private AbstractLedger ledger;
+    private Ledger ledger;
     
     /**
      * Creates an acceptor that sends messages through the provided
@@ -48,7 +48,7 @@ public class Acceptor {
      * @param transport the transport to send messages.
      * @param ledger the ledger.
      */
-    public Acceptor(Transport transport, AbstractLedger ledger) {
+    public Acceptor(Transport transport, Ledger ledger) {
         this.transport = transport;
         this.ledger = ledger;
     }
@@ -158,13 +158,13 @@ public class Acceptor {
             HashMap extraData = new HashMap();
             extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
             PaxosMessage reply = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                    AbstractLedger.NULL_COUNTER, message.getBallotNumber(), null,
+                    Ledger.NULL_COUNTER, message.getBallotNumber(), null,
                     null, extraData);
             transport.sendMessage(reply, sender);
         } else if (nextBallotInactive != null && 
                    ! nextBallotInactive.getId().equals(message.getBallotNumber().getId())) {
             PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
-                AbstractLedger.NULL_COUNTER, nextBallotInactive, null, null);
+                Ledger.NULL_COUNTER, nextBallotInactive, null, null);
             transport.sendMessage(reply, sender);
         }
     }

@@ -30,7 +30,7 @@ public class PaxosLedgerTest extends TestCase {
     }
 
     public void testGenerateBallot() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         BallotNumber b1 = l.generateNextClassicBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         BallotNumber b3 = l.generateNextFastBallotNumber();
@@ -43,7 +43,7 @@ public class PaxosLedgerTest extends TestCase {
     }
     
     public void testGenerateBallotWithReference() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         BallotNumber b1 = new BallotNumber(new TestProcessId(3), 7);
         BallotNumber b2 = new BallotNumber(new TestProcessId(2), 23);
         
@@ -54,7 +54,7 @@ public class PaxosLedgerTest extends TestCase {
     }
 
     public void testLastTried() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 42);
         
@@ -66,7 +66,7 @@ public class PaxosLedgerTest extends TestCase {
     }
     
     public void testInactiveLastTried() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 42);
 
@@ -80,7 +80,7 @@ public class PaxosLedgerTest extends TestCase {
     }
     
     public void testNextBallot() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 42);
         
@@ -92,7 +92,7 @@ public class PaxosLedgerTest extends TestCase {
     }
     
     public void testInactiveNextBallot() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
         BallotNumber b2 = new BallotNumber(new TestProcessId(1), 42);
 
@@ -106,7 +106,7 @@ public class PaxosLedgerTest extends TestCase {
     }
 
     public void testPrevVote() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
         Vote v1 = new Vote(b, new Proposal(new TestProcessId(2), 1, new Integer(666)));
         Vote v2 = new Vote(b, new Proposal(new TestProcessId(3), 1, new Integer(42)));
@@ -122,7 +122,7 @@ public class PaxosLedgerTest extends TestCase {
     }
     
     public void testReadWrite() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         Proposal p1 = new Proposal(new TestProcessId(2), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(3), 1, new Integer(42));
         
@@ -137,7 +137,7 @@ public class PaxosLedgerTest extends TestCase {
     }
 
     public void testActive() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
 
         assertFalse(l.isActive(1));
         l.setNextBallot(2, null);
@@ -147,7 +147,7 @@ public class PaxosLedgerTest extends TestCase {
     }
 
     public void testDecided() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
 
         assertFalse(l.isDecided(1));
@@ -160,10 +160,10 @@ public class PaxosLedgerTest extends TestCase {
     }
 
     public void testLastActive() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
 
-        assertEquals(AbstractLedger.NULL_COUNTER, l.lastActiveDecree());
+        assertEquals(Ledger.NULL_COUNTER, l.lastActiveDecree());
         l.setNextBallot(2, null);
         assertEquals(2, l.lastActiveDecree());
         l.write(2, p);
@@ -179,7 +179,7 @@ public class PaxosLedgerTest extends TestCase {
     }
     
     public void testFirstUndecidedDecree() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
         
         assertEquals(TransientLedger.FIRST_COUNTER, l.firstUndecidedDecree());
@@ -194,12 +194,12 @@ public class PaxosLedgerTest extends TestCase {
     }
     
     public void testLastDecidedDecree() {
-        AbstractLedger l = new TransientLedger(new TestProcessId(1));
+        Ledger l = new TransientLedger(new TestProcessId(1));
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
         
-        assertEquals(AbstractLedger.NULL_COUNTER, l.lastDecidedDecree());
+        assertEquals(Ledger.NULL_COUNTER, l.lastDecidedDecree());
         l.setNextBallot(TransientLedger.FIRST_COUNTER + 2, null);
-        assertEquals(AbstractLedger.NULL_COUNTER, l.lastDecidedDecree());
+        assertEquals(Ledger.NULL_COUNTER, l.lastDecidedDecree());
         l.write(TransientLedger.FIRST_COUNTER + 2, p);
         assertEquals(TransientLedger.FIRST_COUNTER + 2, l.lastDecidedDecree());
         l.write(TransientLedger.FIRST_COUNTER, p);

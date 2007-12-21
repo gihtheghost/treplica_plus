@@ -31,7 +31,7 @@ import br.unicamp.treplica.ProcessId;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class TransientLedger implements AbstractLedger {
+public class TransientLedger implements Ledger {
 
     public static final long FIRST_COUNTER = 0;
     

@@ -45,7 +45,7 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testNextBallot() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         BallotNumber b1 = l.generateNextClassicBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         BallotNumber b3 = l.generateNextClassicBallotNumber();
@@ -95,7 +95,7 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testNextBallotLargerBallot() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         Acceptor acceptor = new Acceptor(t, l);
         ProcessId p1 = new TestProcessId(1);
         ProcessId p2 = new TestProcessId(2);
@@ -133,7 +133,7 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testNextBallotInactive() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         BallotNumber b1 = l.generateNextFastBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         BallotNumber b3 = l.generateNextFastBallotNumber();
@@ -158,7 +158,7 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(t.getId(), reply.getSender());
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
-        assertEquals(AbstractLedger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
@@ -189,7 +189,7 @@ public class PaxosAcceptorTest extends TestCase {
         acceptor.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
-        assertEquals(AbstractLedger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
         assertEquals(b4, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
@@ -208,7 +208,7 @@ public class PaxosAcceptorTest extends TestCase {
         acceptor.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
-        assertEquals(AbstractLedger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
         assertEquals(b5, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
@@ -231,7 +231,7 @@ public class PaxosAcceptorTest extends TestCase {
         acceptor.processMessage(m, t.getId());
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
-        assertEquals(AbstractLedger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
         assertEquals(b6, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
@@ -245,7 +245,7 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testNextBallotInactiveLargerBallot() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         ProcessId p1 = new TestProcessId(1);
         ProcessId p2 = new TestProcessId(2);
         BallotNumber b1 = new BallotNumber(p1, 5, true);
@@ -278,7 +278,7 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(t.getId(), reply.getSender());
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
-        assertEquals(AbstractLedger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
         assertEquals(b2, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
@@ -299,7 +299,7 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testBeginBallot() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         BallotNumber b1 = l.generateNextFastBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         l.setInactiveNextBallot(b1);
@@ -366,7 +366,7 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testBeginBallotNullNextBallot() throws TreplicaException {
         Transport t = new TestTransport();
-        AbstractLedger l = new TransientLedger(t.getId());
+        Ledger l = new TransientLedger(t.getId());
         BallotNumber b = l.generateNextFastBallotNumber();
         Acceptor acceptor = new Acceptor(t, l);
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));

@@ -1,6 +1,6 @@
 package br.unicamp.treplica.paxos;
 
-public interface AbstractLedger {
+public interface Ledger {
 
     public static final long NULL_COUNTER = -1;
 
@@ -103,7 +103,7 @@ public interface AbstractLedger {
      * @return the winning proposal for a decree;
      *         <code>null</code> if no vote has won, if the decree
      *         is inactive or if the <code>null</code> proposal was decided.
-     * @see AbstractLedger#isDecided(long)
+     * @see Ledger#isDecided(long)
      */
     public abstract Proposal read(long decreeNumber);
 
