@@ -22,6 +22,7 @@
 package br.unicamp.treplica;
 
 import java.io.File;
+import java.io.IOException;
 
 /**
  * This class holds some common test utilities. <p>
@@ -30,15 +31,18 @@ import java.io.File;
  */
 public class TreplicaTestUtil {
     
-    public static String testDirectory = "build/testdir";
-    
-    public static boolean createTestDirectory() {
-        File dir = new File(testDirectory);
-        return dir.mkdir();
+    public static String createTestDirectory() throws IOException {
+        File dir = File.createTempFile("treplica-test", null);
+        dir.delete();
+        if (dir.mkdir()) {
+            dir.deleteOnExit();
+            return dir.getAbsolutePath();
+        }
+        return null;
     }
     
-    public static boolean removeTestDirectory() {
-        File dir = new File(testDirectory);
+    public static boolean removeDirectory(String name) {
+        File dir = new File(name);
         if (dir.exists()) {
             File[] files = dir.listFiles();
             for (int i = 0; i < files.length; i++) {
