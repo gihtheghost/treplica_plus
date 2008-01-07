@@ -891,7 +891,7 @@ public class PaxosCoordinatorTest extends TestCase {
             throws TreplicaException, InterruptedException {
         Transport t = new TestTransport();
         Ledger l = new TransientLedger(t.getId());
-        Coordinator coordinator = new Coordinator(t, l, 3, 4, 150, true);
+        Coordinator coordinator = new Coordinator(t, l, 3, 4, 100, true);
         coordinator.activate();
         PaxosMessage m = (PaxosMessage) t.receiveMessage().getPayload();
         BallotNumber nextBallot = m.getBallotNumber();
@@ -901,14 +901,14 @@ public class PaxosCoordinatorTest extends TestCase {
                 Ledger.NULL_COUNTER, nextBallot, null, null, extraData);
 
         coordinator.processMessage(m, new TestProcessId(1));
-        Thread.sleep(76);
+        Thread.sleep(60);
         coordinator.processTick();
         assertNull(t.receiveMessage());
         coordinator.processMessage(m, new TestProcessId(2));
-        Thread.sleep(76);
+        Thread.sleep(60);
         coordinator.processTick();
         assertNull(t.receiveMessage());
-        Thread.sleep(76);
+        Thread.sleep(60);
         coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
@@ -1342,16 +1342,16 @@ public class PaxosCoordinatorTest extends TestCase {
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         BallotNumber nextBallot = m.getBallotNumber();
 
-        Thread.sleep(50);
+        Thread.sleep(60);
         coordinator.processTick();
         assertNull(t.receiveMessage());
         m = new PaxosMessage(PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
         coordinator.processMessage(m, new TestProcessId(2));
-        Thread.sleep(50);
+        Thread.sleep(60);
         coordinator.processTick();
         assertNull(t.receiveMessage());
-        Thread.sleep(50);
+        Thread.sleep(60);
         coordinator.processTick();
         m = (PaxosMessage) t.receiveMessage().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
