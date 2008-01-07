@@ -24,11 +24,8 @@ package br.unicamp.treplica.common;
 import java.io.Serializable;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import br.unicamp.treplica.ProcessId;
-import br.unicamp.treplica.common.Message;
-import br.unicamp.treplica.common.Transport;
 
 /**
  * This class implements a test transport. <p>
@@ -62,11 +59,16 @@ public class TestTransport implements Transport {
      * @see Transport#receiveMessage(int)
      */
     public synchronized Message receiveMessage(int timeout) {
-        try {
-            return (Message) messages.removeFirst();
-        } catch (NoSuchElementException e) {
-            return null;
+        if (messages.size() == 0) {
+            try {
+                this.wait(timeout);
+            } catch (InterruptedException e) {
+            }
         }
+        if (messages.size() == 0) {
+            return null; /* Timeout */
+        }
+        return (Message) messages.removeFirst();
     }
     
     /**
@@ -80,17 +82,16 @@ public class TestTransport implements Transport {
      * @see Transport#sendMessage(Serializable, ProcessId)
      */
     public synchronized void sendMessage(Serializable message, ProcessId destination) {
-        Message m = new TestMessage(message, getId(), destination);
-        messages.addLast(m);
-        memory.addLast(m);
+        if (destination == null || getId().equals(destination)) {
+            Message m = new TestMessage(message, getId(), destination);
+            messages.addLast(m);
+            memory.addLast(m);
+            this.notify();
+        }
     }
 
-    public List getMemory() {
-        return memory;
-    }
-    
-    public synchronized void injectMessage(Message message) {
-        messages.addLast(message);
+    public synchronized List getMemory() {
+        return (List) memory.clone();
     }
     
 }
