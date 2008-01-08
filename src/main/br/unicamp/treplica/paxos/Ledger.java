@@ -1,5 +1,10 @@
 package br.unicamp.treplica.paxos;
 
+/**
+ * This interface defines the paxos ledger. <p>
+ * 
+ * @author Gustavo Maciel Dias Vieira
+ */
 public interface Ledger {
 
     public static final long NULL_COUNTER = -1;

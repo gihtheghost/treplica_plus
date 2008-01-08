@@ -25,9 +25,8 @@ import java.util.ArrayList;
 
 import br.unicamp.treplica.ProcessId;
 
-
 /**
- * This class implements the paxos ledger. <p>
+ * This class implements a transient version of the paxos ledger. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
