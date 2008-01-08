@@ -32,7 +32,6 @@ import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.Transport;
-import br.unicamp.treplica.common.UDPTransport;
 
 /**
  * This class implements a persistent queue using the Paxos protocol. <p>
@@ -56,16 +55,16 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      *                  received, including processing, in milliseconds.
      * @param maxProcesses the maximum number of processes bound to this queue.
      * @param fast if this queue will use fast Paxos ballots.
-     * @throws TreplicaIOException if an I/O error occurs.
+     * @param transport the transport this queue will use to send messages.
      */
-    public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast)
-            throws TreplicaIOException {
+    public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast,
+                                Transport transport) {
         this.roundtrip = roundtrip;
         int classicMajority = (maxProcesses / 2) + 1;
         int fastMajority = maxProcesses - (maxProcesses / 4);
         System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
-        transport = new UDPTransport();
+        this.transport = transport;
         Ledger ledger = new TransientLedger(transport.getId());
         election = new Election(transport, roundtrip, this);
         coordinator = new Coordinator(transport, ledger, classicMajority,

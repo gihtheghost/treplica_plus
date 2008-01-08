@@ -21,14 +21,56 @@
 
 package br.unicamp.treplica.paxos;
 
+import java.util.List;
+
 import junit.framework.TestCase;
+import br.unicamp.treplica.PersistentQueue;
+import br.unicamp.treplica.TreplicaException;
+import br.unicamp.treplica.common.Message;
+import br.unicamp.treplica.common.TestTransport;
 
 public class PaxosPersistentQueueTest extends TestCase {
 
     protected void setUp() {
     }
 
-    public void testFoo() {
+    public void testClassic() throws InterruptedException, TreplicaException {
+        TestTransport t = new TestTransport();
+        PersistentQueue paxos = new PaxosPersistentQueue(20, 1, false, t);
+        Thread.sleep(25);
+        paxos.sendMessage("hello");
+        assertEquals("hello", paxos.receiveMessage());
+        List memory = t.getMemory();
+        assertEquals(5, memory.size());
+        PaxosMessage m = (PaxosMessage) ((Message) memory.get(0)).getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
+        m = (PaxosMessage) ((Message) memory.get(1)).getPayload();
+        assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
+        m = (PaxosMessage) ((Message) memory.get(2)).getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        m = (PaxosMessage) ((Message) memory.get(3)).getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        m = (PaxosMessage) ((Message) memory.get(4)).getPayload();
+        assertEquals(PaxosMessage.VOTED, m.getType());
     }
 
+    public void testFast() throws InterruptedException, TreplicaException {
+        TestTransport t = new TestTransport();
+        PersistentQueue paxos = new PaxosPersistentQueue(20, 1, true, t);
+        Thread.sleep(25);
+        paxos.sendMessage("hello");
+        assertEquals("hello", paxos.receiveMessage());
+        List memory = t.getMemory();
+        assertEquals(5, memory.size());
+        PaxosMessage m = (PaxosMessage) ((Message) memory.get(0)).getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
+        m = (PaxosMessage) ((Message) memory.get(1)).getPayload();
+        assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
+        m = (PaxosMessage) ((Message) memory.get(2)).getPayload();
+        assertEquals(PaxosMessage.ANY, m.getType());
+        m = (PaxosMessage) ((Message) memory.get(3)).getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        m = (PaxosMessage) ((Message) memory.get(4)).getPayload();
+        assertEquals(PaxosMessage.VOTED, m.getType());
+    }
 }
