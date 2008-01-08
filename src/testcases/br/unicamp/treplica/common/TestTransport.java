@@ -29,7 +29,11 @@ import java.util.NoSuchElementException;
 import br.unicamp.treplica.ProcessId;
 
 /**
- * This class implements a test transport. <p>
+ * This class implements a test transport. This transport supports only one
+ * process, that will receive back all messages sent to all processes or
+ * to itself. All other messages are discarded. However, it is possible to
+ * recover a log of all messages <em>sent</em> using the 
+ * <code>getMemory</code> and <code>popMemory</code> methods. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
@@ -83,22 +87,32 @@ public class TestTransport implements Transport {
      * @see Transport#sendMessage(Serializable, ProcessId)
      */
     public synchronized void sendMessage(Serializable message, ProcessId destination) {
+        Message m = new TestMessage(message, getId(), destination);
         if (destination == null || getId().equals(destination)) {
-            Message m = new TestMessage(message, getId(), destination);
             messages.addLast(m);
-            memory.addLast(m);
             this.notify();
         }
+        memory.addLast(m);
     }
 
-    public synchronized Message popMessage() {
+    /**
+     * Returns and remove from the message log the oldest message sent. <p>
+     * 
+     * @return the oldest message sent.
+     */
+    public synchronized Message popMemory() {
         try {
-            return (Message) messages.removeFirst();
+            return (Message) memory.removeFirst();
         } catch (NoSuchElementException e) {
             return null;
         }
     }
 
+    /**
+     * Returns a copy of the complete message log. <p>
+     * 
+     * @return a copy of the complete message log.
+     */
     public synchronized List getMemory() {
         return (List) memory.clone();
     }
