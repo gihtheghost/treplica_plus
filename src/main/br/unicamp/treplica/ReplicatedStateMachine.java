@@ -25,7 +25,6 @@ import java.io.Serializable;
 import java.util.HashMap;
 
 import br.unicamp.treplica.common.UDPTransport;
-import br.unicamp.treplica.jgroups.JGroupsPersistentQueue;
 import br.unicamp.treplica.paxos.PaxosPersistentQueue;
 
 /**
@@ -183,13 +182,6 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
         return monitor;
     }
 
-    public static ReplicatedStateMachine createJGroupsRSM(
-            Serializable stateMachine, String group)
-            throws TreplicaIOException, TreplicaSerializationException {
-        return new ReplicatedStateMachine(stateMachine,
-            new JGroupsPersistentQueue(group));
-    }
-    
     public static ReplicatedStateMachine createPaxosRSM(
             Serializable stateMachine, int roundtrip, int maxProcesses, boolean fast)
             throws TreplicaIOException, TreplicaSerializationException {
