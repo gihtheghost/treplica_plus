@@ -1,7 +1,7 @@
 /*
  * Treplica - I/O Optimized Replication Middleware
  *
- * Copyright © 2007 Gustavo Maciel Dias Vieira
+ * Copyright © 2008 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -24,7 +24,6 @@ package br.unicamp.treplica.paxos;
 import java.io.Serializable;
 
 import br.unicamp.treplica.ProcessId;
-
 
 /**
  * This class implements a paxos ballot number. <p>

@@ -1,7 +1,7 @@
 /*
  * Treplica - I/O Optimized Replication Middleware
  *
- * Copyright © 2007 Gustavo Maciel Dias Vieira
+ * Copyright © 2008 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -32,7 +32,6 @@ import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Transport;
-
 
 /**
  * This class implements the learner abstraction of Paxos. The learner has

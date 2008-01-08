@@ -1,7 +1,7 @@
 /*
  * Treplica - I/O Optimized Replication Middleware
  *
- * Copyright © 2007 Gustavo Maciel Dias Vieira
+ * Copyright © 2008 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *

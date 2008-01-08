@@ -1,7 +1,7 @@
 /*
  * Treplica - I/O Optimized Replication Middleware
  *
- * Copyright © 2007 Gustavo Maciel Dias Vieira
+ * Copyright © 2008 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -22,7 +22,6 @@
 package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
-
 
 /**
  * This class represents a vote in a ballot for some decree. <p>
