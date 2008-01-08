@@ -24,6 +24,7 @@ package br.unicamp.treplica.common;
 import java.io.Serializable;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import br.unicamp.treplica.ProcessId;
 
@@ -87,6 +88,14 @@ public class TestTransport implements Transport {
             messages.addLast(m);
             memory.addLast(m);
             this.notify();
+        }
+    }
+
+    public synchronized Message popMessage() {
+        try {
+            return (Message) messages.removeFirst();
+        } catch (NoSuchElementException e) {
+            return null;
         }
     }
 
