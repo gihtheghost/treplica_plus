@@ -72,7 +72,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         election = new Election(secretary, roundtrip, this);
         coordinator = new Coordinator(secretary, ledger, classicMajority,
                                       fastMajority, roundtrip, fast);
-        acceptor = new Acceptor(transport, ledger);
+        acceptor = new Acceptor(secretary, ledger);
         learner = new Learner(transport, ledger, messageQueue, maxProcesses,
                               classicMajority, fastMajority, 3 * roundtrip);
         Thread receiver = new Thread(new Receiver(), "Paxos Receiver Thread");

@@ -25,9 +25,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import br.unicamp.treplica.ProcessId;
-import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.common.Transport;
 
 /**
  * This class implements the acceptor abstraction of Paxos. The acceptor
@@ -37,18 +34,18 @@ import br.unicamp.treplica.common.Transport;
  */
 public class Acceptor {
     
-    private Transport transport;
+    private Secretary secretary;
     private Ledger ledger;
     
     /**
      * Creates an acceptor that sends messages through the provided
      * transport and uses the provided ledger. <p>
      * 
-     * @param transport the transport to send messages.
+     * @param secretary the secretary that handles I/O.
      * @param ledger the ledger.
      */
-    public Acceptor(Transport transport, Ledger ledger) {
-        this.transport = transport;
+    public Acceptor(Secretary secretary, Ledger ledger) {
+        this.secretary = secretary;
         this.ledger = ledger;
     }
     
@@ -58,11 +55,8 @@ public class Acceptor {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processMessage(PaxosMessage message, ProcessId sender)
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void processMessage(PaxosMessage message, ProcessId sender) {
         switch (message.getType()) {
         case PaxosMessage.NEXT_BALLOT:
             processNextBallot(message, sender);
@@ -82,15 +76,12 @@ public class Acceptor {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processNextBallot(PaxosMessage message, ProcessId sender)
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processNextBallot(PaxosMessage message, ProcessId sender) {
         PaxosMessage reply = 
             replyNextBallot(message.getDecreeNumber(), message.getBallotNumber());
         if (reply != null) {
-            transport.sendMessage(reply, sender);
+            secretary.queueMessage(reply, sender);
         }
     }
 
@@ -128,11 +119,8 @@ public class Acceptor {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processNextBallotInactive(PaxosMessage message, ProcessId sender) 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processNextBallotInactive(PaxosMessage message, ProcessId sender) {
         long firstDecree = message.getDecreeNumber();
         BallotNumber nextBallotInactive = ledger.getInactiveNextBallot(); 
         if (nextBallotInactive == null ||
@@ -158,11 +146,11 @@ public class Acceptor {
             PaxosMessage reply = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
                     Ledger.NULL_COUNTER, message.getBallotNumber(), null,
                     null, extraData);
-            transport.sendMessage(reply, sender);
+            secretary.queueMessage(reply, sender);
         } else if (! nextBallotInactive.getId().equals(message.getBallotNumber().getId())) {
             PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
                 Ledger.NULL_COUNTER, nextBallotInactive, null, null);
-            transport.sendMessage(reply, sender);
+            secretary.queueMessage(reply, sender);
         }
     }
 
@@ -173,11 +161,8 @@ public class Acceptor {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processBeginBallot(PaxosMessage message, ProcessId sender) 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processBeginBallot(PaxosMessage message, ProcessId sender) {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballot = message.getBallotNumber();
         BallotNumber nextBallot = ledger.getNextBallot(decreeNumber);
@@ -191,11 +176,11 @@ public class Acceptor {
             ledger.setPrevVote(decreeNumber, vote);
             PaxosMessage reply = new PaxosMessage(PaxosMessage.VOTED,
                     decreeNumber, ballot, null, message.getProposal());
-            transport.sendMessage(reply);
+            secretary.queueMessage(reply);
         } else if (nextBallot != null && nextBallot.compareTo(ballot) > 0) {
             PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
                     decreeNumber, nextBallot, null, null);
-            transport.sendMessage(reply, sender);
+            secretary.queueMessage(reply, sender);
         }
     }
 
