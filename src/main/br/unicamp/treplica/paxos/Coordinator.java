@@ -28,13 +28,10 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import br.unicamp.treplica.ProcessId;
-import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.common.Transport;
 
 /**
  * This class implements the coordinator abstraction of Paxos. The coordinator
- * role is performed by the leader and it has the responsability of
+ * role is performed by the leader and it has the responsibility of
  * conducting all ballots. It also advertises the result of old ballots
  * to processes (double acting as distinct learner). <p>
  * 
@@ -49,7 +46,7 @@ public class Coordinator {
     private static final int ACTIVATING = 2;
 
     private int state;
-    private Transport transport;
+    private Secretary secretary;
     private Ledger ledger;
     private int classicMajority;
     private int fastMajority;
@@ -62,23 +59,23 @@ public class Coordinator {
     /**
      * Creates a coordinator that sends messages through the provided
      * transport and uses the provided ledger. A coordinator also needs
-     * to know the number of processes that stablish a majority,
+     * to know the number of processes that establish a majority,
      * how long it should wait for replies from other processes and if it
      * should create fast ballots. <p>
      * 
-     * @param transport the transport to send messages.
+     * @param secretary the secretary that handles I/O.
      * @param ledger the ledger.
-     * @param classicMajority the number of processes that stablish a classic
+     * @param classicMajority the number of processes that establish a classic
      *                        Paxos majority.
-     * @param fastMajority the number of processes that stablish a fast
+     * @param fastMajority the number of processes that establish a fast
      *                     Paxos majority.
      * @param roundtrip the time to wait for replies from the other processes.
      * @param useFast indicates if this coordinator will start fast ballots.
      */
-    public Coordinator(Transport transport, Ledger ledger, int classicMajority,
+    public Coordinator(Secretary secretary, Ledger ledger, int classicMajority,
             int fastMajority, int roundtrip, boolean useFast) {
         state = INACTIVE;
-        this.transport = transport;
+        this.secretary = secretary;
         this.ledger = ledger;
         this.classicMajority = classicMajority;
         this.fastMajority = fastMajority;
@@ -89,12 +86,8 @@ public class Coordinator {
     /**
      * Activates this coordinator. This method should be called whenever this
      * process becomes a leader. <p>
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void activate()
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void activate() {
         if (state == INACTIVE) {
             activationTimestamp = 0;
             startActivation();
@@ -115,11 +108,8 @@ public class Coordinator {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processMessage(PaxosMessage message, ProcessId sender)
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void processMessage(PaxosMessage message, ProcessId sender) {
         if (state == ACTIVE) {
             switch (message.getType()) {
             case PaxosMessage.PASS:
@@ -158,17 +148,14 @@ public class Coordinator {
      * to start the final phase of the protocol. <p>
      * 
      * @param message the message received.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processPass(PaxosMessage message)
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processPass(PaxosMessage message) {
         long decreeNumber = message.getDecreeNumber();
         if (ledger.isDecided(decreeNumber)) {
             PaxosMessage reply =
                 new PaxosMessage(PaxosMessage.SUCCESS, decreeNumber,
                                  null, null, ledger.read(decreeNumber));
-            transport.sendMessage(reply);
+            secretary.queueMessage(reply);
         } else {
             CoordinatorBallot ballot = 
                 (CoordinatorBallot) ballots.get(new Long(decreeNumber));
@@ -189,11 +176,8 @@ public class Coordinator {
      * 
      * @param decreeNumber the decree number of the ballot.
      * @param proposal the proposal to be voted.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void startPresetBallot(long decreeNumber, Proposal proposal)
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void startPresetBallot(long decreeNumber, Proposal proposal) {
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         CoordinatorBallot ballot = 
             new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS, proposal);
@@ -201,7 +185,7 @@ public class Coordinator {
         PaxosMessage reply =
             new PaxosMessage(PaxosMessage.BEGIN_BALLOT, decreeNumber,
                              ballotNumber, null, proposal);
-        transport.sendMessage(reply);
+        secretary.queueMessage(reply);
     }
 
     /**
@@ -212,11 +196,8 @@ public class Coordinator {
      * 
      * @param decreeNumber the decree number of the ballot.
      * @param proposal the proposal to be voted.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void startCompleteBallot(long decreeNumber, Proposal proposal)
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void startCompleteBallot(long decreeNumber, Proposal proposal) {
         BallotNumber ballotNumber = ledger.generateNextClassicBallotNumber();
         ledger.setLastTried(decreeNumber, ballotNumber);
         CoordinatorBallot ballot =
@@ -225,21 +206,18 @@ public class Coordinator {
         PaxosMessage reply =
             new PaxosMessage(PaxosMessage.NEXT_BALLOT, decreeNumber,
                              ballotNumber, null, null);
-        transport.sendMessage(reply);
+        secretary.queueMessage(reply);
     }
 
     /**
      * Processes a <code>PaxosMessage.LAST_VOTE</code> message received by the
-     * coordinator. Messages referring to an inexistant ballot or to the wrong
+     * coordinator. Messages referring to an inexistent ballot or to the wrong
      * ballot number are ignored. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processLastVote(PaxosMessage message, ProcessId sender) 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processLastVote(PaxosMessage message, ProcessId sender) {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         if (ballotNumber.equals(message.getBallotNumber())) {
@@ -253,7 +231,7 @@ public class Coordinator {
                     PaxosMessage reply = new PaxosMessage(
                             PaxosMessage.BEGIN_BALLOT, decreeNumber, 
                             ballotNumber, null, ballot.getWinningProposal());
-                    transport.sendMessage(reply);
+                    secretary.queueMessage(reply);
                     ballot.setState(CoordinatorBallot.PENDING_SUCCESS);
                 }
             }
@@ -267,11 +245,8 @@ public class Coordinator {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processLastVoteInactive(PaxosMessage message, ProcessId sender)
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processLastVoteInactive(PaxosMessage message, ProcessId sender) {
         BallotNumber ballotNumber = ledger.getInactiveLastTried();
         if (ballotNumber.equals(message.getBallotNumber())) {
             activationAnswers.put(sender, message);
@@ -290,12 +265,8 @@ public class Coordinator {
      * the ledger with all SUCCESS messages received and will create
      * and update ballots with the LAST_VOTE and LARGER_BALLOT messages
      * received. <p>
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processMessages()
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processMessages() {
         for (Iterator i = activationAnswers.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();
             ProcessId sender = (ProcessId) entry.getKey();
@@ -329,7 +300,7 @@ public class Coordinator {
             PaxosMessage message =
                 new PaxosMessage(PaxosMessage.ANY, ledger.lastActiveDecree() + 1,
                         ledger.getInactiveLastTried(), null, null);
-            transport.sendMessage(message);
+            secretary.queueMessage(message);
         }
     }
 
@@ -358,11 +329,8 @@ public class Coordinator {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processLargerBallot(PaxosMessage message)
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processLargerBallot(PaxosMessage message) {
         if (ledger.getInactiveLastTried().compareTo(message.getBallotNumber()) < 0) {
             ledger.ensureHigherBallotNumber(message.getBallotNumber());
             deactivate();
@@ -375,11 +343,8 @@ public class Coordinator {
      * current state of this coordinator, it activates one of the two recurring
      * activities: <code>startActivation</code> or <code>restartBallots</code>.
      * <p>
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processTick() throws TreplicaIOException, TreplicaSerializationException {
+    public void processTick() {
         if (state == ACTIVATING) {
             startActivation();
         } else if (state == ACTIVE) {
@@ -389,12 +354,8 @@ public class Coordinator {
 
     /**
      * Starts (or restarts) the activation process. <p>
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void startActivation()
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void startActivation() {
         if ((System.currentTimeMillis() - activationTimestamp) > roundtrip) {
             ballots = new HashMap();
             activationAnswers = new HashMap();
@@ -412,7 +373,7 @@ public class Coordinator {
                 new PaxosMessage(PaxosMessage.NEXT_BALLOT_INACTIVE,
                         ledger.firstUndecidedDecree(), 
                         ledger.getInactiveLastTried(), null, null);
-            transport.sendMessage(message);
+            secretary.queueMessage(message);
             activationTimestamp = System.currentTimeMillis();
         }
     }
@@ -420,12 +381,8 @@ public class Coordinator {
     /**
      * Restart all stale ballots. A stale ballot is one that have not received
      * a message for roundtrip milliseconds. <p> 
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void restartBallots() 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void restartBallots() {
         long now = System.currentTimeMillis();
         for (Iterator i = ballots.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();

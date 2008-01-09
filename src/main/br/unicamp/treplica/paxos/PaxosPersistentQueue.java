@@ -70,7 +70,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         secretary = new Secretary(transport, messageQueue);
         this.ledger = new TransientLedger(transport.getId());
         election = new Election(secretary, roundtrip, this);
-        coordinator = new Coordinator(transport, ledger, classicMajority,
+        coordinator = new Coordinator(secretary, ledger, classicMajority,
                                       fastMajority, roundtrip, fast);
         acceptor = new Acceptor(transport, ledger);
         learner = new Learner(transport, ledger, messageQueue, maxProcesses,
@@ -105,6 +105,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             throws TreplicaIOException, TreplicaSerializationException {
         synchronized (this) {
             learner.order(message);
+            secretary.flush(ledger);
         }
     }
 
@@ -173,7 +174,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                             learner.processMessage(payload, sender);
                             break;
                         }
-
+                        secretary.flush(ledger);
                     }
                 } catch (TreplicaException e) {
                     throw new RuntimeException(
