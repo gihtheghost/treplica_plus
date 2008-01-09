@@ -22,7 +22,11 @@
 package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
+import java.util.LinkedList;
 
+import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.TreplicaIOException;
+import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Transport;
 
 /**
@@ -33,13 +37,14 @@ import br.unicamp.treplica.common.Transport;
  * changes, send protocol messages and deliver application messages. <p>
  * 
  * FIXME: Finish
- * Ledger changes are the synchronyzation point of this class... <p>  
+ * Ledger changes are the synchronization point of this class... <p>  
  * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Secretary  {
 
-    private Transport transport;
+    protected Transport transport;
+    private LinkedList actionQueue;
     
     /**
      * Creates a new secretary that sends messages through the provided
@@ -49,23 +54,35 @@ public class Secretary  {
      */
     public Secretary(Transport transport) {
         this.transport = transport;
+        actionQueue = new LinkedList();
     }
     
     /**
-     * Queue a protocol message send, to be performed when the secretary
-     * flushes the next batch of ledger changes. <p>
+     * Queue a protocol message multicast send, to be performed when the
+     * secretary flushes the next batch of ledger changes. <p>
      * 
-     * @param message
+     * @param message the message to be sent.
      */
     public void queueMessage(Serializable message) {
-        
+        queueMessage(message, null);
+    }
+    
+    /**
+     * Queue a protocol message unicast send, to be performed when the
+     * secretary flushes the next batch of ledger changes. <p>
+     * 
+     * @param message the message to be sent.
+     * @param destination the destination.
+     */
+    public void queueMessage(Serializable message, ProcessId destination) {
+        actionQueue.addLast(new MessageSendAction(message, destination));
     }
     
     /**
      * Queue a application message delivery, to be performed when the secretary
      * flushes the next batch of ledger changes. <p>
      * 
-     * @param message
+     * @param message the message to be delivered.
      */
     public void queueDelivery(Serializable message) {
         
@@ -76,8 +93,34 @@ public class Secretary  {
      * actions queued up to now. <p>
      * 
      * @param ledger the ledger containing the changes to be flushed.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public void flush(Ledger ledger) {
+    public void flush(Ledger ledger)
+            throws TreplicaIOException, TreplicaSerializationException {
+        while (actionQueue.size() > 0) {
+            Action action = (Action) actionQueue.removeFirst();
+            action.execute();
+        }
+    }
+    
+    private interface Action {
+        void execute() throws TreplicaIOException, TreplicaSerializationException;
+    }
+    
+    private class MessageSendAction implements Action {
         
+        private Serializable message;
+        private ProcessId destination;
+        
+        protected MessageSendAction(Serializable message, ProcessId destination) {
+            this.message = message;
+            this.destination = destination;
+        }
+        
+        public void execute()
+                throws TreplicaIOException, TreplicaSerializationException {
+            transport.sendMessage(message, destination);
+        }
     }
 }
