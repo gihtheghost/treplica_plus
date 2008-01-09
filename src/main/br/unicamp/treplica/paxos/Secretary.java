@@ -44,16 +44,20 @@ import br.unicamp.treplica.common.Transport;
 public class Secretary  {
 
     protected Transport transport;
+    protected LinkedList deliveryQueue;
     private LinkedList actionQueue;
     
     /**
      * Creates a new secretary that sends messages through the provided
-     * transport. <p>
+     * transport and delivers application messages to the provided delivery
+     * queue. <p>
      * 
-     * @param transport the transport to send messages.
+     * @param transport the transport to send protocol messages.
+     * @param deliveryQueue the queue to deliver application messages. 
      */
-    public Secretary(Transport transport) {
+    public Secretary(Transport transport, LinkedList deliveryQueue) {
         this.transport = transport;
+        this.deliveryQueue = deliveryQueue;
         actionQueue = new LinkedList();
     }
     
@@ -85,7 +89,7 @@ public class Secretary  {
      * @param message the message to be delivered.
      */
     public void queueDelivery(Serializable message) {
-        
+        actionQueue.addLast(new MessageDeliveryAction(message));
     }
     
     /**
@@ -123,4 +127,22 @@ public class Secretary  {
             transport.sendMessage(message, destination);
         }
     }
+
+    private class MessageDeliveryAction implements Action {
+        
+        private Serializable message;
+        
+        protected MessageDeliveryAction(Serializable message) {
+            this.message = message;
+        }
+        
+        public void execute()
+                throws TreplicaIOException, TreplicaSerializationException {
+            synchronized (deliveryQueue) {
+                deliveryQueue.addLast(message);
+                deliveryQueue.notify();
+            }
+        }
+    }
+
 }

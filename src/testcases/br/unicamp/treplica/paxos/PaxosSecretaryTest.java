@@ -21,6 +21,8 @@
 
 package br.unicamp.treplica.paxos;
 
+import java.util.LinkedList;
+
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.TestProcessId;
@@ -33,7 +35,8 @@ public class PaxosSecretaryTest extends TestCase {
 
     public void testMessages() throws TreplicaException {
         TestTransport t = new TestTransport();
-        Secretary s = new Secretary(t);
+        LinkedList q = new LinkedList();
+        Secretary s = new Secretary(t, q);
         
         s.queueMessage("hello1");
         s.queueMessage("hello2", new TestProcessId(2));
@@ -43,4 +46,33 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals("hello2", t.popMemory().getPayload());
         assertNull(t.popMemory());
     }
+    
+    public void testDeliveries() throws TreplicaException {
+        TestTransport t = new TestTransport();
+        LinkedList q = new LinkedList();
+        Secretary s = new Secretary(t, q);
+        
+        s.queueDelivery("hello1");
+        s.queueDelivery("hello2");
+        assertNull(q.peekFirst());
+        s.flush(null);
+        assertEquals("hello1", q.removeFirst());
+        assertEquals("hello2", q.removeFirst());
+        assertNull(q.peekFirst());
+    }
+
+    public void testMixed() throws TreplicaException {
+        TestTransport t = new TestTransport();
+        LinkedList q = new LinkedList();
+        Secretary s = new Secretary(t, q);
+        
+        s.queueMessage("send");
+        s.queueDelivery("delivery");
+        assertNull(t.popMemory());
+        assertNull(q.peekFirst());
+        s.flush(null);
+        assertEquals("send", t.popMemory().getPayload());
+        assertEquals("delivery", q.removeFirst());
+    }
+    
 }
