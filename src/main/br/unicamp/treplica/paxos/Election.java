@@ -49,7 +49,7 @@ public class Election  {
 
     /**
      * Creates a leader election service that sends messages through the
-     * provided transport and has the provided delta. <p>
+     * provided secretary and has the provided delta. <p>
      * 
      * @param secretary the secretary that handles I/O.
      * @param delta the delta between I-am-alive messages in milliseconds.

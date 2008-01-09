@@ -39,7 +39,7 @@ public class Acceptor {
     
     /**
      * Creates an acceptor that sends messages through the provided
-     * transport and uses the provided ledger. <p>
+     * secretary and uses the provided ledger. <p>
      * 
      * @param secretary the secretary that handles I/O.
      * @param ledger the ledger.

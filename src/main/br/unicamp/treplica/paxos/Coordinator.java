@@ -58,7 +58,7 @@ public class Coordinator {
     
     /**
      * Creates a coordinator that sends messages through the provided
-     * transport and uses the provided ledger. A coordinator also needs
+     * secretary and uses the provided ledger. A coordinator also needs
      * to know the number of processes that establish a majority,
      * how long it should wait for replies from other processes and if it
      * should create fast ballots. <p>
