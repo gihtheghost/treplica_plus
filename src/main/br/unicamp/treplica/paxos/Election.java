@@ -24,7 +24,6 @@ package br.unicamp.treplica.paxos;
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.common.Transport;
 
 /**
  * This class implements a leader election service. This service is a
@@ -42,7 +41,7 @@ import br.unicamp.treplica.common.Transport;
  */
 public class Election  {
     
-    protected Transport transport;
+    protected Secretary secretary;
     protected int delta;
     protected ElectionClient client;
     protected ProcessId leader;
@@ -52,12 +51,12 @@ public class Election  {
      * Creates a leader election service that sends messages through the
      * provided transport and has the provided delta. <p>
      * 
-     * @param transport the transport to send messages.
+     * @param secretary the secretary that handles I/O.
      * @param delta the delta between I-am-alive messages in milliseconds.
      * @param client the client of this leader election service.
      */
-    public Election(Transport transport, int delta, ElectionClient client) {
-        this.transport = transport;
+    public Election(Secretary secretary, int delta, ElectionClient client) {
+        this.secretary = secretary;
         this.delta = delta;
         this.client = client;
         leader = null;
@@ -83,7 +82,7 @@ public class Election  {
      */
     public void processMessage(ProcessId sender)
             throws TreplicaIOException, TreplicaSerializationException {
-        if ((leader == null && sender.compareTo(transport.getId()) > 0)
+        if ((leader == null && sender.compareTo(secretary.getId()) > 0)
                 || (leader != null && sender.compareTo(leader) > 0)) {
             leader = sender;
             client.leaderChange(leader);
@@ -103,13 +102,13 @@ public class Election  {
      */
     public void processTick()
             throws TreplicaIOException, TreplicaSerializationException {
-        if (transport.getId().equals(leader)) {
+        if (secretary.getId().equals(leader)) {
             PaxosMessage message =
                 new PaxosMessage(PaxosMessage.LEADER, Ledger.NULL_COUNTER,
                                  null, null, null);
-            transport.sendMessage(message);
+            secretary.queueMessage(message);
         } else if ((System.currentTimeMillis() - leaderTimestamp) > delta) {
-            leader = transport.getId();
+            leader = secretary.getId();
             client.leaderChange(leader);
         }
     }

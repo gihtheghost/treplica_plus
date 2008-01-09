@@ -43,6 +43,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     protected int roundtrip;
     private LinkedList messageQueue;
     protected Transport transport;
+    protected Secretary secretary;
+    protected Ledger ledger;
     protected Election election;
     protected Coordinator coordinator;
     protected Acceptor acceptor;
@@ -65,8 +67,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
         this.transport = transport;
-        Ledger ledger = new TransientLedger(transport.getId());
-        election = new Election(transport, roundtrip, this);
+        secretary = new Secretary(transport, messageQueue);
+        this.ledger = new TransientLedger(transport.getId());
+        election = new Election(secretary, roundtrip, this);
         coordinator = new Coordinator(transport, ledger, classicMajority,
                                       fastMajority, roundtrip, fast);
         acceptor = new Acceptor(transport, ledger);
@@ -135,7 +138,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
     /**
      * This class implements the message receiver for this persistent
-     * queue. It listens to messages, receives them, and fowards them to
+     * queue. It listens to messages, receives them, and forwards them to
      * correct component. <p>
      */
     protected class Receiver implements Runnable {
@@ -182,7 +185,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     }
     
     /**
-     * This class implents the timer of the Paxos algorithm. <p>
+     * This class implements the timer of the Paxos algorithm. <p>
      *
      * @author Gustavo Maciel Dias Vieira
      */
@@ -197,7 +200,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                     synchronized (PaxosPersistentQueue.this) {
                         election.processTick();
                         coordinator.processTick();
-                        learner.processTick();   
+                        learner.processTick();
+                        secretary.flush(ledger);
                     }
                 } catch (TreplicaException e) {
                     throw new RuntimeException(

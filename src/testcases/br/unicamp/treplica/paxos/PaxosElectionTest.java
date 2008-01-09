@@ -34,29 +34,29 @@ public class PaxosElectionTest extends TestCase {
 
     public void testSingleLeader()
             throws InterruptedException, TreplicaException {
-        TestTransport t = new TestTransport();
+        Secretary s = new Secretary(new TestTransport(), null);
         Client ec = new Client();
-        Election e = new Election(t, 10, ec);
+        Election e = new Election(s, 10, ec);
 
         assertNull(e.getLeader());
         Thread.sleep(15);
         e.processTick();
-        assertEquals(t.getId(), e.getLeader());
+        assertEquals(s.getId(), e.getLeader());
         assertEquals(1, ec.counter);
     }
 
     public void testNewLeader()
             throws InterruptedException, TreplicaException {
-        TestTransport t = new TestTransport();
+        Secretary s = new Secretary(new TestTransport(), null);
         Client ec = new Client();
-        Election e = new Election(t, 10, ec);
+        Election e = new Election(s, 10, ec);
 
         TestProcessId leader = new TestProcessId(15);
         e.processMessage(leader);
         assertEquals(leader, e.getLeader());
         Thread.sleep(15);
         e.processTick();
-        assertEquals(t.getId(), e.getLeader());
+        assertEquals(s.getId(), e.getLeader());
         e.processMessage(leader);
         assertEquals(leader, e.getLeader());
         assertEquals(3, ec.counter);
@@ -64,9 +64,9 @@ public class PaxosElectionTest extends TestCase {
 
     public void testNewFollower()
             throws InterruptedException, TreplicaException {
-        TestTransport t = new TestTransport();
+        Secretary s = new Secretary(new TestTransport(), null);
         Client ec = new Client();
-        Election e = new Election(t, 10, ec);
+        Election e = new Election(s, 10, ec);
 
         TestProcessId follower = new TestProcessId(5);
         e.processMessage(follower);
@@ -74,7 +74,7 @@ public class PaxosElectionTest extends TestCase {
         Thread.sleep(15);
         e.processTick();
         e.processMessage(follower);
-        assertEquals(t.getId(), e.getLeader());
+        assertEquals(s.getId(), e.getLeader());
         assertEquals(1, ec.counter);
     }
     

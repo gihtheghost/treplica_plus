@@ -62,6 +62,15 @@ public class Secretary  {
     }
     
     /**
+     * Returns the unique id of the transport used by this secretary. <p>
+     * 
+     * @return the unique id of the transport.
+     */
+    public ProcessId getId() {
+        return transport.getId();
+    }
+    
+    /**
      * Queue a protocol message multicast send, to be performed when the
      * secretary flushes the next batch of ledger changes. <p>
      * 
