@@ -24,23 +24,20 @@ package br.unicamp.treplica.paxos;
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.LinkedList;
 import java.util.Map;
 import java.util.Random;
 
 import br.unicamp.treplica.ProcessId;
-import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.common.Transport;
 
 /**
  * This class implements the learner abstraction of Paxos. The learner has
  * the main function of discovering that a decree was passed. In this
- * implementation the learner also manages the delivery queue (asking for
- * retransmission of holes, if necessary) and handles local message proposals
- * (retransmitting until it passes), doubling as the proposer. <p>
+ * implementation the learner also manages the delivery of application
+ * messages (asking for retransmission of holes, if necessary) and handles
+ * local message proposals (retransmitting until it passes), doubling as
+ * the proposer. <p>
  * 
- * FIXME: In rare circunstances it might be possible for the same process
+ * FIXME: In rare circumstances it might be possible for the same process
  * to reincarnate with an used process id, generate a proposal with
  * the same counter of another proposal from this id and accept as passed
  * the later instead of the former. The solution to this is to make the
@@ -50,12 +47,11 @@ import br.unicamp.treplica.common.Transport;
  */
 public class Learner {
     
-    private Transport transport;
+    private Secretary secretary;
     private Ledger ledger;
     private HashMap pendingProposals;
     private HashMap pendingBallots;
     private long nextToDeliver;
-    private LinkedList messageQueue;
     private int maxProcesses;
     private int classicMajority;
     private int fastMajority;
@@ -64,31 +60,27 @@ public class Learner {
     private PaxosMessage any;
     
     /**
-     * Creates a learner that sends messages through the provided
-     * transport and uses the provided ledger. A learner also needs
-     * to know the message queue to deliver messages, the number of processes
-     * that stablish a majority and how long it should wait for a decree
-     * to pass. <p>
+     * Creates a learner that sends and delivers messages through the provided
+     * secretary and uses the provided ledger. A learner also needs
+     * to know the number of processes that establish a majority and how long
+     * it should wait for a decree to pass. <p>
      * 
-     * @param transport the transport to send messages.
+     * @param secretary the secretary that handles I/O.
      * @param ledger the ledger.
-     * @param messageQueue the message queue to deliver messages.
      * @param maxProcesses the maximum number of processes.
-     * @param classicMajority the number of processes that stablish a classic
+     * @param classicMajority the number of processes that establish a classic
      *                        Paxos majority.
-     * @param fastMajority the number of processes that stablish a fast
+     * @param fastMajority the number of processes that establish a fast
      *                     Paxos majority.
      * @param timeToPass the time to wait for a decree to pass.
      */
-    public Learner(Transport transport, Ledger ledger, LinkedList messageQueue,
-                   int maxProcesses, int classicMajority, int fastMajority,
-                   int timeToPass) {
-        this.transport = transport;
+    public Learner(Secretary secretary, Ledger ledger, int maxProcesses,
+                   int classicMajority, int fastMajority, int timeToPass) {
+        this.secretary = secretary;
         this.ledger = ledger;
         pendingProposals = new HashMap();
         pendingBallots = new HashMap();
         nextToDeliver = 0;
-        this.messageQueue = messageQueue;
         this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
         this.fastMajority =  fastMajority;
@@ -102,11 +94,8 @@ public class Learner {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processMessage(PaxosMessage message, ProcessId sender)
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void processMessage(PaxosMessage message, ProcessId sender) {
         switch (message.getType()) {
         case PaxosMessage.ANY:
             processAny(message);
@@ -139,11 +128,8 @@ public class Learner {
      * 
      * @param message the message received.
      * @param sender the message sender.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processVoted(PaxosMessage message, ProcessId sender) 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processVoted(PaxosMessage message, ProcessId sender) {
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
             HashMap pendingBallotsForDecree = 
@@ -174,7 +160,7 @@ public class Learner {
                     PaxosMessage reply = 
                         new PaxosMessage(PaxosMessage.PASS, decreeNumber,
                                          null, null, pending);
-                    transport.sendMessage(reply);
+                    secretary.queueMessage(reply);
                 }
             }
         }
@@ -185,11 +171,8 @@ public class Learner {
      * learner. <p>
      * 
      * @param message the message received.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void processSuccess(PaxosMessage message) 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void processSuccess(PaxosMessage message) {
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
             writeDecree(decreeNumber, message.getProposal());
@@ -201,11 +184,8 @@ public class Learner {
      * 
      * @param decreeNumber the decree number.
      * @param proposal the final proposal.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void writeDecree(long decreeNumber, Proposal proposal)
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void writeDecree(long decreeNumber, Proposal proposal) {
         ledger.write(decreeNumber, proposal);
         deliver();
         if (decreeNumber > nextToDeliver) {
@@ -220,12 +200,10 @@ public class Learner {
      * the learner crashes. <p>
      * 
      * @param message the message to be ordered.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void order(Serializable message) throws TreplicaIOException, TreplicaSerializationException {
+    public void order(Serializable message) {
         Proposal proposal =
-            new Proposal(transport.getId(), new Random().nextLong(), message);
+            new Proposal(secretary.getId(), new Random().nextLong(), message);
         addPending(proposal);
     }
 
@@ -235,11 +213,8 @@ public class Learner {
      * this decree. <p>
      * 
      * @param proposal the proposal
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void addPending(Proposal proposal) 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void addPending(Proposal proposal) {
         long nextDecree = ledger.lastActiveDecree() + 1;
         while (pendingProposals.containsKey(new Long(nextDecree))) {
             nextDecree++;
@@ -256,22 +231,19 @@ public class Learner {
             request = new PaxosMessage(PaxosMessage.PASS, nextDecree, null,
                                        null, proposal);
         }
-        transport.sendMessage(request);
+        secretary.queueMessage(request);
     }
     
     /**
      * Registers that a the proposal has passed as the decree number. If
      * there is a pending proposal for this decree number and the proposals
-     * don't match, the pending proposal is reasigned to a new decree
+     * don't match, the pending proposal is reassigned to a new decree
      * number. <p>
      * 
      * @param decreeNumber the decree number
      * @param proposal the proposal
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void removePending(long decreeNumber, Proposal proposal)
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void removePending(long decreeNumber, Proposal proposal) {
         Proposal pendingProposal =
             (Proposal) pendingProposals.remove(new Long(decreeNumber));
         if (pendingProposal != null && ! pendingProposal.equals(proposal)) {
@@ -282,11 +254,8 @@ public class Learner {
     
     /**
      * Process a clock tick generated by the protocol. <p>
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processTick() throws TreplicaIOException, TreplicaSerializationException {
+    public void processTick() {
         if ((System.currentTimeMillis() - timestamp) > timeToPass) {
             deliver();
             findGaps();
@@ -298,20 +267,13 @@ public class Learner {
     /**
      * Delivers all messages associated with decided decrees that have
      * not been delivered, and which delivery does not create gaps. <p> 
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void deliver() 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void deliver() {
         while (ledger.isDecided(nextToDeliver)) {
             Proposal proposal = ledger.read(nextToDeliver);
             if (proposal != null) {
                 Serializable message = proposal.getMessage();
-                synchronized (messageQueue) {
-                    messageQueue.addLast(message);
-                    messageQueue.notify();
-                }
+                secretary.queueDelivery(message);
             }
             removePending(nextToDeliver, proposal);
             nextToDeliver++;
@@ -321,18 +283,14 @@ public class Learner {
     /**
      * Finds all gaps in the message sequence and sends a
      * <code>PaxosMessage.PASS</code> message for each gap. <p>
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void findGaps() 
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void findGaps() {
         for (long i = nextToDeliver; i < ledger.lastDecidedDecree(); i++) {
             if (!ledger.isDecided(i) && 
                 !pendingProposals.containsKey(new Long(i))) {
                 PaxosMessage message = 
                     new PaxosMessage(PaxosMessage.PASS, i, null, null, null);
-                transport.sendMessage(message);
+                secretary.queueMessage(message);
             }
         }
     }
@@ -340,12 +298,8 @@ public class Learner {
     /**
      * Sends a <code>PaxosMessage.PASS</code> message for all pending
      * proposals. <p>
-     * 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @throws TreplicaIOException if an I/O error occurs.
      */
-    private void retryProposals()
-            throws TreplicaIOException, TreplicaSerializationException {
+    private void retryProposals() {
         for (Iterator i = pendingProposals.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Map.Entry) i.next();
             long decreeNumber = ((Long) entry.getKey()).longValue();
@@ -353,7 +307,7 @@ public class Learner {
             PaxosMessage message =
                 new PaxosMessage(PaxosMessage.PASS, decreeNumber, null, 
                                  null, proposal);
-            transport.sendMessage(message);
+            secretary.queueMessage(message);
         }
     }
 
