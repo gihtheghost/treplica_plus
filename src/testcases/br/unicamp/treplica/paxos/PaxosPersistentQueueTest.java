@@ -21,28 +21,14 @@
 
 package br.unicamp.treplica.paxos;
 
-import java.util.List;
-
 import junit.framework.TestCase;
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.TreplicaException;
-import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.TestTransport;
 
 public class PaxosPersistentQueueTest extends TestCase {
 
     protected void setUp() {
-    }
-
-    public void testElectionPing() throws InterruptedException {
-        TestTransport t = new TestTransport();
-        new PaxosPersistentQueue(10, 1, false, t);
-        Thread.sleep(20);
-        List messages = t.getMemory();
-        assertTrue(messages.size() > 2);
-        System.out.println(messages.size());
-        PaxosMessage m = (PaxosMessage) ((Message) messages.get(2)).getPayload();
-        assertEquals(PaxosMessage.LEADER, m.getType());
     }
 
     public void testClassic() throws TreplicaException {

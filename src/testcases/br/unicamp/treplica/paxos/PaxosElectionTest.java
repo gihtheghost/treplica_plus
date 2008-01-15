@@ -24,6 +24,7 @@ package br.unicamp.treplica.paxos;
 import junit.framework.TestCase;
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
+import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.TestProcessId;
 import br.unicamp.treplica.common.TestTransport;
 
@@ -45,6 +46,25 @@ public class PaxosElectionTest extends TestCase {
         assertEquals(1, ec.counter);
     }
 
+    public void testElectionPing()
+            throws InterruptedException, TreplicaException {
+        TestTransport t = new TestTransport();
+        Secretary s = new Secretary(t, null);
+        Client ec = new Client();
+        Election e = new Election(s, 10, ec);
+
+        Thread.sleep(15);
+        e.processTick();
+        Thread.sleep(15);
+        e.processTick();
+        s.flush(new TransientLedger(t.getId()));
+        Message m = t.popMemory();
+        assertEquals(PaxosMessage.LEADER, 
+                     ((PaxosMessage) m.getPayload()).getType());
+        assertEquals(m.getSender(), e.getLeader());
+        assertEquals(1, ec.counter);
+    }
+    
     public void testNewLeader()
             throws InterruptedException, TreplicaException {
         Secretary s = new Secretary(new TestTransport(), null);
