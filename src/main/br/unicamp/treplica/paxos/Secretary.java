@@ -33,11 +33,18 @@ import br.unicamp.treplica.common.Transport;
  * The secretary implements an I/O helper object that concentrates and orders
  * I/O operations. The purpose of this class is to take costly I/O out
  * of the main synchronization block of the algorithm, allowing operation
- * grouping and operation parallelism. Specifically, it will persist ledger
- * changes, send protocol messages and deliver application messages. <p>
+ * grouping and operation parallelism. Specifically, it will flush ledger
+ * changes (through the scribe), send protocol messages (through the
+ * transport) and deliver application messages (to a delivery queue). <p>
  * 
- * FIXME: Finish
- * Ledger changes are the synchronization point of this class... <p>  
+ * Ledger changes are the synchronization point of this class. They must be
+ * flushed strictly in the order they were created, and have dependent
+ * actions that can only be performed after the flush completes. The
+ * secretary enforces this behavior. A flush of the secretary will flush the
+ * ledger, wait for it to finish and perform all dependent actions queued 
+ * after the last flush. The secretary may optimize these I/O operations by
+ * grouping them or dispatching them concurrently, but it always respects
+ * the described ordering behavior.  <p>  
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -88,7 +95,7 @@ public class Secretary  {
      * @param destination the destination.
      */
     public void queueMessage(Serializable message, ProcessId destination) {
-        actionQueue.addLast(new MessageSendAction(message, destination));
+        actionQueue.addLast(new SendMessageAction(message, destination));
     }
     
     /**
@@ -98,7 +105,7 @@ public class Secretary  {
      * @param message the message to be delivered.
      */
     public void queueDelivery(Serializable message) {
-        actionQueue.addLast(new MessageDeliveryAction(message));
+        actionQueue.addLast(new DeliverMessageAction(message));
     }
     
     /**
@@ -116,17 +123,29 @@ public class Secretary  {
             action.execute();
         }
     }
-    
+
+    /**
+     * This interface represents a queued action of the secretary. <p>
+     */
     private interface Action {
+        /**
+         * Executes this action. <p> 
+         * 
+         * @throws TreplicaIOException if an I/O error occurs.
+         * @throws TreplicaSerializationException if a serialization error occurs.
+         */
         void execute() throws TreplicaIOException, TreplicaSerializationException;
     }
     
-    private class MessageSendAction implements Action {
+    /**
+     * This class implements a send message action. <p>
+     */
+    private class SendMessageAction implements Action {
         
         private Serializable message;
         private ProcessId destination;
         
-        protected MessageSendAction(Serializable message, ProcessId destination) {
+        protected SendMessageAction(Serializable message, ProcessId destination) {
             this.message = message;
             this.destination = destination;
         }
@@ -137,11 +156,14 @@ public class Secretary  {
         }
     }
 
-    private class MessageDeliveryAction implements Action {
+    /**
+     * This class implements a deliver message action. <p>
+     */
+    private class DeliverMessageAction implements Action {
         
         private Serializable message;
         
-        protected MessageDeliveryAction(Serializable message) {
+        protected DeliverMessageAction(Serializable message) {
             this.message = message;
         }
         
