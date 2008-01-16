@@ -81,7 +81,7 @@ public class Proposal implements Serializable {
         return message;
     }
     
-    /**
+    /* (non-Javadoc)
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
@@ -92,14 +92,14 @@ public class Proposal implements Serializable {
         return false;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#hashCode()
      */
     public int hashCode() {
         return (id.hashCode() << 16) + (int) counter;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#toString()
      */
     public String toString() {

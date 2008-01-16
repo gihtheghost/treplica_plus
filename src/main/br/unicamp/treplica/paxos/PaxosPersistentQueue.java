@@ -83,7 +83,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         timer.start();
     }
     
-    /**
+    /* (non-Javadoc)
      * @see PersistentQueue#bind(PersistentStateHolder)
      */
     public Serializable bind(PersistentStateHolder holder)
@@ -91,14 +91,14 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         return holder.takeCheckpoint();
     }
     
-    /**
+    /* (non-Javadoc)
      * @see PersistentQueue#getId()
      */
     public ProcessId getId() {
         return transport.getId(); 
     }
     
-    /**
+    /* (non-Javadoc)
      * @see PersistentQueue#sendMessage(Serializable)
      */
     public void sendMessage(Serializable message)
@@ -109,7 +109,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         }
     }
 
-    /**
+    /* (non-Javadoc)
      * @see PersistentQueue#receiveMessage()
      */
     public Serializable receiveMessage() 
@@ -125,7 +125,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         }
     }
 
-    /**
+    /* (non-Javadoc)
      * @see ElectionClient#leaderChange(ProcessId)
      */
     public void leaderChange(ProcessId newLeader)

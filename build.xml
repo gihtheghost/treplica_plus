@@ -47,6 +47,11 @@
   <property name="junit.filtertrace" value="off"/>
   <property name="junit.summary" value="no"/>
 
+  <!-- Set Javadoc properties -->
+  <property name="javadoc.link" value="http://java.sun.com/j2se/1.5.0/docs/api/"/>
+  <property name="javadoc.access" value="public"/>
+  <property name="domain.package" value="br/unicamp"/>
+
   <!-- Set directories and files locations -->
   <property name="lib.dir" value="lib"/>
   <property name="src.dir" value="src/main"/>
@@ -55,6 +60,7 @@
   <property name="build.main" value="${build.dir}/main"/>
   <property name="build.tests" value="${build.dir}/testcases"/>
   <property name="dist.dir" value="dist"/>
+  <property name="dist.javadocs" value="${dist.dir}/javadocs"/>
 
 
   <!-- Classpaths -->
@@ -116,6 +122,33 @@
     </junit>
   </target>
     
+  <target name="javadoc_check">
+    <uptodate property="javadoc.notrequired"
+              targetfile="${dist.javadocs}/packages.html" >
+      <srcfiles dir="${src.dir}" includes="**/*.java"/>
+    </uptodate>
+  </target>
+
+  <target name="javadoc" depends="javadoc_check" unless="javadoc.notrequired"
+          description="Generates the API documentation.">
+    <mkdir dir="${dist.javadocs}"/>
+    <javadoc packagenames="${domain.package}/*"
+             useexternalfile="yes"
+             sourcepath="${src.dir}"
+             classpathref="project.class.path"
+             link="${javadoc.link}"
+             destdir="${dist.javadocs}"
+             use="true"
+             access="${javadoc.access}"
+             author="true"
+             version="true"
+             windowtitle="${Name} API"
+             doctitle="${Name} API"
+             charset="UTF-8">
+      <bottom><![CDATA[<i>Copyright &#169; 2008 Gustavo Maciel Dias Vieira</i>]]></bottom>
+    </javadoc>
+  </target>
+
   <target name="source" depends="distclean"
           description="Creates source tar.gz and zip files.">
     <mkdir dir="${dist.dir}/${fullname}"/>
@@ -137,13 +170,12 @@
     <jar jarfile="${dist.dir}/${name}-${version}.jar" basedir="${build.main}"/>
   </target>
 
-  <!--target name="dist" depends="jar, javadoc"-->
-  <target name="dist" depends="jar"
+  <target name="dist" depends="jar, javadoc"
 	  description="Creates binary and documentation tar.gz and zip files.">
     <copy todir="${build.dir}/${fullname}" preservelastmodified="yes">
       <fileset dir="${dist.dir}" excludes="*.tar.gz, *.zip"/>
       <fileset file="README"/>
-      <!--fileset file="lib/README.dep"/-->
+      <fileset file="lib/README.dep"/>
     </copy>
     <tar tarfile="${dist.dir}/${fullname}.tar.gz"
          basedir="${build.dir}"

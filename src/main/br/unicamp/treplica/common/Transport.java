@@ -29,7 +29,7 @@ import br.unicamp.treplica.TreplicaSerializationException;
 
 /**
  * This interface represents a generic multicast transport. It allows to send
- * and receive multicast and unicast messages. Unicast adressing is done using
+ * and receive multicast and unicast messages. Unicast addressing is done using
  * the process id object returned by <code>getId()</code>. <p>
  *
  * @author Gustavo Maciel Dias Vieira
@@ -47,7 +47,7 @@ public interface Transport {
     /**
      * Receives a message from this transport. This method behaves exactly
      * like <code>receiveMessage(int)</code> but blocks until a message is
-     * avaliable. <p>
+     * available. <p>
      * 
      * @return the received message.
      * @throws TreplicaIOException if an I/O error occurs.
@@ -59,7 +59,7 @@ public interface Transport {
     
     /**
      * Receives a message from this transport. This method blocks until
-     * a message is avaliable or a specified number or milliseconds passes.
+     * a message is available or a specified number or milliseconds passes.
      * The received message can either be a multicast or unicast one. Unicast
      * messages have as receiver this transport id, multicast messages have
      * <code>null</code> as receiver. <p>

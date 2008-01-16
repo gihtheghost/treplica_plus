@@ -67,7 +67,7 @@ public class Vote implements Serializable {
         return proposal;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
@@ -80,7 +80,7 @@ public class Vote implements Serializable {
         return false;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#hashCode()
      */
     public int hashCode() {
@@ -88,7 +88,7 @@ public class Vote implements Serializable {
         return (ballotNumber.hashCode() << 16) + proposalHashCode;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#toString()
      */
     public String toString() {

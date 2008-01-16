@@ -171,7 +171,7 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
     }
 
     /**
-     * Finds and de-registers a monitor to aid the syncronization of the
+     * Finds and de-registers a monitor to aid the synchronization of the
      * sending and receiving threads of a message. <p>
      * 
      * @param counter the message counter.

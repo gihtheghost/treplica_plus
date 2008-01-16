@@ -68,7 +68,7 @@ public class UDPProcessId implements ProcessId {
         return port;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
@@ -80,15 +80,15 @@ public class UDPProcessId implements ProcessId {
         return false;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#hashCode()
      */
     public int hashCode() {
         return (Arrays.hashCode(address) << 16) + port;
     }
 
-    /**
-     * @see java.lang.Comparable#compareTo(java.lang.Object)
+    /* (non-Javadoc)
+     * @see Comparable#compareTo(Object)
      */
     public int compareTo(Object o) {
         byte[] us = address;

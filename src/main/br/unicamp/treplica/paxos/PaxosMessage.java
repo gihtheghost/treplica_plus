@@ -127,7 +127,7 @@ public class PaxosMessage implements Serializable {
    /**
     * Returns the proposal, if applicable. <p>
     * 
-    * @return the poposal; <code>null</code> if this type of message
+    * @return the proposal; <code>null</code> if this type of message
     *         doesn't hold a proposal.
     */
   public Proposal getProposal() {
@@ -144,7 +144,7 @@ public class PaxosMessage implements Serializable {
         return extraData;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#toString()
      */
     public String toString() {

@@ -50,21 +50,21 @@ public class UDPMessage implements Message {
         this.receiver = receiver;
     }
     
-    /**
+    /* (non-Javadoc)
      * @see Message#getPayload()
      */
     public Serializable getPayload() {
         return payload;
     }
     
-    /**
+    /* (non-Javadoc)
      * @see Message#getSender()
      */
     public ProcessId getSender() {
         return sender;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Message#getReceiver()
      */
     public ProcessId getReceiver() {

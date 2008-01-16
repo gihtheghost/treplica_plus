@@ -121,21 +121,21 @@ public class UDPTransport implements Transport {
         }
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Transport#getId()
      */
     public ProcessId getId() {
         return id;
     }
     
-    /**
+    /* (non-Javadoc)
      * @see Transport#receiveMessage()
      */
     public Message receiveMessage() {
         return receiveMessage(0);
     }
     
-    /**
+    /* (non-Javadoc)
      * @see Transport#receiveMessage(int)
      */
     public Message receiveMessage(int timeout) {
@@ -153,7 +153,7 @@ public class UDPTransport implements Transport {
         }
     }
     
-    /**
+    /* (non-Javadoc)
      * @see Transport#sendMessage(Serializable)
      */
     public void sendMessage(Serializable message) 
@@ -161,7 +161,7 @@ public class UDPTransport implements Transport {
         sendMessage(message, null);
     }
     
-    /**
+    /* (non-Javadoc)
      * @see Transport#sendMessage(Serializable, ProcessId)
      */
     public void sendMessage(Serializable message, ProcessId destination)
@@ -188,7 +188,7 @@ public class UDPTransport implements Transport {
      * Marshalls a serializable object into a byte array. <p>
      * 
      * @param o the object to the marshalled.
-     * @return a newly allocated byte array contaning the marshalled object. 
+     * @return a newly allocated byte array containing the marshalled object. 
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
     protected byte[] marshall(Serializable o) throws TreplicaSerializationException {
@@ -305,7 +305,7 @@ public class UDPTransport implements Transport {
      * this host. <p>
      *  
      * @param address the address to check.
-     * @return <code>true</code> if this adress is local;
+     * @return <code>true</code> if this address is local;
      *         <code>false</code> otherwise.
      */
     private boolean isLocalAddress(InetAddress address) throws SocketException {

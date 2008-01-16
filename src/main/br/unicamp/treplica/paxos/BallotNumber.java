@@ -26,7 +26,7 @@ import java.io.Serializable;
 import br.unicamp.treplica.ProcessId;
 
 /**
- * This class implements a paxos ballot number. <p>
+ * This class implements a Paxos ballot number. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -94,7 +94,7 @@ public class BallotNumber implements Serializable, Comparable {
         return fast;
     }
     
-    /**
+    /* (non-Javadoc)
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
@@ -106,15 +106,15 @@ public class BallotNumber implements Serializable, Comparable {
         return false;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#hashCode()
      */
     public int hashCode() {
         return (((id.hashCode() << 16) + (int) counter) << 1) + (fast ? 1 : 0);
     }
 
-    /**
-     * @see java.lang.Comparable#compareTo(java.lang.Object)
+    /* (non-Javadoc)
+     * @see Comparable#compareTo(Object)
      */
     public int compareTo(Object o) {
         BallotNumber ballot = (BallotNumber) o;
@@ -136,7 +136,7 @@ public class BallotNumber implements Serializable, Comparable {
         return 1;
     }
 
-    /**
+    /* (non-Javadoc)
      * @see Object#toString()
      */
     public String toString() {

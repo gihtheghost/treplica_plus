@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import br.unicamp.treplica.ProcessId;
 
 /**
- * This class implements a transient version of the paxos ledger. <p>
+ * This class implements a transient version of the Paxos ledger. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
@@ -60,7 +60,7 @@ public class TransientLedger implements Ledger {
     }
 
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#getLastTried(long)
+     * @see Ledger#getLastTried(long)
      */
     public BallotNumber getLastTried(long decreeNumber) {
         activateDecree(decreeNumber);
@@ -68,7 +68,7 @@ public class TransientLedger implements Ledger {
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#setLastTried(long, br.unicamp.treplica.paxos.BallotNumber)
+     * @see Ledger#setLastTried(long, BallotNumber)
      */
     public void setLastTried(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
@@ -77,21 +77,21 @@ public class TransientLedger implements Ledger {
     }
 
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#getInactiveLastTried()
+     * @see Ledger#getInactiveLastTried()
      */
     public BallotNumber getInactiveLastTried() {
         return inactiveLastTried;
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#setInactiveLastTried(br.unicamp.treplica.paxos.BallotNumber)
+     * @see Ledger#setInactiveLastTried(BallotNumber)
      */
     public void setInactiveLastTried(BallotNumber ballot) {
         inactiveLastTried = ballot;
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#getNextBallot(long)
+     * @see Ledger#getNextBallot(long)
      */
     public BallotNumber getNextBallot(long decreeNumber) {
         activateDecree(decreeNumber);
@@ -99,7 +99,7 @@ public class TransientLedger implements Ledger {
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#setNextBallot(long, br.unicamp.treplica.paxos.BallotNumber)
+     * @see Ledger#setNextBallot(long, BallotNumber)
      */
     public void setNextBallot(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
@@ -108,21 +108,21 @@ public class TransientLedger implements Ledger {
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#getInactiveNextBallot()
+     * @see Ledger#getInactiveNextBallot()
      */
     public BallotNumber getInactiveNextBallot() {
         return inactiveNextBallot;
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#setInactiveNextBallot(br.unicamp.treplica.paxos.BallotNumber)
+     * @see Ledger#setInactiveNextBallot(BallotNumber)
      */
     public void setInactiveNextBallot(BallotNumber ballot) {
         inactiveNextBallot = ballot;
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#getPrevVote(long)
+     * @see Ledger#getPrevVote(long)
      */
     public Vote getPrevVote(long decreeNumber) {
         Vote vote = null;
@@ -133,7 +133,7 @@ public class TransientLedger implements Ledger {
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#setPrevVote(long, br.unicamp.treplica.paxos.Vote)
+     * @see Ledger#setPrevVote(long, Vote)
      */
     public void setPrevVote(long decreeNumber, Vote vote) {
         if (isActive(decreeNumber)) {
@@ -143,7 +143,7 @@ public class TransientLedger implements Ledger {
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#read(long)
+     * @see Ledger#read(long)
      */
     public Proposal read(long decreeNumber) {
         Proposal proposal = null;
@@ -154,7 +154,7 @@ public class TransientLedger implements Ledger {
     }
 
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#write(long, br.unicamp.treplica.paxos.Proposal)
+     * @see Ledger#write(long, Proposal)
      */
     public void write(long decreeNumber, Proposal proposal) {
         activateDecree(decreeNumber);
@@ -173,21 +173,21 @@ public class TransientLedger implements Ledger {
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#generateNextClassicBallotNumber()
+     * @see Ledger#generateNextClassicBallotNumber()
      */
     public BallotNumber generateNextClassicBallotNumber() {
         return new BallotNumber(id, nextBallotCounter++);
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#generateNextFastBallotNumber()
+     * @see Ledger#generateNextFastBallotNumber()
      */
     public BallotNumber generateNextFastBallotNumber() {
         return new BallotNumber(id, nextBallotCounter++, true);
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#ensureHigherBallotNumber(br.unicamp.treplica.paxos.BallotNumber)
+     * @see Ledger#ensureHigherBallotNumber(BallotNumber)
      */
     public void ensureHigherBallotNumber(BallotNumber ballot) {
         if (ballot.getCounter() >= nextBallotCounter) {
@@ -196,28 +196,28 @@ public class TransientLedger implements Ledger {
     }
 
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#lastActiveDecree()
+     * @see Ledger#lastActiveDecree()
      */
     public long lastActiveDecree() {
         return lastActiveDecree;
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#firstUndecidedDecree()
+     * @see Ledger#firstUndecidedDecree()
      */
     public long firstUndecidedDecree() {
         return firstUndecidedDecree;
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#lastDecidedDecree()
+     * @see Ledger#lastDecidedDecree()
      */
     public long lastDecidedDecree() {
         return lastDecidedDecree;
     }
 
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#isActive(long)
+     * @see Ledger#isActive(long)
      */
     public boolean isActive(long decreeNumber) {
         int index = decreeNumberToIndex(decreeNumber);
@@ -225,7 +225,7 @@ public class TransientLedger implements Ledger {
     }
     
     /* (non-Javadoc)
-     * @see br.unicamp.treplica.paxos.AbstractLedger#isDecided(long)
+     * @see Ledger#isDecided(long)
      */
     public boolean isDecided(long decreeNumber) {
         boolean decided = false;
