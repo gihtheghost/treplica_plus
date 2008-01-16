@@ -105,10 +105,13 @@ public class PaxosLedgerTest extends TestCase {
         l.setInactiveNextBallot(b1);
         assertEquals(b1, l.getInactiveNextBallot());
         assertEquals(b1, l.getNextBallot(1));
+        assertEquals(b1, l.getNextBallot(2));
+        l.setNextBallot(1, b1);
         l.setInactiveNextBallot(b2);
         assertEquals(b2, l.getInactiveNextBallot());
         assertEquals(b1, l.getNextBallot(1));
         assertEquals(b2, l.getNextBallot(2));
+        assertEquals(b2, l.getNextBallot(3));
     }
 
     public void testPrevVote() {
@@ -116,15 +119,12 @@ public class PaxosLedgerTest extends TestCase {
         BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
         Vote v1 = new Vote(b, new Proposal(new TestProcessId(2), 1, new Integer(666)));
         Vote v2 = new Vote(b, new Proposal(new TestProcessId(3), 1, new Integer(42)));
-        
-        l.setPrevVote(1, v1);
-        assertNull(l.getPrevVote(1));
-        l.setNextBallot(1, b);
-        assertNull(l.getPrevVote(1));
+
         l.setPrevVote(1, v1);
         assertEquals(v1, l.getPrevVote(1));
         l.setPrevVote(1, v2);
         assertEquals(v2, l.getPrevVote(1));
+        assertNull(l.getPrevVote(2));
     }
     
     public void testReadWrite() {
@@ -178,10 +178,13 @@ public class PaxosLedgerTest extends TestCase {
         assertEquals(4, l.lastActiveDecree());
         l.write(6, p);
         assertEquals(6, l.lastActiveDecree());
+        l.setPrevVote(8, null);
+        assertEquals(8, l.lastActiveDecree());
         l.read(23);
-        l.setPrevVote(23, null);
+        l.getNextBallot(23);
+        l.getLastTried(23);
         l.getPrevVote(23);
-        assertEquals(6, l.lastActiveDecree());
+        assertEquals(8, l.lastActiveDecree());
     }
     
     public void testFirstUndecidedDecree() {

@@ -74,10 +74,13 @@ public interface Ledger {
 
     /**
      * Returns the current ballot the owner of this ledger has promised to vote,
-     * for a specified decree. If the decree isn't active, it is activated. <p>  
+     * for a specified decree. If the decree isn't active, this method should
+     * return the same ballot as the <code>getInactiveNextBallot()</code>
+     * method. <p>
      * 
      * @param decreeNumber the decree number.
      * @return the ballot number the owner of this ledger has promised to vote.
+     * @see Ledger#getInactiveNextBallot()
      */
     public abstract BallotNumber getNextBallot(long decreeNumber);
 
@@ -118,8 +121,8 @@ public interface Ledger {
     public abstract Vote getPrevVote(long decreeNumber);
 
     /**
-     * Returns the last vote the owner of this ledger has cast for a
-     * specified decree. This method does nothing if the decree is inactive. <p>
+     * Registers the last vote the owner of this ledger has cast for a
+     * specified decree. If the decree isn't active, it is activated. <p>
      * 
      * @param decreeNumber the decree number.
      * @param vote the vote.
@@ -130,7 +133,7 @@ public interface Ledger {
      * Returns the winning proposal for a decree. This method returns 
      * <code>null</code> when the decree is undecided, however it also
      * returns <code>null</code> when the <code>null</code> proposal
-     * is decided. To discover is a decree is decided use the
+     * is decided. To discover if a decree is decided use the
      * <code>isDecided(long)</code> method. <p>
      * 
      * @param decreeNumber the decree number.

@@ -893,7 +893,7 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         Proposal p = m.getProposal();
         
-        l.getNextBallot(1);
+        l.setNextBallot(1, null);
         Proposal otherP = new Proposal(new TestProcessId(1), 1, new Integer(42));
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
         learner.processMessage(m, new TestProcessId(1));
@@ -938,7 +938,7 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         Proposal p = m.getProposal();
         
-        l.getNextBallot(1);
+        l.setNextBallot(1, null);
         Proposal otherP = new Proposal(new TestProcessId(1), 1, new Integer(42));
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, otherP);
         learner.processMessage(m, new TestProcessId(1));

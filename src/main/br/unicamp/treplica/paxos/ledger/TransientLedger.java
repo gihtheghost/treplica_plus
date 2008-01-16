@@ -98,8 +98,11 @@ public class TransientLedger implements Ledger {
      * @see Ledger#getNextBallot(long)
      */
     public BallotNumber getNextBallot(long decreeNumber) {
-        activateDecree(decreeNumber);
-        return ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).nextBallot;
+        BallotNumber ballot = inactiveNextBallot;
+        if (isActive(decreeNumber)) {
+            ballot = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).nextBallot;
+        }
+        return ballot;
     }
     
     /* (non-Javadoc)
@@ -140,10 +143,9 @@ public class TransientLedger implements Ledger {
      * @see Ledger#setPrevVote(long, Vote)
      */
     public void setPrevVote(long decreeNumber, Vote vote) {
-        if (isActive(decreeNumber)) {
-            Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
-            decree.prevVote = vote;
-        }        
+        activateDecree(decreeNumber);
+        Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
+        decree.prevVote = vote;
     }
     
     /* (non-Javadoc)
