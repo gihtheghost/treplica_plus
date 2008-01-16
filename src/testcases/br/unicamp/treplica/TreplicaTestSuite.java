@@ -31,6 +31,7 @@ import br.unicamp.treplica.paxos.PaxosLearnerTest;
 import br.unicamp.treplica.paxos.PaxosPersistentQueueTest;
 import br.unicamp.treplica.paxos.PaxosSecretaryTest;
 import br.unicamp.treplica.paxos.ledger.PaxosLedgerTest;
+import br.unicamp.treplica.paxos.ledger.PaxosLoggingLedgerTest;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
@@ -54,6 +55,7 @@ public class TreplicaTestSuite extends TestCase {
         suite.addTest(new TestSuite(PaxosDataStructuresTest.class));
         suite.addTest(new TestSuite(PaxosElectionTest.class));
         suite.addTest(new TestSuite(PaxosLedgerTest.class));
+        suite.addTest(new TestSuite(PaxosLoggingLedgerTest.class));
         suite.addTest(new TestSuite(PaxosSecretaryTest.class));
         suite.addTest(new TestSuite(PaxosCoordinatorTest.class));
         suite.addTest(new TestSuite(PaxosAcceptorTest.class));

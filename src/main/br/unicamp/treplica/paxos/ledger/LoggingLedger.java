@@ -21,6 +21,8 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
+import java.util.LinkedList;
+
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
@@ -35,6 +37,7 @@ import br.unicamp.treplica.paxos.Vote;
 public class LoggingLedger implements Ledger {
 
     private TransientLedger ledger;
+    private LinkedList log;
     
     /**
      * Creates a new ledger. <p>
@@ -43,6 +46,18 @@ public class LoggingLedger implements Ledger {
      */
     public LoggingLedger(ProcessId id) {
         ledger = new TransientLedger(id);
+        log = new LinkedList();
+    }
+    
+    /**
+     * Returns and clears the current log of changes of this ledger. <p>
+     * 
+     * @return the current log of changes to this ledger.
+     */
+    public LinkedList flushLog() {
+        LinkedList oldLog = log;
+        log = new LinkedList();
+        return oldLog;
     }
 
     /* (non-Javadoc)
@@ -56,7 +71,7 @@ public class LoggingLedger implements Ledger {
      * @see Ledger#setLastTried(long, BallotNumber)
      */
     public void setLastTried(long decreeNumber, BallotNumber ballot) {
-        ledger.setLastTried(decreeNumber, ballot);
+        performChange(new SetLastTried(decreeNumber, ballot));
     }
 
     /* (non-Javadoc)
@@ -70,7 +85,7 @@ public class LoggingLedger implements Ledger {
      * @see Ledger#setInactiveLastTried(BallotNumber)
      */
     public void setInactiveLastTried(BallotNumber ballot) {
-        ledger.setInactiveLastTried(ballot);
+        performChange(new SetInactiveLastTried(ballot));
     }
     
     /* (non-Javadoc)
@@ -84,7 +99,7 @@ public class LoggingLedger implements Ledger {
      * @see Ledger#setNextBallot(long, BallotNumber)
      */
     public void setNextBallot(long decreeNumber, BallotNumber ballot) {
-        ledger.setNextBallot(decreeNumber, ballot);
+        performChange(new SetNextBallot(decreeNumber, ballot));
     }
     
     /* (non-Javadoc)
@@ -98,7 +113,7 @@ public class LoggingLedger implements Ledger {
      * @see Ledger#setInactiveNextBallot(BallotNumber)
      */
     public void setInactiveNextBallot(BallotNumber ballot) {
-        ledger.setInactiveNextBallot(ballot);
+        performChange(new SetInactiveNextBallot(ballot));
     }
     
     /* (non-Javadoc)
@@ -112,7 +127,7 @@ public class LoggingLedger implements Ledger {
      * @see Ledger#setPrevVote(long, Vote)
      */
     public void setPrevVote(long decreeNumber, Vote vote) {
-        ledger.setPrevVote(decreeNumber, vote);
+        performChange(new SetPrevVote(decreeNumber, vote));
     }
     
     /* (non-Javadoc)
@@ -126,28 +141,28 @@ public class LoggingLedger implements Ledger {
      * @see Ledger#write(long, Proposal)
      */
     public void write(long decreeNumber, Proposal proposal) {
-        ledger.write(decreeNumber, proposal);
+        performChange(new Write(decreeNumber, proposal));
     }
     
     /* (non-Javadoc)
      * @see Ledger#generateNextClassicBallotNumber()
      */
     public BallotNumber generateNextClassicBallotNumber() {
-        return ledger.generateNextClassicBallotNumber();
+        return (BallotNumber) performChange(new GenerateNextClassicBallotNumber());
     }
     
     /* (non-Javadoc)
      * @see Ledger#generateNextFastBallotNumber()
      */
     public BallotNumber generateNextFastBallotNumber() {
-        return ledger.generateNextFastBallotNumber();
+        return (BallotNumber) performChange(new GenerateNextFastBallotNumber());
     }
     
     /* (non-Javadoc)
      * @see Ledger#ensureHigherBallotNumber(BallotNumber)
      */
     public void ensureHigherBallotNumber(BallotNumber ballot) {
-        ledger.ensureHigherBallotNumber(ballot);
+        performChange(new EnsureHigherBallotNumber(ballot));
     }
 
     /* (non-Javadoc)
@@ -183,6 +198,18 @@ public class LoggingLedger implements Ledger {
      */
     public boolean isDecided(long decreeNumber) {
         return ledger.isDecided(decreeNumber);
+    }
+
+    /**
+     * Performs a change on this ledger. <p>
+     * 
+     * @param change the change.
+     * @return the return value of the change.
+     * @see LedgerChange#executeOnLedger(Ledger)
+     */
+    protected Object performChange(LedgerChange change) {
+        log.addLast(change);
+        return change.executeOnLedger(ledger);
     }
 
 }
