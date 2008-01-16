@@ -35,8 +35,6 @@ import br.unicamp.treplica.paxos.Vote;
  */
 public class TransientLedger implements Ledger {
 
-    public static final long FIRST_COUNTER = 0;
-    
     private ProcessId id;
     private long nextBallotCounter;
     private ArrayList decrees;
@@ -53,12 +51,12 @@ public class TransientLedger implements Ledger {
      */
     public TransientLedger(ProcessId id) {
         this.id = id;
-        nextBallotCounter = FIRST_COUNTER;
+        nextBallotCounter = Ledger.FIRST_COUNTER;
         decrees = new ArrayList();
         inactiveLastTried = null;
         inactiveNextBallot = null;
         lastActiveDecree = NULL_COUNTER;
-        firstUndecidedDecree = FIRST_COUNTER;
+        firstUndecidedDecree = Ledger.FIRST_COUNTER;
         lastDecidedDecree = NULL_COUNTER;
     }
 
@@ -66,8 +64,11 @@ public class TransientLedger implements Ledger {
      * @see Ledger#getLastTried(long)
      */
     public BallotNumber getLastTried(long decreeNumber) {
-        activateDecree(decreeNumber);
-        return ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).lastTried;
+        BallotNumber ballot = inactiveLastTried;
+        if (isActive(decreeNumber)) {
+            ballot = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).lastTried;
+        }
+        return ballot;
     }
     
     /* (non-Javadoc)

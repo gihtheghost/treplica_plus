@@ -881,7 +881,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testActivationUndecided()
             throws TreplicaException, InterruptedException {
         l.write(1, null);
-        l.getLastTried(2);
+        l.setLastTried(2, l.generateNextClassicBallotNumber());
         Coordinator coordinator = activate(t, s, l, 2, 3, 10, true);
     
         Thread.sleep(20);
@@ -959,7 +959,7 @@ public class PaxosCoordinatorTest extends TestCase {
         Proposal p1 = new Proposal(t.getId(), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(1), 1, new Integer(42));
         l.write(0, p1);
-        l.getLastTried(1);
+        l.setLastTried(1, l.generateNextClassicBallotNumber());
         Coordinator coordinator = activate(t, s, l, 2, 3, 1000, false);
         
         PaxosMessage m = 
@@ -1000,7 +1000,7 @@ public class PaxosCoordinatorTest extends TestCase {
         Proposal p1 = new Proposal(t.getId(), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(1), 1, new Integer(42));
         l.write(0, p1);
-        l.getLastTried(1);
+        l.setLastTried(1, l.generateNextClassicBallotNumber());
         Coordinator coordinator = activate(t, s, l, 2, 3, 1000, true);
         
         PaxosMessage m = 
@@ -1088,7 +1088,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testLastVoteClassic() 
             throws InterruptedException, TreplicaException {
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
-        l.getLastTried(0);
+        l.setLastTried(0, previousBallot);
         Coordinator coordinator = activate(t, s, l, 2, 3, 10, true);
     
         Thread.sleep(20);
@@ -1127,7 +1127,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testLastVoteFast()
             throws TreplicaException, InterruptedException {
         BallotNumber previousBallot = l.generateNextFastBallotNumber();
-        l.getLastTried(0);
+        l.setLastTried(0, previousBallot);
         Coordinator coordinator = activate(t, s, l, 3, 4, 10, true);
     
         Thread.sleep(20);
@@ -1171,7 +1171,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testSlowVoteSequence()
             throws TreplicaException, InterruptedException {
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
-        l.getLastTried(0);
+        l.setLastTried(0, previousBallot);
         Coordinator coordinator = activate(t, s, l, 2, 3, 10, true);
     
         Thread.sleep(20);
@@ -1277,7 +1277,7 @@ public class PaxosCoordinatorTest extends TestCase {
     public void testIgnoreAfterMajority()
             throws TreplicaException, InterruptedException {
         BallotNumber previousBallot = l.generateNextClassicBallotNumber();
-        l.getLastTried(0);
+        l.setLastTried(0, previousBallot);
         Coordinator coordinator = activate(t, s, l, 2, 3, 10, true);
     
         Thread.sleep(20);

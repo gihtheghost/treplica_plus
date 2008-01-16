@@ -268,6 +268,7 @@ public class Coordinator {
      * received. <p>
      */
     private void processMessages() {
+        long lastUsedDecree = Ledger.FIRST_COUNTER - 1;
         for (Iterator i = activationAnswers.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();
             ProcessId sender = (ProcessId) entry.getKey();
@@ -276,6 +277,9 @@ public class Coordinator {
             for (Iterator j = messages.iterator(); j.hasNext(); ) {
                 PaxosMessage message = (PaxosMessage) j.next();
                 long decreeNumber = message.getDecreeNumber();
+                if (decreeNumber > lastUsedDecree) {
+                    lastUsedDecree = decreeNumber;
+                }
                 if (message.getType() == PaxosMessage.SUCCESS) {
                     if (!ledger.isDecided(decreeNumber)) {
                         ledger.write(decreeNumber, message.getProposal());
@@ -285,7 +289,7 @@ public class Coordinator {
                     createBallotIfNecessary(decreeNumber);
                     processLastVote(message, sender);
                 } else if (message.getType() == PaxosMessage.LARGER_BALLOT) {
-                    ledger.getLastTried(decreeNumber); /* activates decree */
+                    createBallotIfNecessary(decreeNumber);
                     ledger.ensureHigherBallotNumber(message.getBallotNumber());
                 }
             }
@@ -296,10 +300,9 @@ public class Coordinator {
                 createBallotIfNecessary(i);
             }
         }
-        BallotNumber ballotNumber = ledger.getInactiveLastTried();
-        if (ballotNumber.isFast()) {
+        if (ledger.getInactiveLastTried().isFast()) {
             PaxosMessage message =
-                new PaxosMessage(PaxosMessage.ANY, ledger.lastActiveDecree() + 1,
+                new PaxosMessage(PaxosMessage.ANY, lastUsedDecree + 1,
                         ledger.getInactiveLastTried(), null, null);
             secretary.queueMessage(message);
         }

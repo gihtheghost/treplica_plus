@@ -76,10 +76,13 @@ public class PaxosLedgerTest extends TestCase {
         l.setInactiveLastTried(b1);
         assertEquals(b1, l.getInactiveLastTried());
         assertEquals(b1, l.getLastTried(1));
+        assertEquals(b1, l.getLastTried(2));
+        l.setLastTried(1, b1);
         l.setInactiveLastTried(b2);
         assertEquals(b2, l.getInactiveLastTried());
         assertEquals(b1, l.getLastTried(1));
         assertEquals(b2, l.getLastTried(2));
+        assertEquals(b2, l.getLastTried(3));
     }
     
     public void testNextBallot() {
@@ -185,15 +188,15 @@ public class PaxosLedgerTest extends TestCase {
         Ledger l = new TransientLedger(new TestProcessId(1));
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
         
-        assertEquals(TransientLedger.FIRST_COUNTER, l.firstUndecidedDecree());
-        l.setNextBallot(TransientLedger.FIRST_COUNTER + 2, null);
-        assertEquals(TransientLedger.FIRST_COUNTER, l.firstUndecidedDecree());
-        l.write(TransientLedger.FIRST_COUNTER + 2, p);
-        assertEquals(TransientLedger.FIRST_COUNTER, l.firstUndecidedDecree());
-        l.write(TransientLedger.FIRST_COUNTER, p);
-        assertEquals(TransientLedger.FIRST_COUNTER + 1, l.firstUndecidedDecree());
-        l.write(TransientLedger.FIRST_COUNTER + 1, p);
-        assertEquals(TransientLedger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
+        assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
+        l.setNextBallot(Ledger.FIRST_COUNTER + 2, null);
+        assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
+        l.write(Ledger.FIRST_COUNTER + 2, p);
+        assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
+        l.write(Ledger.FIRST_COUNTER, p);
+        assertEquals(Ledger.FIRST_COUNTER + 1, l.firstUndecidedDecree());
+        l.write(Ledger.FIRST_COUNTER + 1, p);
+        assertEquals(Ledger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
     }
     
     public void testLastDecidedDecree() {
@@ -201,13 +204,13 @@ public class PaxosLedgerTest extends TestCase {
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
         
         assertEquals(Ledger.NULL_COUNTER, l.lastDecidedDecree());
-        l.setNextBallot(TransientLedger.FIRST_COUNTER + 2, null);
+        l.setNextBallot(Ledger.FIRST_COUNTER + 2, null);
         assertEquals(Ledger.NULL_COUNTER, l.lastDecidedDecree());
-        l.write(TransientLedger.FIRST_COUNTER + 2, p);
-        assertEquals(TransientLedger.FIRST_COUNTER + 2, l.lastDecidedDecree());
-        l.write(TransientLedger.FIRST_COUNTER, p);
-        assertEquals(TransientLedger.FIRST_COUNTER + 2, l.lastDecidedDecree());
-        l.write(TransientLedger.FIRST_COUNTER + 4, p);
-        assertEquals(TransientLedger.FIRST_COUNTER + 4, l.lastDecidedDecree());
+        l.write(Ledger.FIRST_COUNTER + 2, p);
+        assertEquals(Ledger.FIRST_COUNTER + 2, l.lastDecidedDecree());
+        l.write(Ledger.FIRST_COUNTER, p);
+        assertEquals(Ledger.FIRST_COUNTER + 2, l.lastDecidedDecree());
+        l.write(Ledger.FIRST_COUNTER + 4, p);
+        assertEquals(Ledger.FIRST_COUNTER + 4, l.lastDecidedDecree());
     }
 }

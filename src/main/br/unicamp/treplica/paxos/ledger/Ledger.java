@@ -33,13 +33,17 @@ import br.unicamp.treplica.paxos.Vote;
 public interface Ledger {
 
     public static final long NULL_COUNTER = -1;
+    public static final long FIRST_COUNTER = 0;
 
     /**
      * Returns the last ballot the owner of this ledger has initiated for a
-     * specified decree. If the decree isn't active, it is activated. <p>
+     * specified decree. If the decree isn't active, this method should
+     * return the same ballot as the <code>getInactiveLastTried()</code>
+     * method. <p>
      * 
      * @param decreeNumber the decree number.
      * @return the last ballot number the owner of this ledger has initiated.
+     * @see Ledger#getInactiveLastTried()
      */
     public abstract BallotNumber getLastTried(long decreeNumber);
 
