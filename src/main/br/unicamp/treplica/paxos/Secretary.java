@@ -28,6 +28,7 @@ import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Transport;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * The secretary implements an I/O helper object that concentrates and orders

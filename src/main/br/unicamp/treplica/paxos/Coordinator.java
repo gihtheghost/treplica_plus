@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements the coordinator abstraction of Paxos. The coordinator

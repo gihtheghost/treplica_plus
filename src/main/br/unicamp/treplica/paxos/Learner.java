@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Random;
 
 import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements the learner abstraction of Paxos. The learner has

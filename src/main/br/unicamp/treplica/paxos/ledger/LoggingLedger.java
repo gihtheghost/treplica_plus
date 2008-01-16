@@ -23,9 +23,7 @@ package br.unicamp.treplica.paxos.ledger;
 
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.paxos.BallotNumber;
-import br.unicamp.treplica.paxos.Ledger;
 import br.unicamp.treplica.paxos.Proposal;
-import br.unicamp.treplica.paxos.TransientLedger;
 import br.unicamp.treplica.paxos.Vote;
 
 /**

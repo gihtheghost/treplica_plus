@@ -19,11 +19,14 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package br.unicamp.treplica.paxos;
+package br.unicamp.treplica.paxos.ledger;
 
 import java.util.ArrayList;
 
 import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.paxos.BallotNumber;
+import br.unicamp.treplica.paxos.Proposal;
+import br.unicamp.treplica.paxos.Vote;
 
 /**
  * This class implements a transient version of the Paxos ledger. <p>

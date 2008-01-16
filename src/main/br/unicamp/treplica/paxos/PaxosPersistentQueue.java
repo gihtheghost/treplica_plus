@@ -32,6 +32,8 @@ import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.Transport;
+import br.unicamp.treplica.paxos.ledger.Ledger;
+import br.unicamp.treplica.paxos.ledger.TransientLedger;
 
 /**
  * This class implements a persistent queue using the Paxos protocol. <p>

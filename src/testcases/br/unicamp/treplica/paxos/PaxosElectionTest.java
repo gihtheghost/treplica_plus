@@ -27,6 +27,7 @@ import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.TestProcessId;
 import br.unicamp.treplica.common.TestTransport;
+import br.unicamp.treplica.paxos.ledger.TransientLedger;
 
 public class PaxosElectionTest extends TestCase {
 

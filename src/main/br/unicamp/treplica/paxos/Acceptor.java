@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements the acceptor abstraction of Paxos. The acceptor

@@ -24,6 +24,7 @@ package br.unicamp.treplica.paxos;
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements a leader election service. This service is a

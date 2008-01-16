@@ -19,10 +19,13 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package br.unicamp.treplica.paxos;
+package br.unicamp.treplica.paxos.ledger;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.common.TestProcessId;
+import br.unicamp.treplica.paxos.BallotNumber;
+import br.unicamp.treplica.paxos.Proposal;
+import br.unicamp.treplica.paxos.Vote;
 
 public class PaxosLedgerTest extends TestCase {
 
