@@ -21,19 +21,31 @@
 
 package br.unicamp.treplica.paxos;
 
+import java.io.IOException;
+
 import junit.framework.TestCase;
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.TreplicaException;
+import br.unicamp.treplica.TreplicaTestUtil;
 import br.unicamp.treplica.common.TestTransport;
 
 public class PaxosPersistentQueueTest extends TestCase {
 
-    protected void setUp() {
+    private String testDir;
+    
+    protected void setUp() throws IOException {
+        testDir = TreplicaTestUtil.createTestDirectory();
+        assertNotNull(testDir);
+    }
+    
+    protected void tearDown() {
+        assertTrue(TreplicaTestUtil.removeDirectory(testDir));
     }
 
     public void testClassic() throws TreplicaException {
         TestTransport t = new TestTransport();
-        PersistentQueue paxos = new PaxosPersistentQueue(20, 1, false, t);
+        PersistentQueue paxos = 
+            new PaxosPersistentQueue(20, 1, false, t, testDir);
         paxos.sendMessage("hello1");
         paxos.sendMessage("hello2");
         assertEquals("hello1", paxos.receiveMessage());
@@ -46,7 +58,8 @@ public class PaxosPersistentQueueTest extends TestCase {
 
     public void testFast() throws TreplicaException {
         TestTransport t = new TestTransport();
-        PersistentQueue paxos = new PaxosPersistentQueue(20, 1, true, t);
+        PersistentQueue paxos = 
+            new PaxosPersistentQueue(20, 1, true, t, testDir);
         paxos.sendMessage("hello1");
         paxos.sendMessage("hello2");
         assertEquals("hello1", paxos.receiveMessage());

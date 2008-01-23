@@ -36,7 +36,7 @@ import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 import br.unicamp.treplica.paxos.ledger.SetInactiveLastTried;
 import br.unicamp.treplica.paxos.ledger.SetInactiveNextBallot;
 
-public class PaxosScribeTest extends TestCase {
+public class PaxosDiskScribeTest extends TestCase {
 
     private String testDir;
     
@@ -50,7 +50,7 @@ public class PaxosScribeTest extends TestCase {
     }
 
     public void testFlushChanges1() throws Exception {
-        Scribe scribe = new Scribe(new TestProcessId(10), testDir);
+        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         
@@ -71,7 +71,7 @@ public class PaxosScribeTest extends TestCase {
     }
     
     public void testFlushChanges2() throws Exception {
-        Scribe scribe = new Scribe(new TestProcessId(10), testDir);
+        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         scribe.flush();
@@ -101,7 +101,7 @@ public class PaxosScribeTest extends TestCase {
         loggingLedger.setInactiveNextBallot(ballot);
         log.writeChange(loggingLedger.flushLog());
 
-        Scribe scribe = new Scribe(new TestProcessId(10), testDir);
+        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());

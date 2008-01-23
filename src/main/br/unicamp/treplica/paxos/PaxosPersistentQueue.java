@@ -33,7 +33,6 @@ import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.Transport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
-import br.unicamp.treplica.paxos.ledger.TransientLedger;
 
 /**
  * This class implements a persistent queue using the Paxos protocol. <p>
@@ -46,7 +45,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     private LinkedList messageQueue;
     protected Transport transport;
     protected Secretary secretary;
-    protected Ledger ledger;
+    protected Scribe scribe;
+    protected Ledger ledger = null;
     protected Election election;
     protected Coordinator coordinator;
     protected Acceptor acceptor;
@@ -60,9 +60,13 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @param maxProcesses the maximum number of processes bound to this queue.
      * @param fast if this queue will use fast Paxos ballots.
      * @param transport the transport this queue will use to send messages.
+     * @param directory the directory this queue will use for persistence.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
     public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast,
-                                Transport transport) {
+                                Transport transport, String directory)
+            throws TreplicaIOException, TreplicaSerializationException {
         this.roundtrip = roundtrip;
         int classicMajority = (maxProcesses / 2) + 1;
         int fastMajority = maxProcesses - (maxProcesses / 4);
@@ -70,9 +74,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         messageQueue = new LinkedList();
         this.transport = transport;
         secretary = new Secretary(transport, messageQueue);
-        this.ledger = new TransientLedger(transport.getId());
+        scribe = new DiskScribe(transport.getId(), directory);
         election = new Election(secretary, roundtrip, this);
-        coordinator = new Coordinator(secretary, ledger, classicMajority,
+        coordinator = new Coordinator(secretary, scribe, classicMajority,
                                       fastMajority, roundtrip, fast);
         acceptor = new Acceptor(secretary, ledger);
         learner = new Learner(secretary, ledger, maxProcesses, classicMajority,

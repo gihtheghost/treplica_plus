@@ -158,7 +158,7 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
     }
     
     /**
-     * Creates and registers a monitor to aid the syncronization of the
+     * Creates and registers a monitor to aid the synchronization of the
      * sending and receiving threads of a message. <p>
      * 
      * @param counter the message counter.
@@ -186,7 +186,7 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
             Serializable stateMachine, int roundtrip, int maxProcesses, boolean fast)
             throws TreplicaIOException, TreplicaSerializationException {
         return new ReplicatedStateMachine(stateMachine,
-            new PaxosPersistentQueue(roundtrip, maxProcesses, fast, new UDPTransport()));
+            new PaxosPersistentQueue(roundtrip, maxProcesses, fast, new UDPTransport(), "/tmp/adasdsd"));
     }
 
 }
