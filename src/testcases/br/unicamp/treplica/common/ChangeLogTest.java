@@ -28,8 +28,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.io.Serializable;
-import java.util.ArrayList;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
@@ -48,7 +46,7 @@ public class ChangeLogTest extends TestCase {
     }
 
     public void testWriteChangesNoCheckpoint() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, new TestClient());
+        ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
         log.writeChange("change1");
         log.writeChange("change2");
         
@@ -62,7 +60,7 @@ public class ChangeLogTest extends TestCase {
     }
     
     public void testWriteCheckpointNoChanges() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, new TestClient());
+        ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
         log.writeCheckpoint("change1|change2");
         log.writeCheckpoint("change1|change2|change3|change4");
         
@@ -81,7 +79,7 @@ public class ChangeLogTest extends TestCase {
     }
     
     public void testWriteChangesAndCheckpoints() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, new TestClient());
+        ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
         log.writeChange("change1");
         log.writeChange("change2");
         log.writeCheckpoint("change1|change2");
@@ -107,7 +105,7 @@ public class ChangeLogTest extends TestCase {
         stream.writeObject("change2");
         stream.close();
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(2, client.changes.size());
@@ -120,7 +118,7 @@ public class ChangeLogTest extends TestCase {
         stream.writeObject("change1|change2");
         stream.close();
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(0, client.changes.size());
@@ -135,7 +133,7 @@ public class ChangeLogTest extends TestCase {
         stream.writeObject("change1|change2");
         stream.close();
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(0, client.changes.size());
@@ -154,7 +152,7 @@ public class ChangeLogTest extends TestCase {
         stream.writeObject("change4");
         stream.close();
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(2, client.changes.size());
@@ -178,7 +176,7 @@ public class ChangeLogTest extends TestCase {
         stream.writeObject("change1|change2|change3|change4");
         stream.close();
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertEquals("change1|change2|change3|change4", client.lastCheckpoint);
         assertEquals(0, client.changes.size());
@@ -200,7 +198,7 @@ public class ChangeLogTest extends TestCase {
         stream.writeObject("change7");
         stream.close();
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(5, client.changes.size());
@@ -216,7 +214,7 @@ public class ChangeLogTest extends TestCase {
         log.writeChange("change1");
         log.writeChange("change2");
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(2, client.changes.size());
@@ -229,7 +227,7 @@ public class ChangeLogTest extends TestCase {
         log.writeCheckpoint("change1|change2");
         log.writeCheckpoint("change1|change2|change3|change4");
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertEquals("change1|change2|change3|change4", client.lastCheckpoint);
         assertEquals(0, client.changes.size());
@@ -243,7 +241,7 @@ public class ChangeLogTest extends TestCase {
         log.writeChange("change3");
         log.writeChange("change4");
 
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(2, client.changes.size());
@@ -260,7 +258,7 @@ public class ChangeLogTest extends TestCase {
         outStream.writeObject("change1|change2");
         outStream.close();
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         ChangeLog log = new ChangeLog(testDir, client);
         log.writeChange("change3");
         log.writeChange("change4");
@@ -287,7 +285,7 @@ public class ChangeLogTest extends TestCase {
         outStream.writeObject("change2");
         outStream.close();
         
-        TestClient client = new TestClient();
+        TestChangeLogClient client = new TestChangeLogClient();
         ChangeLog log = new ChangeLog(testDir, client);
         log.writeChange("change3");
         log.writeChange("change4");
@@ -309,19 +307,5 @@ public class ChangeLogTest extends TestCase {
     private ObjectOutputStream openOutpuStream(String dir, String name) throws IOException {
         String path = dir + File.separator + name;
         return new ObjectOutputStream(new FileOutputStream(path));
-    }
-    
-    protected class TestClient implements ChangeLogClient {
-
-        public ArrayList changes = new ArrayList();
-        public Serializable lastCheckpoint;
-        
-        public void processChange(Serializable change) {
-            changes.add(change);
-        }
-
-        public void processCheckpoint(Serializable checkpoint) {
-            lastCheckpoint = checkpoint;
-        }
     }
 }
