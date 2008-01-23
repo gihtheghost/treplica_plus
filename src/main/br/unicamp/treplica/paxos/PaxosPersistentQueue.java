@@ -32,7 +32,6 @@ import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.Transport;
-import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements a persistent queue using the Paxos protocol. <p>
@@ -46,7 +45,6 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     protected Transport transport;
     protected Secretary secretary;
     protected Scribe scribe;
-    protected Ledger ledger = null;
     protected Election election;
     protected Coordinator coordinator;
     protected Acceptor acceptor;
@@ -79,7 +77,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         coordinator = new Coordinator(secretary, scribe, classicMajority,
                                       fastMajority, roundtrip, fast);
         acceptor = new Acceptor(secretary, scribe);
-        learner = new Learner(secretary, ledger, maxProcesses, classicMajority,
+        learner = new Learner(secretary, scribe, maxProcesses, classicMajority,
                               fastMajority, 3 * roundtrip);
         Thread receiver = new Thread(new Receiver(), "Paxos Receiver Thread");
         receiver.setDaemon(true);
