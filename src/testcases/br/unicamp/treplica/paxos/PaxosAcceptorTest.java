@@ -56,7 +56,7 @@ public class PaxosAcceptorTest extends TestCase {
         BallotNumber b1 = l.generateNextClassicBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         BallotNumber b3 = l.generateNextClassicBallotNumber();
-        Acceptor acceptor = new Acceptor(s, l);
+        Acceptor acceptor = new Acceptor(s, ts);
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.NEXT_BALLOT, 0, b2,
                                           null, null);
@@ -104,7 +104,7 @@ public class PaxosAcceptorTest extends TestCase {
      * b1 triggers a larger ballot response.
      */
     public void testNextBallotLargerBallot() throws TreplicaException {
-        Acceptor acceptor = new Acceptor(s, l);
+        Acceptor acceptor = new Acceptor(s, ts);
         ProcessId p1 = new TestProcessId(1);
         ProcessId p2 = new TestProcessId(2);
         BallotNumber b1 = new BallotNumber(p1, 5);
@@ -157,7 +157,7 @@ public class PaxosAcceptorTest extends TestCase {
         l.setPrevVote(2, v);
         l.setNextBallot(3, b2);
         l.setNextBallot(5, b7);
-        Acceptor acceptor = new Acceptor(s, l);
+        Acceptor acceptor = new Acceptor(s, ts);
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.NEXT_BALLOT_INACTIVE,
                 0, b3, null, null);
@@ -264,7 +264,7 @@ public class PaxosAcceptorTest extends TestCase {
         BallotNumber b2 = new BallotNumber(p2, 23, true);
         BallotNumber b3 = new BallotNumber(p1, 42, true);
         l.setNextBallot(5, b3);
-        Acceptor acceptor = new Acceptor(s, l);
+        Acceptor acceptor = new Acceptor(s, ts);
 
         PaxosMessage m = new PaxosMessage(PaxosMessage.NEXT_BALLOT_INACTIVE,
                                           0, b2, null, null);
@@ -315,7 +315,7 @@ public class PaxosAcceptorTest extends TestCase {
         BallotNumber b1 = l.generateNextFastBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         l.setInactiveNextBallot(b1);
-        Acceptor acceptor = new Acceptor(s, l);
+        Acceptor acceptor = new Acceptor(s, ts);
         Proposal p1 = new Proposal(new TestProcessId(2), 1, new Integer(666));
         Proposal p2 = new Proposal(new TestProcessId(3), 1, new Integer(42));
         
@@ -383,7 +383,7 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testBeginBallotNullNextBallot() throws TreplicaException {
         BallotNumber b = l.generateNextFastBallotNumber();
-        Acceptor acceptor = new Acceptor(s, l);
+        Acceptor acceptor = new Acceptor(s, ts);
         Proposal p = new Proposal(new TestProcessId(2), 1, new Integer(666));
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b,
