@@ -28,7 +28,6 @@ import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Transport;
-import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * The secretary implements an I/O helper object that concentrates and orders
@@ -110,14 +109,14 @@ public class Secretary  {
     }
     
     /**
-     * Flushes the changes of the provided ledger, dequeues and performs all
-     * actions queued up to now. <p>
+     * Flushes the changes handled by the provided scribe, dequeues and
+     * performs all actions queued up to now. <p>
      * 
-     * @param ledger the ledger containing the changes to be flushed.
+     * @param scribe the scribe handling the changes to be flushed.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public void flush(Ledger ledger)
+    public void flush(Scribe scribe)
             throws TreplicaIOException, TreplicaSerializationException {
         while (actionQueue.size() > 0) {
             Action action = (Action) actionQueue.removeFirst();

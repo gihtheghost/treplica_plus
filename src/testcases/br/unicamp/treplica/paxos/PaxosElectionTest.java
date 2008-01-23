@@ -27,7 +27,6 @@ import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.TestProcessId;
 import br.unicamp.treplica.common.TestTransport;
-import br.unicamp.treplica.paxos.ledger.TransientLedger;
 
 public class PaxosElectionTest extends TestCase {
 
@@ -58,7 +57,7 @@ public class PaxosElectionTest extends TestCase {
         e.processTick();
         Thread.sleep(15);
         e.processTick();
-        s.flush(new TransientLedger(t.getId()));
+        s.flush(new TestScribe(t.getId()));
         Message m = t.popMemory();
         assertEquals(PaxosMessage.LEADER, 
                      ((PaxosMessage) m.getPayload()).getType());

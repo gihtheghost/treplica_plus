@@ -111,7 +111,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             throws TreplicaIOException, TreplicaSerializationException {
         synchronized (this) {
             learner.order(message);
-            secretary.flush(ledger);
+            secretary.flush(scribe);
         }
     }
 
@@ -180,7 +180,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                             learner.processMessage(payload, sender);
                             break;
                         }
-                        secretary.flush(ledger);
+                        secretary.flush(scribe);
                     }
                 } catch (TreplicaException e) {
                     throw new RuntimeException(
@@ -208,7 +208,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                         election.processTick();
                         coordinator.processTick();
                         learner.processTick();
-                        secretary.flush(ledger);
+                        secretary.flush(scribe);
                     }
                 } catch (TreplicaException e) {
                     throw new RuntimeException(
