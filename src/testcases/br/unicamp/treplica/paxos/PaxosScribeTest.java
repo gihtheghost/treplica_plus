@@ -1,0 +1,109 @@
+/*
+ * Treplica - I/O Optimized Replication Middleware
+ *
+ * Copyright © 2008 Gustavo Maciel Dias Vieira
+ *
+ * This file is part of Treplica.
+ *
+ * Treplica is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package br.unicamp.treplica.paxos;
+
+import java.io.IOException;
+import java.util.List;
+
+import junit.framework.TestCase;
+import br.unicamp.treplica.TreplicaTestUtil;
+import br.unicamp.treplica.common.ChangeLog;
+import br.unicamp.treplica.common.TestChangeLogClient;
+import br.unicamp.treplica.common.TestProcessId;
+import br.unicamp.treplica.paxos.ledger.GenerateNextClassicBallotNumber;
+import br.unicamp.treplica.paxos.ledger.GenerateNextFastBallotNumber;
+import br.unicamp.treplica.paxos.ledger.Ledger;
+import br.unicamp.treplica.paxos.ledger.SetInactiveLastTried;
+import br.unicamp.treplica.paxos.ledger.SetInactiveNextBallot;
+
+public class PaxosScribeTest extends TestCase {
+
+    private String testDir;
+    
+    protected void setUp() throws IOException {
+        testDir = TreplicaTestUtil.createTestDirectory();
+        assertNotNull(testDir);
+    }
+    
+    protected void tearDown() {
+        assertTrue(TreplicaTestUtil.removeDirectory(testDir));
+    }
+
+    public void testFlushChanges1() throws Exception {
+        Scribe scribe = new Scribe(new TestProcessId(10), testDir);
+        Ledger ledger = scribe.getLedger();
+        ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
+        
+        TestChangeLogClient client = new TestChangeLogClient();
+        new ChangeLog(testDir, client);
+        assertNull(client.lastCheckpoint);
+        assertEquals(0, client.changes.size());
+        
+        scribe.flush();
+        client = new TestChangeLogClient();
+        new ChangeLog(testDir, client);
+        assertNull(client.lastCheckpoint);
+        assertEquals(1, client.changes.size());
+        List changes = (List) client.changes.get(0);
+        assertEquals(2, changes.size());
+        assertTrue(changes.get(0) instanceof GenerateNextFastBallotNumber);
+        assertTrue(changes.get(1) instanceof SetInactiveLastTried);
+    }
+    
+    public void testFlushChanges2() throws Exception {
+        Scribe scribe = new Scribe(new TestProcessId(10), testDir);
+        Ledger ledger = scribe.getLedger();
+        ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
+        scribe.flush();
+        ledger.setInactiveNextBallot(ledger.generateNextClassicBallotNumber());
+        
+        scribe.flush();
+        TestChangeLogClient client = new TestChangeLogClient();
+        new ChangeLog(testDir, client);
+        assertNull(client.lastCheckpoint);
+        assertEquals(2, client.changes.size());
+        List changes = (List) client.changes.get(0);
+        assertEquals(2, changes.size());
+        assertTrue(changes.get(0) instanceof GenerateNextFastBallotNumber);
+        assertTrue(changes.get(1) instanceof SetInactiveLastTried);
+        changes = (List) client.changes.get(1);
+        assertEquals(2, changes.size());
+        assertTrue(changes.get(0) instanceof GenerateNextClassicBallotNumber);
+        assertTrue(changes.get(1) instanceof SetInactiveNextBallot);
+    }
+    
+    public void testRecoveryChanges() throws Exception {
+//        ObjectOutputStream stream = openOutpuStream(testDir, "0-0.changes");
+//        stream.writeObject("change1");
+//        stream.writeObject("change2");
+//        stream.close();
+//        stream = openOutpuStream(testDir, "1.checkpoint");
+//        stream.writeObject("change1|change2");
+//        stream.close();
+//        
+//        TestClient client = new TestClient();
+//        new ChangeLog(testDir, client);
+//        assertEquals("change1|change2", client.lastCheckpoint);
+//        assertEquals(0, client.changes.size());
+    }
+
+}
