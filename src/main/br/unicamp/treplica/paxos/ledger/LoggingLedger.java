@@ -21,6 +21,7 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
+import java.util.Iterator;
 import java.util.LinkedList;
 
 import br.unicamp.treplica.ProcessId;
@@ -60,6 +61,20 @@ public class LoggingLedger implements Ledger {
         return oldLog;
     }
 
+    /**
+     * Replays the provided log of changes in this logging ledger. The
+     * replayed operations won't appear in the current log of changes of this
+     * ledger.<p>
+     * 
+     * @param changeLog a list of changes to be replayed.
+     */
+    public void replayLog(LinkedList changeLog) {
+        for (Iterator i = changeLog.iterator(); i.hasNext(); ) {
+            LedgerChange change = (LedgerChange) i.next();
+            change.executeOnLedger(ledger);
+        }
+    }
+    
     /* (non-Javadoc)
      * @see Ledger#getLastTried(long)
      */

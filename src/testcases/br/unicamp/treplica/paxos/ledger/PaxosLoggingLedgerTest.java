@@ -37,7 +37,7 @@ public class PaxosLoggingLedgerTest extends TestCase {
         l = new LoggingLedger(new TestProcessId(1));
     }
 
-    public void testLogFlush() {
+    public void testFlushLog() {
         BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
         
         LinkedList log = l.flushLog();
@@ -48,6 +48,18 @@ public class PaxosLoggingLedgerTest extends TestCase {
         assertEquals(2, log.size());
         log = l.flushLog();
         assertEquals(0, log.size());
+    }
+
+    public void testReplayLog() {
+        BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
+        l.setInactiveLastTried(b);
+        l.setLastTried(0, b);
+        LinkedList log = l.flushLog();
+        
+        LoggingLedger copy = new LoggingLedger(new TestProcessId(1));
+        copy.replayLog(log);
+        assertEquals(b, copy.getInactiveLastTried());
+        assertEquals(b, copy.getLastTried(0));
     }
     
     public void testGenerateBallot() {
