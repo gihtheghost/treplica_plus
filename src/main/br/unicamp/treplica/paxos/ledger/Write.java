@@ -31,6 +31,7 @@ import br.unicamp.treplica.paxos.Proposal;
  * @see Ledger#write(long, Proposal)
  */
 public class Write implements LedgerChange {
+    private static final long serialVersionUID = 5622201363956685947L;
     
     private long decreeNumber;
     private Proposal proposal;

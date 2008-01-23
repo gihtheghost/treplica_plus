@@ -31,6 +31,7 @@ import br.unicamp.treplica.paxos.BallotNumber;
  * @see Ledger#ensureHigherBallotNumber(BallotNumber)
  */
 public class EnsureHigherBallotNumber implements LedgerChange {
+    private static final long serialVersionUID = 537641794540858225L;
     
     private BallotNumber ballot;
     

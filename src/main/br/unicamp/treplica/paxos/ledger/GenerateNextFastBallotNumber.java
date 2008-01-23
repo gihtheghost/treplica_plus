@@ -29,7 +29,8 @@ package br.unicamp.treplica.paxos.ledger;
  * @see Ledger#generateNextFastBallotNumber()
  */
 public class GenerateNextFastBallotNumber implements LedgerChange {
-    
+    private static final long serialVersionUID = -4914411187541633581L;
+
     /* (non-Javadoc)
      * @see LedgerChange#executeOnLedger(Ledger)
      */

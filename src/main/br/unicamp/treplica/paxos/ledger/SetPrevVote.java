@@ -31,6 +31,7 @@ import br.unicamp.treplica.paxos.Vote;
  * @see Ledger#setPrevVote(long, Vote)
  */
 public class SetPrevVote implements LedgerChange {
+    private static final long serialVersionUID = -6798621809214867900L;
     
     private long decreeNumber;
     private Vote vote;

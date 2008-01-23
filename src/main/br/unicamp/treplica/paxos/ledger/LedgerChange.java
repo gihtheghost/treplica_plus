@@ -21,12 +21,14 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
+import java.io.Serializable;
+
 /**
  * This interface represents a change of a ledger. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public interface LedgerChange {
+public interface LedgerChange extends Serializable {
     
     /**
      * Performs this change on the provided ledger. <p>

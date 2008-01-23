@@ -31,6 +31,7 @@ import br.unicamp.treplica.paxos.BallotNumber;
  * @see Ledger#setLastTried(long, BallotNumber)
  */
 public class SetLastTried implements LedgerChange {
+    private static final long serialVersionUID = 3286895411694270000L;
     
     private long decreeNumber;
     private BallotNumber ballot;
