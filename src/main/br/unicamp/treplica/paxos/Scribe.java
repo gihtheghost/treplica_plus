@@ -21,12 +21,14 @@
 
 package br.unicamp.treplica.paxos;
 
+import java.io.Serializable;
 import java.util.LinkedList;
 
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.ChangeLog;
+import br.unicamp.treplica.common.ChangeLogClient;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 
@@ -36,9 +38,9 @@ import br.unicamp.treplica.paxos.ledger.LoggingLedger;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Scribe  {
+public class Scribe {
 
-    private LoggingLedger ledger;
+    protected LoggingLedger ledger;
     private ChangeLog log;
     
     /**
@@ -53,7 +55,7 @@ public class Scribe  {
     public Scribe(ProcessId id, String directory)
             throws TreplicaIOException, TreplicaSerializationException {
         ledger = new LoggingLedger(id);
-        log = new ChangeLog(directory, null);
+        log = new ChangeLog(directory, new ScribeChangeLogClient());
     }
     
     /**
@@ -76,5 +78,35 @@ public class Scribe  {
         LinkedList changes = ledger.flushLog();
         log.writeChange(changes);
     }
+    
+    /**
+     * Saves a checkpoint of the current state of the ledger and the
+     * associated state in the persistent state holder. <p>
+     * FIXME: this isn't right.
+     */
+    public void saveCheckpoint() {
+        
+    }
 
+    /**
+     * This class acts as a client to the change log, to participate in
+     * recovery. <p>
+     * 
+     * @see ChangeLogClient
+     */
+    protected class ScribeChangeLogClient implements ChangeLogClient {
+        
+        /* (non-Javadoc)
+         * @see ChangeLogClient#processChange(Serializable)
+         */
+        public void processChange(Serializable change) {
+            ledger.replayLog((LinkedList) change);
+        }
+
+        /* (non-Javadoc)
+         * @see ChangeLogClient#processCheckpoint(Serializable)
+         */
+        public void processCheckpoint(Serializable checkpoint) {
+        }
+    }
 }
