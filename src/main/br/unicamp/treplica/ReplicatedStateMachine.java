@@ -183,10 +183,12 @@ public class ReplicatedStateMachine implements Runnable, PersistentStateHolder {
     }
 
     public static ReplicatedStateMachine createPaxosRSM(
-            Serializable stateMachine, int roundtrip, int maxProcesses, boolean fast)
+            Serializable stateMachine, int roundtrip, int maxProcesses,
+            boolean fast, String directory)
             throws TreplicaIOException, TreplicaSerializationException {
         return new ReplicatedStateMachine(stateMachine,
-            new PaxosPersistentQueue(roundtrip, maxProcesses, fast, new UDPTransport(), "/tmp/adasdsd"));
+            new PaxosPersistentQueue(roundtrip, maxProcesses, fast,
+                                     new UDPTransport(), directory));
     }
 
 }

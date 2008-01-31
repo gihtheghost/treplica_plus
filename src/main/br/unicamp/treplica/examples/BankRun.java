@@ -36,10 +36,11 @@ public class BankRun implements Runnable {
     private PositiveBank branch;
     private ReplicatedStateMachine stateMachine;
     
-    public BankRun(String type) throws TreplicaException {
+    public BankRun(String type, int nProcesses, String directory)
+            throws TreplicaException {
         this.type = type;
-        stateMachine = 
-            ReplicatedStateMachine.createPaxosRSM(new PositiveBank(), 500, 5, true);
+        stateMachine = ReplicatedStateMachine.createPaxosRSM(new PositiveBank(),
+                500, nProcesses, true, directory);
         branch = (PositiveBank) stateMachine.getStateMachine();
     }
     
@@ -51,10 +52,10 @@ public class BankRun implements Runnable {
         try {
             if ("normal".equals(type)) {
                 normalBank();
-            } else if ("ran".equals(type)) {
-                ranBank();
-            } else if ("magic".equals(type)) {
-                magicBank();
+            } else if ("aw".equals(type)) {
+                autoWithdrawBank();
+            } else if ("ad".equals(type)) {
+                autoDepositBank();
             }
         } catch (TreplicaException e) {
             throw new RuntimeException(e);
@@ -81,25 +82,25 @@ public class BankRun implements Runnable {
                 System.out.println(branch.getBalance());
             } else if ('d' == operation.charAt(0) && operation.length() > 2) {
                 Command t =
-                    branch.new DepositCommand(
+                    new PositiveBank.DepositCommand(
                             Integer.parseInt(operation.substring(2)));
                 stateMachine.execute(t);
             } else if ('w' == operation.charAt(0) && operation.length() > 2) {
                 Command t =
-                    branch.new WithdrawCommand(
+                    new PositiveBank.WithdrawCommand(
                             Integer.parseInt(operation.substring(2)));
                 stateMachine.execute(t);
             } 
         }
     }
 
-    private void ranBank() throws TreplicaException {
+    private void autoWithdrawBank() throws TreplicaException {
         int change = new Random().nextInt(100) + 1;
         System.out.println("My change is: " + change);
         while (true) {
             if (branch.getBalance() > 100) { // Put while here to see sync vs async
                 Command t =
-                    branch.new WithdrawCommand(branch.getBalance() - change);
+                    new PositiveBank.WithdrawCommand(branch.getBalance() - change);
                 stateMachine.execute(t);
             }
             synchronized (branch) {
@@ -111,9 +112,9 @@ public class BankRun implements Runnable {
         }
     }
 
-    private void magicBank() throws TreplicaException {
+    private void autoDepositBank() throws TreplicaException {
         for (int i = 0; i < 200; i++) {
-            Command t = branch.new DepositCommand(1000);
+            Command t = new PositiveBank.DepositCommand(1000);
             stateMachine.execute(t);
             try {
                 Thread.sleep(100);
@@ -123,37 +124,11 @@ public class BankRun implements Runnable {
     }
 
     public static void main(String[] args) throws TreplicaException {
-        if (args.length != 1 || (!"normal".equals(args[0]) &&
-                !"ran".equals(args[0]) &&
-                !"magic".equals(args[0]) &&
-                !"localmagic".equals(args[0]))) {
-            System.out.println("Usage: java BankRun normal or");
-            System.out.println("       java BankRun ran or");
-            System.out.println("       java BankRun magic or");
-            System.out.println("       java BankRun localmagic");
+        if (args.length != 3 || (!"normal".equals(args[0]) &&
+                !"aw".equals(args[0]) && !"ad".equals(args[0]))) {
+            System.out.println("Usage: BankRun normal|aw|ad <nprocess> <directory>");
             System.exit(0);
         }
-        if (!"localmagic".equals(args[0])) {
-            new BankRun(args[0]).run();
-        } else {
-            BankRun ranBank1 = new BankRun("ran");
-            BankRun ranBank2 = new BankRun("ran");
-            BankRun ranBank3 = new BankRun("ran");
-            BankRun magicBank = new BankRun("magic");
-            new Thread(ranBank1).start();
-            new Thread(ranBank2).start();
-            new Thread(ranBank3).start();
-            new Thread(magicBank).start();
-            
-            try {
-                Thread.sleep(24000);
-            } catch (InterruptedException e) {
-            }
-            
-            System.out.println("Balance ranBank1: " + ranBank1.getBalance());
-            System.out.println("Balance ranBank2: " + ranBank2.getBalance());
-            System.out.println("Balance ranBank3: " + ranBank3.getBalance());
-            System.out.println("Balance magicBank: " + magicBank.getBalance());
-        }
+        new BankRun(args[0], Integer.parseInt(args[1]), args[2]).run();
     }
 }

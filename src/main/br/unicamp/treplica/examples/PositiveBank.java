@@ -26,7 +26,6 @@ import java.io.Serializable;
 import br.unicamp.treplica.Command;
 
 public class PositiveBank implements Serializable {
-    
     private static final long serialVersionUID = 1855888504826200733L;
 
     private int balance;
@@ -46,7 +45,6 @@ public class PositiveBank implements Serializable {
             synchronized (this) {
                     notifyAll();
             }
-
         } else {
             throw new NoYouDontException("Failed deposit: " + amount);
         }
@@ -61,14 +59,14 @@ public class PositiveBank implements Serializable {
         }
     }
 
-    public class NoYouDontException extends RuntimeException {
+    public static class NoYouDontException extends RuntimeException {
         private static final long serialVersionUID = -7981519790371392230L;
         public NoYouDontException(String description) {
             super(description);
         }
     }
 
-    protected abstract class BankCommand implements Command, Serializable {
+    protected static abstract class BankCommand implements Command, Serializable {
 
         protected int amount;
         
@@ -85,7 +83,7 @@ public class PositiveBank implements Serializable {
     }
 
     
-    public class DepositCommand extends BankCommand {
+    public static class DepositCommand extends BankCommand {
         private static final long serialVersionUID = -1043125873647840011L;
 
         public DepositCommand(int amount) {
@@ -97,7 +95,7 @@ public class PositiveBank implements Serializable {
         }
     }
 
-    public class WithdrawCommand extends BankCommand {
+    public static class WithdrawCommand extends BankCommand {
         private static final long serialVersionUID = -1457861497463047072L;
 
         public WithdrawCommand(int amount) {
