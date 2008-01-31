@@ -118,6 +118,7 @@ public class Secretary  {
      */
     public void flush(Scribe scribe)
             throws TreplicaIOException, TreplicaSerializationException {
+        scribe.flush();
         while (actionQueue.size() > 0) {
             Action action = (Action) actionQueue.removeFirst();
             action.execute();

@@ -25,54 +25,88 @@ import java.util.LinkedList;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaException;
+import br.unicamp.treplica.TreplicaTestUtil;
 import br.unicamp.treplica.common.TestProcessId;
 import br.unicamp.treplica.common.TestTransport;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 public class PaxosSecretaryTest extends TestCase {
 
-    protected void setUp() {
+    private TestTransport t;
+    private LinkedList q;
+    private Secretary s;
+    private String testDir;
+    private Scribe scribe;
+
+    protected void setUp() throws Exception {
+        t = new TestTransport();
+        q = new LinkedList();
+        s = new Secretary(t, q);
+        testDir = TreplicaTestUtil.createTestDirectory();
+        assertNotNull(testDir);
+        scribe = new DiskScribe(new TestProcessId(10), testDir);
     }
 
+    protected void tearDown() {
+        assertTrue(TreplicaTestUtil.removeDirectory(testDir));
+    }
+    
     public void testMessages() throws TreplicaException {
-        TestTransport t = new TestTransport();
-        LinkedList q = new LinkedList();
-        Secretary s = new Secretary(t, q);
-        
         s.queueMessage("hello1");
         s.queueMessage("hello2", new TestProcessId(2));
         assertNull(t.popMemory());
-        s.flush(null);
+        s.flush(scribe);
         assertEquals("hello1", t.popMemory().getPayload());
         assertEquals("hello2", t.popMemory().getPayload());
         assertNull(t.popMemory());
-    }
-    
-    public void testDeliveries() throws TreplicaException {
-        TestTransport t = new TestTransport();
-        LinkedList q = new LinkedList();
-        Secretary s = new Secretary(t, q);
-        
-        s.queueDelivery("hello1");
-        s.queueDelivery("hello2");
-        assertNull(q.peekFirst());
-        s.flush(null);
-        assertEquals("hello1", q.removeFirst());
-        assertEquals("hello2", q.removeFirst());
         assertNull(q.peekFirst());
     }
 
-    public void testMixed() throws TreplicaException {
-        TestTransport t = new TestTransport();
-        LinkedList q = new LinkedList();
-        Secretary s = new Secretary(t, q);
+    public void testDeliveries() throws TreplicaException {
+        s.queueDelivery("hello1");
+        s.queueDelivery("hello2");
+        assertNull(q.peekFirst());
+        s.flush(scribe);
+        assertEquals("hello1", q.removeFirst());
+        assertEquals("hello2", q.removeFirst());
+        assertNull(q.peekFirst());
+        assertNull(t.popMemory());
+    }
+
+    public void testLedger() throws Exception {
+        Ledger ledger = scribe.getLedger();
+        BallotNumber ballot = ledger.generateNextFastBallotNumber();
+        ledger.setInactiveLastTried(ballot);
         
-        s.queueMessage("send");
-        s.queueDelivery("delivery");
+        Scribe probe = new DiskScribe(new TestProcessId(10), testDir);
+        ledger = probe.getLedger();
+        assertNull(ledger.getInactiveLastTried());
+        s.flush(scribe);
+        probe = new DiskScribe(new TestProcessId(10), testDir);
+        ledger = probe.getLedger();
+        assertEquals(ballot, ledger.getInactiveLastTried());
         assertNull(t.popMemory());
         assertNull(q.peekFirst());
-        s.flush(null);
+    }
+
+    public void testAll() throws Exception {
+        Ledger ledger = scribe.getLedger();
+        BallotNumber ballot = ledger.generateNextFastBallotNumber();
+        ledger.setInactiveLastTried(ballot);
+        s.queueMessage("send");
+        s.queueDelivery("delivery");
+        
+        Scribe probe = new DiskScribe(new TestProcessId(10), testDir);
+        ledger = probe.getLedger();
+        assertNull(ledger.getInactiveLastTried());
+        assertNull(t.popMemory());
+        assertNull(q.peekFirst());
+        s.flush(scribe);
+        probe = new DiskScribe(new TestProcessId(10), testDir);
+        ledger = probe.getLedger();
+        assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals("send", t.popMemory().getPayload());
         assertEquals("delivery", q.removeFirst());
     }
-    
+
 }

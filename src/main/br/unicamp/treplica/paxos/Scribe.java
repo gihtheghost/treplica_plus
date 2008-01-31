@@ -42,7 +42,8 @@ public interface Scribe {
     /**
      * Flushes to disk all the changes made to the underlying ledger since
      * the last call to this method. All changes are grouped in a single list
-     * containing all individual changes. <p>  
+     * containing all individual changes. This method blocks until the
+     * flush is complete. <p>  
      * 
      * @throws TreplicaIOException if an I/O error occurs.
      */
