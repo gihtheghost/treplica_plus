@@ -49,6 +49,15 @@ public class PaxosDiskScribeTest extends TestCase {
         assertTrue(TreplicaTestUtil.removeDirectory(testDir));
     }
 
+    public void testEmptyFlush() throws Exception {
+        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        scribe.flush();
+        TestChangeLogClient client = new TestChangeLogClient();
+        new ChangeLog(testDir, client);
+        assertNull(client.lastCheckpoint);
+        assertEquals(0, client.changes.size());
+    }
+    
     public void testFlushChanges1() throws Exception {
         Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();

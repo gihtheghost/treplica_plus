@@ -69,7 +69,10 @@ public class DiskScribe implements Scribe {
      * @see Scribe#flush()
      */
     public void flush() throws TreplicaIOException {
-        log.writeChange(ledger.flushLog());
+        LinkedList changes = ledger.flushLog();
+        if (changes.size() > 0) {
+            log.writeChange(changes);
+        }
     }
     
     /**
