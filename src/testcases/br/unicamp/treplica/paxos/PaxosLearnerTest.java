@@ -21,6 +21,7 @@
 
 package br.unicamp.treplica.paxos;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
 
 import junit.framework.TestCase;
@@ -1108,26 +1109,41 @@ public class PaxosLearnerTest extends TestCase {
         learner.order(new Integer(8));
         learner.order(new Integer(9));
         s.flush(ts);
-        PaxosMessage m = null;
+        ArrayList proposals = new ArrayList(); 
         for (int i = 0; i < 10; i++) {
-            m = (PaxosMessage) t.popMemory().getPayload();
+            PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
             assertEquals(PaxosMessage.PASS, m.getType());
             assertEquals(i, m.getDecreeNumber());
             assertEquals(new Integer(i), m.getProposal().getMessage());
+            proposals.add(m.getProposal());
         }
 
         learner.order(new Integer(10));
         s.flush(ts);
         assertNull(t.popMemory());
         
-        m = new PaxosMessage(PaxosMessage.SUCCESS, 9, null, null, m.getProposal());
+        PaxosMessage m = new PaxosMessage(PaxosMessage.SUCCESS, 9, null, null,
+                                          (Proposal) proposals.get(9));
+        learner.processMessage(m, new TestProcessId(1));
+        s.flush(ts);
+        assertNull(t.popMemory());
+        
+        Proposal otherP = new Proposal(new TestProcessId(1), 1, new Integer(42));
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
         learner.processMessage(m, new TestProcessId(1));
         s.flush(ts);
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(10, m.getDecreeNumber());
+
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null,
+                             (Proposal) proposals.get(1));
+        learner.processMessage(m, new TestProcessId(1));
+        s.flush(ts);
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        assertEquals(11, m.getDecreeNumber());
         assertEquals(new Integer(10), m.getProposal().getMessage());
-        assertEquals(0, q.size());
     }
     
     /*
@@ -1154,25 +1170,41 @@ public class PaxosLearnerTest extends TestCase {
         learner.order(new Integer(8));
         learner.order(new Integer(9));
         s.flush(ts);
+        ArrayList proposals = new ArrayList(); 
         for (int i = 0; i < 10; i++) {
             m = (PaxosMessage) t.popMemory().getPayload();
             assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
             assertEquals(i, m.getDecreeNumber());
             assertEquals(new Integer(i), m.getProposal().getMessage());
+            proposals.add(m.getProposal());
         }
 
         learner.order(new Integer(10));
         s.flush(ts);
         assertNull(t.popMemory());
-        
-        m = new PaxosMessage(PaxosMessage.SUCCESS, 9, null, null, m.getProposal());
+
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 9, null, null,
+                             (Proposal) proposals.get(9));
+        learner.processMessage(m, new TestProcessId(1));
+        s.flush(ts);
+        assertNull(t.popMemory());
+
+        Proposal otherP = new Proposal(new TestProcessId(1), 1, new Integer(42));
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
         learner.processMessage(m, new TestProcessId(1));
         s.flush(ts);
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(10, m.getDecreeNumber());
+        
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null,
+                             (Proposal) proposals.get(1));
+        learner.processMessage(m, new TestProcessId(1));
+        s.flush(ts);
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(11, m.getDecreeNumber());
         assertEquals(new Integer(10), m.getProposal().getMessage());
-        assertEquals(0, q.size());
     }
 
 }
