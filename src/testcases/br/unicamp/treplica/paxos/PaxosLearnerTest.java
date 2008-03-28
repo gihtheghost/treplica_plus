@@ -1087,4 +1087,92 @@ public class PaxosLearnerTest extends TestCase {
         assertNull(m.getProposal());
         assertNull(m.getVote());
     }    
+    
+    /*
+     * Tries to order 10 proposals before any of them is delivered for a
+     * classic ballot. The 11th proposal should wait until any of the
+     * 10 first is delivered to start.
+     */
+    public void testCongestionClassic()
+            throws TreplicaIOException, TreplicaSerializationException {
+        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+
+        learner.order(new Integer(0));
+        learner.order(new Integer(1));
+        learner.order(new Integer(2));
+        learner.order(new Integer(3));
+        learner.order(new Integer(4));
+        learner.order(new Integer(5));
+        learner.order(new Integer(6));
+        learner.order(new Integer(7));
+        learner.order(new Integer(8));
+        learner.order(new Integer(9));
+        s.flush(ts);
+        PaxosMessage m = null;
+        for (int i = 0; i < 10; i++) {
+            m = (PaxosMessage) t.popMemory().getPayload();
+            assertEquals(PaxosMessage.PASS, m.getType());
+            assertEquals(i, m.getDecreeNumber());
+            assertEquals(new Integer(i), m.getProposal().getMessage());
+        }
+
+        learner.order(new Integer(10));
+        s.flush(ts);
+        assertNull(t.popMemory());
+        
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 9, null, null, m.getProposal());
+        learner.processMessage(m, new TestProcessId(1));
+        s.flush(ts);
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.PASS, m.getType());
+        assertEquals(10, m.getDecreeNumber());
+        assertEquals(new Integer(10), m.getProposal().getMessage());
+        assertEquals(0, q.size());
+    }
+    
+    /*
+     * Tries to order two proposals before any of the two is delivered for a
+     * fast ballot.
+     */
+    public void testCongestionFast()
+            throws TreplicaIOException, TreplicaSerializationException {
+        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        BallotNumber ballot = l.generateNextFastBallotNumber();
+        
+        PaxosMessage m =
+            new PaxosMessage(PaxosMessage.ANY, 0, ballot, null, null);
+        learner.processMessage(m, t.getId());
+
+        learner.order(new Integer(0));
+        learner.order(new Integer(1));
+        learner.order(new Integer(2));
+        learner.order(new Integer(3));
+        learner.order(new Integer(4));
+        learner.order(new Integer(5));
+        learner.order(new Integer(6));
+        learner.order(new Integer(7));
+        learner.order(new Integer(8));
+        learner.order(new Integer(9));
+        s.flush(ts);
+        for (int i = 0; i < 10; i++) {
+            m = (PaxosMessage) t.popMemory().getPayload();
+            assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+            assertEquals(i, m.getDecreeNumber());
+            assertEquals(new Integer(i), m.getProposal().getMessage());
+        }
+
+        learner.order(new Integer(10));
+        s.flush(ts);
+        assertNull(t.popMemory());
+        
+        m = new PaxosMessage(PaxosMessage.SUCCESS, 9, null, null, m.getProposal());
+        learner.processMessage(m, new TestProcessId(1));
+        s.flush(ts);
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(10, m.getDecreeNumber());
+        assertEquals(new Integer(10), m.getProposal().getMessage());
+        assertEquals(0, q.size());
+    }
+
 }

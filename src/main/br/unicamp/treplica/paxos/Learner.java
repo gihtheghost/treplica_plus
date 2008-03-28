@@ -24,6 +24,7 @@ package br.unicamp.treplica.paxos;
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedList;
 import java.util.Map;
 import java.util.Random;
 
@@ -50,6 +51,7 @@ public class Learner {
     
     private Secretary secretary;
     private Scribe scribe;
+    private LinkedList pendingMessages; 
     private HashMap pendingProposals;
     private HashMap pendingBallots;
     private long nextToDeliver;
@@ -79,6 +81,7 @@ public class Learner {
                    int classicMajority, int fastMajority, int timeToPass) {
         this.secretary = secretary;
         this.scribe = scribe;
+        pendingMessages = new LinkedList();
         pendingProposals = new HashMap();
         pendingBallots = new HashMap();
         nextToDeliver = 0;
@@ -208,7 +211,11 @@ public class Learner {
     public void order(Serializable message) {
         Proposal proposal =
             new Proposal(secretary.getId(), new Random().nextLong(), message);
-        addPending(proposal);
+        if (pendingProposals.size() < 10) {
+            addPending(proposal);
+        } else {
+            pendingMessages.addLast(proposal);
+        }
     }
 
     /**
@@ -253,6 +260,9 @@ public class Learner {
             (Proposal) pendingProposals.remove(new Long(decreeNumber));
         if (pendingProposal != null && ! pendingProposal.equals(proposal)) {
             addPending(pendingProposal);
+        } else if (pendingMessages.size() > 0) {
+            Proposal pendingMessage = (Proposal) pendingMessages.removeFirst();
+            addPending(pendingMessage);
         }
         pendingBallots.remove(new Long(nextToDeliver));
     }
