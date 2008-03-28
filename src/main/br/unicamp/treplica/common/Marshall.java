@@ -45,7 +45,7 @@ public class Marshall {
      * @return a newly allocated byte array containing the marshalled object. 
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    protected static byte[] marshall(Serializable o) throws TreplicaSerializationException {
+    public static byte[] marshall(Serializable o) throws TreplicaSerializationException {
         ByteArrayOutputStream outBuffer = new ByteArrayOutputStream();
         try {
             ObjectOutputStream out = new ObjectOutputStream(outBuffer);
@@ -64,7 +64,7 @@ public class Marshall {
      * @return the unmarshalled object. 
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    protected static Serializable unmarshall(byte[] buffer, int length)
+    public static Serializable unmarshall(byte[] buffer, int length)
             throws TreplicaSerializationException {
         try {
             ObjectInputStream in =

@@ -30,6 +30,7 @@ import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
+import br.unicamp.treplica.common.Marshall;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.Transport;
 
@@ -107,8 +108,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      */
     public void sendMessage(Serializable message)
             throws TreplicaIOException, TreplicaSerializationException {
+        byte[] sMessage = Marshall.marshall(message);
         synchronized (this) {
-            learner.order(message);
+            learner.order(sMessage);
             secretary.flush(scribe);
         }
     }
@@ -125,7 +127,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 } catch (InterruptedException e) {
                 }
             }
-            return (Serializable) messageQueue.removeFirst();
+            byte[] sMessage = (byte[]) messageQueue.removeFirst();
+            return Marshall.unmarshall(sMessage, sMessage.length);
         }
     }
 

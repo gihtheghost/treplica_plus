@@ -27,6 +27,7 @@ import junit.framework.TestCase;
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaTestUtil;
+import br.unicamp.treplica.common.Marshall;
 import br.unicamp.treplica.common.TestProcessId;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
@@ -76,8 +77,8 @@ public class PaxosPersistentQueueTest extends TestCase {
         TestTransport t = new TestTransport();
         Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
-        ledger.write(0, new Proposal(t.getId(), 0, "hello1"));
-        ledger.write(1, new Proposal(t.getId(), 1, "hello2"));
+        ledger.write(0, new Proposal(t.getId(), 0, Marshall.marshall("hello1")));
+        ledger.write(1, new Proposal(t.getId(), 1, Marshall.marshall("hello2")));
         scribe.flush();
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, true, t, testDir);
