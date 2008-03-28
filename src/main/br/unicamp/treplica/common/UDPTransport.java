@@ -21,11 +21,7 @@
 
 package br.unicamp.treplica.common;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -75,7 +71,6 @@ public class UDPTransport implements Transport {
     
     private String mIP;
     private int mPort;
-    private ByteArrayOutputStream outBuffer;
     private DatagramSocket uSocket;
     private MulticastSocket mSocket;
     private UDPProcessId id;
@@ -102,7 +97,6 @@ public class UDPTransport implements Transport {
         try {
             mIP = address;
             mPort = port;
-            outBuffer = new ByteArrayOutputStream();
             uSocket = new DatagramSocket();
             mSocket = new MulticastSocket(mPort);
             mSocket.joinGroup(InetAddress.getByName(mIP));
@@ -167,7 +161,7 @@ public class UDPTransport implements Transport {
     public void sendMessage(Serializable message, ProcessId destination)
             throws TreplicaIOException, TreplicaSerializationException {
         try {
-            byte[] buffer = marshall(message); 
+            byte[] buffer = Marshall.marshall(message); 
             DatagramPacket packet;
             if (destination == null) {
                 packet = new DatagramPacket(buffer, buffer.length,
@@ -181,47 +175,6 @@ public class UDPTransport implements Transport {
             uSocket.send(packet);
         } catch (IOException e) {
             throw new TreplicaIOException(e);
-        }
-    }
-    
-    /**
-     * Marshalls a serializable object into a byte array. <p>
-     * 
-     * @param o the object to the marshalled.
-     * @return a newly allocated byte array containing the marshalled object. 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     */
-    protected byte[] marshall(Serializable o) throws TreplicaSerializationException {
-        synchronized (outBuffer) {
-            outBuffer.reset();
-            try {
-                ObjectOutputStream out = new ObjectOutputStream(outBuffer);
-                out.writeObject(o);
-            } catch (IOException e) {
-                throw new TreplicaSerializationException(e);
-            }
-            return outBuffer.toByteArray();
-        }
-    }
-    
-    /**
-     * Unmarshalls a serializable object from a byte array. <p>
-     * 
-     * @param buffer the byte array.
-     * @param length the number of bytes in the array to be unmarshalled.
-     * @return the unmarshalled object. 
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     */
-    protected Serializable unmarshall(byte[] buffer, int length)
-            throws TreplicaSerializationException {
-        try {
-            ObjectInputStream in =
-                new ObjectInputStream(new ByteArrayInputStream(buffer, 0, length));
-            return (Serializable) in.readObject();
-        } catch (ClassNotFoundException e) {
-            throw new TreplicaSerializationException(e);
-        } catch (IOException e) {
-            throw new TreplicaSerializationException(e);
         }
     }
     
@@ -248,8 +201,8 @@ public class UDPTransport implements Transport {
                 try {
                     socket.receive(receivePacket);
                     UDPMessage message = new UDPMessage(
-                        unmarshall(receivePacket.getData(), 
-                                   receivePacket.getLength()),
+                        Marshall.unmarshall(receivePacket.getData(), 
+                                            receivePacket.getLength()),
                         new UDPProcessId(receivePacket.getAddress().getAddress(),
                                          receivePacket.getPort()),
                         receiver);
