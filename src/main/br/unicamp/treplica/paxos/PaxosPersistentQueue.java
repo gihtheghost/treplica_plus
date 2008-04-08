@@ -80,12 +80,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         acceptor = new Acceptor(secretary, scribe);
         learner = new Learner(secretary, scribe, maxProcesses, classicMajority,
                               fastMajority, 3 * roundtrip);
-        Thread receiver = new Thread(new Receiver(), "Paxos Receiver Thread");
-        receiver.setDaemon(true);
-        receiver.start();
-        Thread timer = new Thread(new Timer(), "Paxos Timer Thread");
-        timer.setDaemon(true);
-        timer.start();
+        Thread main = new Thread(new MainLoop(), "Paxos Main Thread");
+        main.setDaemon(true);
+        main.start();
     }
     
     /* (non-Javadoc)
@@ -145,77 +142,83 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     }
 
     /**
-     * This class implements the message receiver for this persistent
+     * This class implements the main loop for this Paxos persistent
      * queue. It listens to messages, receives them, and forwards them to
-     * correct component. <p>
+     * correct component, while keeping track of time and sending clock
+     * ticks to some components at a constant rate. <p>
      */
-    protected class Receiver implements Runnable {
+    protected class MainLoop implements Runnable {
+        
+        private int step;
+        private long deadline;
+        
+        protected MainLoop() {
+            step = roundtrip / 2;
+            deadline = System.currentTimeMillis() + step;
+        }
+        
         public void run() {
             while (true) {
                 try {
-                    Message message = transport.receiveMessage();
-                    ProcessId sender = message.getSender();
-                    PaxosMessage payload = (PaxosMessage) message.getPayload();
-                    synchronized (PaxosPersistentQueue.this) {
-                        switch (payload.getType()) {
-                        case PaxosMessage.LEADER:
-                            election.processMessage(sender);
-                            break;
-                        case PaxosMessage.PASS:
-                        case PaxosMessage.LAST_VOTE:
-                        case PaxosMessage.LAST_VOTE_INACTIVE:
-                        case PaxosMessage.LARGER_BALLOT:
-                            System.out.println("Received message: " + payload + " From: " + sender);
-                            coordinator.processMessage(payload, sender);
-                            break;
-                        case PaxosMessage.NEXT_BALLOT:
-                        case PaxosMessage.NEXT_BALLOT_INACTIVE:
-                        case PaxosMessage.BEGIN_BALLOT:
-                            System.out.println("Received message: " + payload + " From: " + sender);
-                            acceptor.processMessage(payload, sender);
-                            break;
-                        case PaxosMessage.ANY:
-                        case PaxosMessage.VOTED:
-                        case PaxosMessage.SUCCESS:
-                            System.out.println("Received message: " + payload + " From: " + sender);
-                            learner.processMessage(payload, sender);
-                            break;
+                    long now = System.currentTimeMillis();
+                    if (now < deadline) {
+                        Message message = 
+                            transport.receiveMessage((int) (deadline - now));
+                        if (message != null) {
+                            processMessage(message);
                         }
-                        secretary.flush(scribe);
+                    } else {
+                        processTick();
+                        deadline += step;
                     }
                 } catch (TreplicaException e) {
                     throw new RuntimeException(
-                            "Exception in PaxosPersistentQueue message receiver thread. "
+                            "Exception in PaxosPersistentQueue main thread. "
                             + "Thread stopped!", e);
                 }
             }
         }
-    }
-    
-    /**
-     * This class implements the timer of the Paxos algorithm. <p>
-     *
-     * @author Gustavo Maciel Dias Vieira
-     */
-    protected class Timer implements Runnable {
-        public void run() {
-            while (true) {
-                try {
-                    Thread.sleep(roundtrip / 2);
-                } catch (InterruptedException e) {
+
+        private void processMessage(Message message)
+                throws TreplicaIOException, TreplicaSerializationException {
+            ProcessId sender = message.getSender();
+            PaxosMessage payload = (PaxosMessage) message.getPayload();
+            synchronized (PaxosPersistentQueue.this) {
+                switch (payload.getType()) {
+                case PaxosMessage.LEADER:
+                    election.processMessage(sender);
+                    break;
+                case PaxosMessage.PASS:
+                case PaxosMessage.LAST_VOTE:
+                case PaxosMessage.LAST_VOTE_INACTIVE:
+                case PaxosMessage.LARGER_BALLOT:
+                    System.out.println("Received message: " + payload + " From: " + sender);
+                    coordinator.processMessage(payload, sender);
+                    break;
+                case PaxosMessage.NEXT_BALLOT:
+                case PaxosMessage.NEXT_BALLOT_INACTIVE:
+                case PaxosMessage.BEGIN_BALLOT:
+                    System.out.println("Received message: " + payload + " From: " + sender);
+                    acceptor.processMessage(payload, sender);
+                    break;
+                case PaxosMessage.ANY:
+                case PaxosMessage.VOTED:
+                case PaxosMessage.SUCCESS:
+                    System.out.println("Received message: " + payload + " From: " + sender);
+                    learner.processMessage(payload, sender);
+                    break;
                 }
-                try {
-                    synchronized (PaxosPersistentQueue.this) {
-                        election.processTick();
-                        coordinator.processTick();
-                        learner.processTick();
-                        secretary.flush(scribe);
-                    }
-                } catch (TreplicaException e) {
-                    throw new RuntimeException(
-                            "Exception in PaxosPersistentQueue timer thread. "
-                            + "Thread stopped!", e);
-                }
+                secretary.flush(scribe);
+            }
+        }
+
+        private void processTick() throws TreplicaIOException,
+                TreplicaSerializationException {
+            synchronized (PaxosPersistentQueue.this) {
+                election.processTick();
+                coordinator.processTick();
+                learner.processTick();
+                secretary.flush(scribe);
             }
         }
     }
