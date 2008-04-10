@@ -74,12 +74,12 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         this.transport = transport;
         secretary = new Secretary(transport, messageQueue);
         scribe = new DiskScribe(transport.getId(), directory);
-        election = new Election(secretary, roundtrip, this);
+        election = new Election(secretary, 2 * roundtrip, this);
         coordinator = new Coordinator(secretary, scribe, classicMajority,
-                                      fastMajority, roundtrip, fast);
+                                      fastMajority, 2 * roundtrip, fast);
         acceptor = new Acceptor(secretary, scribe);
         learner = new Learner(secretary, scribe, maxProcesses, classicMajority,
-                              fastMajority, 3 * roundtrip);
+                              fastMajority, 2 * roundtrip);
         Thread main = new Thread(new MainLoop(), "Paxos Main Thread");
         main.setDaemon(true);
         main.start();
@@ -153,7 +153,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         private long deadline;
         
         protected MainLoop() {
-            step = roundtrip / 2;
+            step = roundtrip;
             deadline = System.currentTimeMillis() + step;
         }
         
