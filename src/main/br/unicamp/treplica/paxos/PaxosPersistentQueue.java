@@ -117,6 +117,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      */
     public Serializable receiveMessage() 
             throws TreplicaIOException, TreplicaSerializationException {
+	byte[] sMessage;
         synchronized (messageQueue) {
             if (messageQueue.size() == 0) {
                 try {
@@ -124,9 +125,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 } catch (InterruptedException e) {
                 }
             }
-            byte[] sMessage = (byte[]) messageQueue.removeFirst();
-            return Marshall.unmarshall(sMessage, sMessage.length);
+            sMessage = (byte[]) messageQueue.removeFirst();
         }
+        return Marshall.unmarshall(sMessage, sMessage.length);
     }
 
     /* (non-Javadoc)
