@@ -21,7 +21,10 @@
 
 package br.unicamp.treplica.paxos;
 
+import java.util.List;
+
 import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 import br.unicamp.treplica.paxos.ledger.TransientLedger;
 
@@ -47,15 +50,16 @@ public class TestScribe implements Scribe {
     }
 
     /* (non-Javadoc)
-     * @see Scribe#queue()
+     * @see Scribe#flushChanges()
      */
-    public void queue() {
+    public List flushChanges() {
+        return null;
     }
-    
+
     /* (non-Javadoc)
-     * @see Scribe#flush()
+     * @see Scribe#writeChanges(List)
      */
-    public void flush() {
+    public void writeChanges(List changes) throws TreplicaIOException {
     }
 
 }

@@ -21,6 +21,8 @@
 
 package br.unicamp.treplica.paxos;
 
+import java.util.List;
+
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
@@ -37,22 +39,33 @@ public interface Scribe {
      * 
      * @return the ledger currently held by this scribe.
      */
-    public abstract Ledger getLedger();
+    Ledger getLedger();
 
     /**
-     * Queues for flushing all changes made to the underlying ledger since
-     * the last call of this method. <p>
+     * Returns and clears the current list of changes of the ledger held
+     * by this scribe. <p>
+     * 
+     * This method exists to allow the separate synchronization
+     * of many threads doing changes to the underlying ledger and writing
+     * these changes to stable storage. <p>
+     * 
+     * @return the current log of changes of the ledger held
+     *         by this scribe.
      */
-    public abstract void queue();
+    List flushChanges();
     
     /**
-     * Flushes to persistent storage all queued changes made to the
+     * Writes to persistent storage the provided changes made to the
      * underlying ledger. All changes are grouped in a single list
      * containing all individual changes. This method blocks until the
      * flush is complete. <p>
      * 
+     * This method exists to allow the separate synchronization
+     * of many threads doing changes to the underlying ledger and writing
+     * these changes to stable storage. <p>
+     * 
      * @throws TreplicaIOException if an I/O error occurs.
      */
-    public abstract void flush() throws TreplicaIOException;
+    void writeChanges(List changes) throws TreplicaIOException;
 
 }

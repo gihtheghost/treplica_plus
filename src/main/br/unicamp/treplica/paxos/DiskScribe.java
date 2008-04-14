@@ -23,6 +23,7 @@ package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
 import java.util.LinkedList;
+import java.util.List;
 
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
@@ -41,7 +42,6 @@ public class DiskScribe implements Scribe {
 
     protected LoggingLedger ledger;
     private ChangeLog log;
-    private LinkedList flushQueue;
     
     /**
      * Creates a new disk scribe that manages a ledger identified by the
@@ -57,7 +57,6 @@ public class DiskScribe implements Scribe {
             throws TreplicaIOException, TreplicaSerializationException {
         ledger = new LoggingLedger(id);
         log = new ChangeLog(directory, new ScribeChangeLogClient());
-        flushQueue = new LinkedList();
     }
     
     /* (non-Javadoc)
@@ -68,20 +67,19 @@ public class DiskScribe implements Scribe {
     }
 
     /* (non-Javadoc)
-     * @see Scribe#queue()
+     * @see Scribe#flushChanges()
      */
-    public void queue() {
-        flushQueue.addAll(ledger.flushLog());
+    public List flushChanges() {
+        return ledger.flushLog();
     }
 
     /* (non-Javadoc)
-     * @see Scribe#flush()
+     * @see Scribe#writeChanges(List)
      */
-    public void flush() throws TreplicaIOException {
-        if (flushQueue.size() > 0) {
-            log.writeChange(flushQueue);
+    public void writeChanges(List changes) throws TreplicaIOException {
+        if (changes.size() > 0) {
+            log.writeChange((LinkedList) changes);
         }
-        flushQueue = new LinkedList();
     }
     
     /**

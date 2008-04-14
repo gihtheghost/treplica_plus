@@ -79,8 +79,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         Ledger ledger = scribe.getLedger();
         ledger.write(0, new Proposal(t.getId(), 0, Marshall.marshall("hello1")));
         ledger.write(1, new Proposal(t.getId(), 1, Marshall.marshall("hello2")));
-        scribe.queue();
-        scribe.flush();
+        scribe.writeChanges(scribe.flushChanges());
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, true, t, testDir);
         paxos.sendMessage("hello3");
