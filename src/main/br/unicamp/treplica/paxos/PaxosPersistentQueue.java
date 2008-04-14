@@ -106,7 +106,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     public void sendMessage(Serializable message)
             throws TreplicaIOException, TreplicaSerializationException {
         byte[] sMessage = Marshall.marshall(message);
-        synchronized (this) {
+        synchronized (secretary) {
             learner.order(sMessage);
             secretary.flush(scribe);
         }
@@ -184,7 +184,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 throws TreplicaIOException, TreplicaSerializationException {
             ProcessId sender = message.getSender();
             PaxosMessage payload = (PaxosMessage) message.getPayload();
-            synchronized (PaxosPersistentQueue.this) {
+            synchronized (secretary) {
                 switch (payload.getType()) {
                 case PaxosMessage.LEADER:
                     election.processMessage(sender);
@@ -215,7 +215,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
         private void processTick() throws TreplicaIOException,
                 TreplicaSerializationException {
-            synchronized (PaxosPersistentQueue.this) {
+            synchronized (secretary) {
                 election.processTick();
                 coordinator.processTick();
                 learner.processTick();
