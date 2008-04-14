@@ -22,9 +22,12 @@
 package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
+import java.util.Iterator;
 import java.util.LinkedList;
+import java.util.List;
 
 import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Transport;
@@ -51,10 +54,13 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  */
 public class Secretary  {
 
-    private Scribe scribe;
+    protected Scribe scribe;
     protected Transport transport;
     protected LinkedList deliveryQueue;
-    private LinkedList actionQueue;
+    protected LinkedList actionQueue;
+    protected Object flushedQueuesMonitor;
+    protected LinkedList flushedChangeQueue;
+    protected LinkedList flushedActionQueue;
     
     /**
      * Creates a new secretary that handles ledger changes through the
@@ -70,6 +76,12 @@ public class Secretary  {
         this.transport = transport;
         this.deliveryQueue = deliveryQueue;
         actionQueue = new LinkedList();
+        flushedQueuesMonitor = new Boolean(true);
+        flushedChangeQueue = new LinkedList();
+        flushedActionQueue = new LinkedList();
+        Thread writer = new Thread(new IOWriter(), "Paxos I/O Thread");
+        writer.setDaemon(true);
+        writer.start();
     }
     
     /**
@@ -125,16 +137,73 @@ public class Secretary  {
     /**
      * Flushes the changes handled by the provided scribe, dequeues and
      * performs all actions queued up to now. <p>
-     * 
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public void flush()
+    public void flush() {
+        synchronized (flushedQueuesMonitor) {
+            for (Iterator i = actionQueue.iterator(); i.hasNext(); ) {
+                flushedActionQueue.addLast(i.next());
+            }
+            actionQueue = new LinkedList();
+            for (Iterator i = scribe.flushChanges().iterator(); i.hasNext(); ) {
+                flushedChangeQueue.addLast(i.next());
+            }
+            flushedQueuesMonitor.notify();
+        }
+    }
+    
+    public void synchronousFlush()
             throws TreplicaIOException, TreplicaSerializationException {
-        scribe.writeChanges(scribe.flushChanges());
-        while (actionQueue.size() > 0) {
-            Action action = (Action) actionQueue.removeFirst();
-            action.execute();
+        sync(scribe.flushChanges(), actionQueue);
+    }
+    
+    protected void sync(List changes, LinkedList actions)
+            throws TreplicaIOException, TreplicaSerializationException {
+        if (changes != null) {
+            scribe.writeChanges(changes);
+        }
+        if (actions != null) {
+            while (actions.size() > 0) {
+                Action action = (Action) actions.removeFirst();
+                action.execute();
+            }
+        }
+    }
+    
+    /**
+     * This class... <p>
+     *
+     * @author Gustavo Maciel Dias Vieira
+     */
+    protected class IOWriter implements Runnable {
+        public void run() {
+            while (true) {
+                try {
+                    LinkedList changes = null;
+                    LinkedList actions = null;
+                    synchronized (flushedQueuesMonitor) {
+                        if (flushedChangeQueue.size() == 0 && 
+                            flushedActionQueue.size() == 0) {
+                            try {
+                                flushedQueuesMonitor.wait();
+                            } catch (InterruptedException e) {
+                            }
+                        }
+                        if (flushedChangeQueue.size() != 0) {
+                            changes = flushedChangeQueue;
+                            flushedChangeQueue = new LinkedList();
+                        }
+                        if (flushedActionQueue.size() != 0) {
+                            actions = flushedActionQueue;
+                            flushedActionQueue = new LinkedList();
+                        }
+                    }
+                    sync(changes, actions);
+                } catch (TreplicaException e) {
+                    throw new RuntimeException(
+                            "Exception in Secretary I/O thread. "
+                            + "Thread stopped!", e);
+                }
+            }
         }
     }
 

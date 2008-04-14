@@ -21,6 +21,7 @@
 
 package br.unicamp.treplica.paxos;
 
+import java.util.LinkedList;
 import java.util.List;
 
 import br.unicamp.treplica.ProcessId;
@@ -53,7 +54,7 @@ public class TestScribe implements Scribe {
      * @see Scribe#flushChanges()
      */
     public List flushChanges() {
-        return null;
+        return new LinkedList();
     }
 
     /* (non-Javadoc)

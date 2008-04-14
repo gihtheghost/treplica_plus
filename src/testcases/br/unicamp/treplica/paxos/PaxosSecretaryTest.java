@@ -24,7 +24,6 @@ package br.unicamp.treplica.paxos;
 import java.util.LinkedList;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaTestUtil;
 import br.unicamp.treplica.common.TestProcessId;
 import br.unicamp.treplica.common.TestTransport;
@@ -49,22 +48,24 @@ public class PaxosSecretaryTest extends TestCase {
         assertTrue(TreplicaTestUtil.removeDirectory(testDir));
     }
     
-    public void testMessages() throws TreplicaException {
+    public void testMessages() throws Exception {
         s.queueMessage("hello1");
         s.queueMessage("hello2", new TestProcessId(2));
         assertNull(t.popMemory());
         s.flush();
+        Thread.sleep(20);
         assertEquals("hello1", t.popMemory().getPayload());
         assertEquals("hello2", t.popMemory().getPayload());
         assertNull(t.popMemory());
         assertNull(q.peekFirst());
     }
 
-    public void testDeliveries() throws TreplicaException {
+    public void testDeliveries() throws Exception {
         s.queueDelivery("hello1");
         s.queueDelivery("hello2");
         assertNull(q.peekFirst());
         s.flush();
+        Thread.sleep(20);
         assertEquals("hello1", q.removeFirst());
         assertEquals("hello2", q.removeFirst());
         assertNull(q.peekFirst());
@@ -80,6 +81,7 @@ public class PaxosSecretaryTest extends TestCase {
         ledger = probe.getLedger();
         assertNull(ledger.getInactiveLastTried());
         s.flush();
+        Thread.sleep(20);
         probe = new DiskScribe(new TestProcessId(10), testDir);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
@@ -100,6 +102,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertNull(t.popMemory());
         assertNull(q.peekFirst());
         s.flush();
+        Thread.sleep(20);
         probe = new DiskScribe(new TestProcessId(10), testDir);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());

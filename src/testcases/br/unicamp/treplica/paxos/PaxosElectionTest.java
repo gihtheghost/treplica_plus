@@ -57,7 +57,7 @@ public class PaxosElectionTest extends TestCase {
         e.processTick();
         Thread.sleep(15);
         e.processTick();
-        s.flush();
+        s.synchronousFlush();
         Message m = t.popMemory();
         assertEquals(PaxosMessage.LEADER, 
                      ((PaxosMessage) m.getPayload()).getType());
