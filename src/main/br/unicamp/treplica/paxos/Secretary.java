@@ -28,6 +28,7 @@ import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Transport;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * The secretary implements an I/O helper object that concentrates and orders
@@ -50,22 +51,35 @@ import br.unicamp.treplica.common.Transport;
  */
 public class Secretary  {
 
+    private Scribe scribe;
     protected Transport transport;
     protected LinkedList deliveryQueue;
     private LinkedList actionQueue;
     
     /**
-     * Creates a new secretary that sends messages through the provided
-     * transport and delivers application messages to the provided delivery
-     * queue. <p>
+     * Creates a new secretary that handles ledger changes through the
+     * provided scribe, sends messages through the provided transport and
+     * delivers application messages to the provided delivery queue. <p>
      * 
+     * @param scribe the scribe that handles ledger changes.
      * @param transport the transport to send protocol messages.
      * @param deliveryQueue the queue to deliver application messages. 
      */
-    public Secretary(Transport transport, LinkedList deliveryQueue) {
+    public Secretary(Scribe scribe, Transport transport, LinkedList deliveryQueue) {
+        this.scribe = scribe;
         this.transport = transport;
         this.deliveryQueue = deliveryQueue;
         actionQueue = new LinkedList();
+    }
+    
+    /**
+     * Returns the ledger currently held by this secretary. This ledger is
+     * managed by the scribe of this secretary. <p>
+     * 
+     * @return the ledger currently held by this secretary.
+     */
+    public Ledger getLedger() {
+        return scribe.getLedger();
     }
     
     /**
@@ -112,11 +126,10 @@ public class Secretary  {
      * Flushes the changes handled by the provided scribe, dequeues and
      * performs all actions queued up to now. <p>
      * 
-     * @param scribe the scribe handling the changes to be flushed.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public void flush(Scribe scribe)
+    public void flush()
             throws TreplicaIOException, TreplicaSerializationException {
         scribe.flush();
         while (actionQueue.size() > 0) {

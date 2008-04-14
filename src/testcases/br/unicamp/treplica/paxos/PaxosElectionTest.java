@@ -30,15 +30,20 @@ import br.unicamp.treplica.common.TestTransport;
 
 public class PaxosElectionTest extends TestCase {
 
+    private TestTransport t;
+    private Secretary s;
+    private Client ec;
+    private Election e;
+    
     protected void setUp() {
+        t = new TestTransport();
+        s = new Secretary(new TestScribe(t.getId()), t, null);
+        ec = new Client();
+        e = new Election(s, 10, ec);
     }
 
     public void testSingleLeader()
             throws InterruptedException, TreplicaException {
-        Secretary s = new Secretary(new TestTransport(), null);
-        Client ec = new Client();
-        Election e = new Election(s, 10, ec);
-
         assertNull(e.getLeader());
         Thread.sleep(15);
         e.processTick();
@@ -48,16 +53,11 @@ public class PaxosElectionTest extends TestCase {
 
     public void testElectionPing()
             throws InterruptedException, TreplicaException {
-        TestTransport t = new TestTransport();
-        Secretary s = new Secretary(t, null);
-        Client ec = new Client();
-        Election e = new Election(s, 10, ec);
-
         Thread.sleep(15);
         e.processTick();
         Thread.sleep(15);
         e.processTick();
-        s.flush(new TestScribe(t.getId()));
+        s.flush();
         Message m = t.popMemory();
         assertEquals(PaxosMessage.LEADER, 
                      ((PaxosMessage) m.getPayload()).getType());
@@ -67,10 +67,6 @@ public class PaxosElectionTest extends TestCase {
     
     public void testNewLeader()
             throws InterruptedException, TreplicaException {
-        Secretary s = new Secretary(new TestTransport(), null);
-        Client ec = new Client();
-        Election e = new Election(s, 10, ec);
-
         TestProcessId leader = new TestProcessId(15);
         e.processMessage(leader);
         assertEquals(leader, e.getLeader());
@@ -84,10 +80,6 @@ public class PaxosElectionTest extends TestCase {
 
     public void testNewFollower()
             throws InterruptedException, TreplicaException {
-        Secretary s = new Secretary(new TestTransport(), null);
-        Client ec = new Client();
-        Election e = new Election(s, 10, ec);
-
         TestProcessId follower = new TestProcessId(5);
         e.processMessage(follower);
         assertNull(e.getLeader());

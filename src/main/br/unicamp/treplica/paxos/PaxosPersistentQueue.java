@@ -45,7 +45,6 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     private LinkedList messageQueue;
     protected Transport transport;
     protected Secretary secretary;
-    protected Scribe scribe;
     protected Election election;
     protected Coordinator coordinator;
     protected Acceptor acceptor;
@@ -72,13 +71,13 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
         this.transport = transport;
-        secretary = new Secretary(transport, messageQueue);
-        scribe = new DiskScribe(transport.getId(), directory);
+        DiskScribe scribe = new DiskScribe(transport.getId(), directory);
+        secretary = new Secretary(scribe, transport, messageQueue);
         election = new Election(secretary, 2 * roundtrip, this);
-        coordinator = new Coordinator(secretary, scribe, classicMajority,
-                                      fastMajority, 2 * roundtrip, fast);
-        acceptor = new Acceptor(secretary, scribe);
-        learner = new Learner(secretary, scribe, maxProcesses, classicMajority,
+        coordinator = new Coordinator(secretary, classicMajority, fastMajority,
+                                      2 * roundtrip, fast);
+        acceptor = new Acceptor(secretary);
+        learner = new Learner(secretary, maxProcesses, classicMajority,
                               fastMajority, 2 * roundtrip);
         Thread main = new Thread(new MainLoop(), "Paxos Main Thread");
         main.setDaemon(true);
@@ -108,7 +107,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         byte[] sMessage = Marshall.marshall(message);
         synchronized (secretary) {
             learner.order(sMessage);
-            secretary.flush(scribe);
+            secretary.flush();
         }
     }
 
@@ -209,7 +208,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                     learner.processMessage(payload, sender);
                     break;
                 }
-                secretary.flush(scribe);
+                secretary.flush();
             }
         }
 
@@ -219,7 +218,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 election.processTick();
                 coordinator.processTick();
                 learner.processTick();
-                secretary.flush(scribe);
+                secretary.flush();
             }
         }
     }

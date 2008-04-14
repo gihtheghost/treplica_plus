@@ -50,7 +50,6 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
 public class Learner {
     
     private Secretary secretary;
-    private Scribe scribe;
     private LinkedList pendingMessages; 
     private HashMap pendingProposals;
     private HashMap pendingBallots;
@@ -63,13 +62,12 @@ public class Learner {
     private PaxosMessage any;
     
     /**
-     * Creates a learner that sends and delivers messages through the provided
-     * secretary and accesses the ledger through the provided scribe. A learner
-     * also needs to know the number of processes that establish a majority and
-     * how long it should wait for a decree to pass. <p>
+     * Creates a learner that accesses the ledger, sends and delivers messages
+     * through the provided secretary. A learner also needs to know the number
+     * of processes that establish a majority and how long it should wait for
+     * a decree to pass. <p>
      * 
      * @param secretary the secretary that handles I/O.
-     * @param scribe the scribe that handles the ledger.
      * @param maxProcesses the maximum number of processes.
      * @param classicMajority the number of processes that establish a classic
      *                        Paxos majority.
@@ -77,10 +75,9 @@ public class Learner {
      *                     Paxos majority.
      * @param timeToPass the time to wait for a decree to pass.
      */
-    public Learner(Secretary secretary, Scribe scribe, int maxProcesses,
-                   int classicMajority, int fastMajority, int timeToPass) {
+    public Learner(Secretary secretary, int maxProcesses, int classicMajority,
+            int fastMajority, int timeToPass) {
         this.secretary = secretary;
-        this.scribe = scribe;
         pendingMessages = new LinkedList();
         pendingProposals = new HashMap();
         pendingBallots = new HashMap();
@@ -134,7 +131,7 @@ public class Learner {
      * @param sender the message sender.
      */
     private void processVoted(PaxosMessage message, ProcessId sender) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
             HashMap pendingBallotsForDecree = 
@@ -178,7 +175,7 @@ public class Learner {
      * @param message the message received.
      */
     private void processSuccess(PaxosMessage message) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
             writeDecree(decreeNumber, message.getProposal());
@@ -192,7 +189,7 @@ public class Learner {
      * @param proposal the final proposal.
      */
     private void writeDecree(long decreeNumber, Proposal proposal) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         ledger.write(decreeNumber, proposal);
         deliver();
         if (decreeNumber > nextToDeliver) {
@@ -220,7 +217,7 @@ public class Learner {
      * the current sending window allows. <p> 
      */
     private void processMessageWindow() {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long nextDecree = findNextDecree();
         while (nextDecree - ledger.firstUndecidedDecree() < 10 &&
                pendingMessages.size() > 0) {
@@ -237,7 +234,7 @@ public class Learner {
      * @return the next available decree number.
      */
     private long findNextDecree() {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long nextDecree = ledger.lastActiveDecree() + 1;
         while (pendingProposals.containsKey(new Long(nextDecree))) {
             nextDecree++;
@@ -254,7 +251,7 @@ public class Learner {
      * @param proposal the proposal
      */
     private void addPending(Proposal proposal, long nextDecree) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         pendingProposals.put(new Long(nextDecree), proposal);
         PaxosMessage request;
         BallotNumber inactiveNextBallot = ledger.getInactiveNextBallot();
@@ -307,7 +304,7 @@ public class Learner {
      * not been delivered, and which delivery does not create gaps. <p> 
      */
     private void deliver() {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         while (ledger.isDecided(nextToDeliver)) {
             Proposal proposal = ledger.read(nextToDeliver);
             if (proposal != null) {
@@ -324,7 +321,7 @@ public class Learner {
      * <code>PaxosMessage.PASS</code> message for each gap. <p>
      */
     private void findGaps() {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         for (long i = nextToDeliver; i < ledger.lastDecidedDecree(); i++) {
             if (!ledger.isDecided(i) && 
                 !pendingProposals.containsKey(new Long(i))) {

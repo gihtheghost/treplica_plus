@@ -48,7 +48,6 @@ public class Coordinator {
 
     private int state;
     private Secretary secretary;
-    private Scribe scribe;
     private int classicMajority;
     private int fastMajority;
     private int roundtrip;
@@ -58,14 +57,12 @@ public class Coordinator {
     private boolean useFast;
     
     /**
-     * Creates a coordinator that sends messages through the provided
-     * secretary and accesses the ledger through the provided scribe.
-     * A coordinator also needs to know the number of processes that establish
-     * a majority, how long it should wait for replies from other processes
-     * and if it should create fast ballots. <p>
+     * Creates a coordinator that accesses the ledger and sends messages through
+     * the provided secretary. A coordinator also needs to know the number of
+     * processes that establish a majority, how long it should wait for replies
+     * from other processes and if it should create fast ballots. <p>
      * 
      * @param secretary the secretary that handles I/O.
-     * @param scribe the scribe that handles the ledger.
      * @param classicMajority the number of processes that establish a classic
      *                        Paxos majority.
      * @param fastMajority the number of processes that establish a fast
@@ -73,11 +70,10 @@ public class Coordinator {
      * @param roundtrip the time to wait for replies from the other processes.
      * @param useFast indicates if this coordinator will start fast ballots.
      */
-    public Coordinator(Secretary secretary, Scribe scribe, int classicMajority,
+    public Coordinator(Secretary secretary, int classicMajority,
             int fastMajority, int roundtrip, boolean useFast) {
         state = INACTIVE;
         this.secretary = secretary;
-        this.scribe = scribe;
         this.classicMajority = classicMajority;
         this.fastMajority = fastMajority;
         this.roundtrip = roundtrip;
@@ -151,7 +147,7 @@ public class Coordinator {
      * @param message the message received.
      */
     private void processPass(PaxosMessage message) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         if (ledger.isDecided(decreeNumber)) {
             PaxosMessage reply =
@@ -180,7 +176,7 @@ public class Coordinator {
      * @param proposal the proposal to be voted.
      */
     private void startPresetBallot(long decreeNumber, Proposal proposal) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         CoordinatorBallot ballot = 
             new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS, proposal);
@@ -201,7 +197,7 @@ public class Coordinator {
      * @param proposal the proposal to be voted.
      */
     private void startCompleteBallot(long decreeNumber, Proposal proposal) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         BallotNumber ballotNumber = ledger.generateNextClassicBallotNumber();
         ledger.setLastTried(decreeNumber, ballotNumber);
         CoordinatorBallot ballot =
@@ -222,7 +218,7 @@ public class Coordinator {
      * @param sender the message sender.
      */
     private void processLastVote(PaxosMessage message, ProcessId sender) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         if (ballotNumber.equals(message.getBallotNumber())) {
@@ -252,7 +248,7 @@ public class Coordinator {
      * @param sender the message sender.
      */
     private void processLastVoteInactive(PaxosMessage message, ProcessId sender) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         BallotNumber ballotNumber = ledger.getInactiveLastTried();
         if (ballotNumber.equals(message.getBallotNumber())) {
             activationAnswers.put(sender, message);
@@ -273,7 +269,7 @@ public class Coordinator {
      * received. <p>
      */
     private void processMessages() {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long lastUsedDecree = Ledger.FIRST_COUNTER - 1;
         for (Iterator i = activationAnswers.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();
@@ -341,7 +337,7 @@ public class Coordinator {
      * @param sender the message sender.
      */
     private void processLargerBallot(PaxosMessage message) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         if (ledger.getInactiveLastTried().compareTo(message.getBallotNumber()) < 0) {
             ledger.ensureHigherBallotNumber(message.getBallotNumber());
             deactivate();
@@ -367,7 +363,7 @@ public class Coordinator {
      * Starts (or restarts) the activation process. <p>
      */
     private void startActivation() {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         if ((System.currentTimeMillis() - activationTimestamp) > roundtrip) {
             ballots = new HashMap();
             activationAnswers = new HashMap();
@@ -395,7 +391,7 @@ public class Coordinator {
      * a message for roundtrip milliseconds. <p> 
      */
     private void restartBallots() {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long now = System.currentTimeMillis();
         for (Iterator i = ballots.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();

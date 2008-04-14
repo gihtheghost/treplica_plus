@@ -36,18 +36,15 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
 public class Acceptor {
     
     private Secretary secretary;
-    private Scribe scribe;
     
     /**
-     * Creates an acceptor that sends messages through the provided
-     * secretary and accesses the ledger through the provided scribe. <p>
+     * Creates an acceptor that accesses the ledger and sends messages through
+     * the provided secretary. <p>
      * 
      * @param secretary the secretary that handles I/O.
-     * @param scribe the scribe that handles the ledger.
      */
-    public Acceptor(Secretary secretary, Scribe scribe) {
+    public Acceptor(Secretary secretary) {
         this.secretary = secretary;
-        this.scribe = scribe;
     }
     
     
@@ -98,7 +95,7 @@ public class Acceptor {
      * @return the reply, or <code>null</code> if the message is ignored.
      */
     private PaxosMessage replyNextBallot(long decree, BallotNumber ballot) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         BallotNumber nextBallot = ledger.getNextBallot(decree);
         PaxosMessage reply = null;
         if (nextBallot == null || nextBallot.compareTo(ballot) < 0) {
@@ -123,7 +120,7 @@ public class Acceptor {
      * @param sender the message sender.
      */
     private void processNextBallotInactive(PaxosMessage message, ProcessId sender) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long firstDecree = message.getDecreeNumber();
         BallotNumber nextBallotInactive = ledger.getInactiveNextBallot(); 
         if (nextBallotInactive == null ||
@@ -166,7 +163,7 @@ public class Acceptor {
      * @param sender the message sender.
      */
     private void processBeginBallot(PaxosMessage message, ProcessId sender) {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballot = message.getBallotNumber();
         BallotNumber nextBallot = ledger.getNextBallot(decreeNumber);

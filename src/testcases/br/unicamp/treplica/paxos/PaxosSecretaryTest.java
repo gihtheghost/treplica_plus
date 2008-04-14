@@ -36,15 +36,13 @@ public class PaxosSecretaryTest extends TestCase {
     private LinkedList q;
     private Secretary s;
     private String testDir;
-    private Scribe scribe;
 
     protected void setUp() throws Exception {
         t = new TestTransport();
         q = new LinkedList();
-        s = new Secretary(t, q);
         testDir = TreplicaTestUtil.createTestDirectory();
         assertNotNull(testDir);
-        scribe = new DiskScribe(new TestProcessId(10), testDir);
+        s = new Secretary(new DiskScribe(new TestProcessId(10), testDir), t, q);
     }
 
     protected void tearDown() {
@@ -55,7 +53,7 @@ public class PaxosSecretaryTest extends TestCase {
         s.queueMessage("hello1");
         s.queueMessage("hello2", new TestProcessId(2));
         assertNull(t.popMemory());
-        s.flush(scribe);
+        s.flush();
         assertEquals("hello1", t.popMemory().getPayload());
         assertEquals("hello2", t.popMemory().getPayload());
         assertNull(t.popMemory());
@@ -66,7 +64,7 @@ public class PaxosSecretaryTest extends TestCase {
         s.queueDelivery("hello1");
         s.queueDelivery("hello2");
         assertNull(q.peekFirst());
-        s.flush(scribe);
+        s.flush();
         assertEquals("hello1", q.removeFirst());
         assertEquals("hello2", q.removeFirst());
         assertNull(q.peekFirst());
@@ -74,14 +72,14 @@ public class PaxosSecretaryTest extends TestCase {
     }
 
     public void testLedger() throws Exception {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = s.getLedger();
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         
         Scribe probe = new DiskScribe(new TestProcessId(10), testDir);
         ledger = probe.getLedger();
         assertNull(ledger.getInactiveLastTried());
-        s.flush(scribe);
+        s.flush();
         probe = new DiskScribe(new TestProcessId(10), testDir);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
@@ -90,7 +88,7 @@ public class PaxosSecretaryTest extends TestCase {
     }
 
     public void testAll() throws Exception {
-        Ledger ledger = scribe.getLedger();
+        Ledger ledger = s.getLedger();
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         s.queueMessage("send");
@@ -101,7 +99,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertNull(ledger.getInactiveLastTried());
         assertNull(t.popMemory());
         assertNull(q.peekFirst());
-        s.flush(scribe);
+        s.flush();
         probe = new DiskScribe(new TestProcessId(10), testDir);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());

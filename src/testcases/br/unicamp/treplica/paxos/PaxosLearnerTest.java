@@ -37,15 +37,13 @@ public class PaxosLearnerTest extends TestCase {
     private TestTransport t;
     private LinkedList q;
     private Secretary s;
-    private TestScribe ts;
     private Ledger l;
     
     protected void setUp() {
         t = new TestTransport();
         q = new LinkedList();
-        s = new Secretary(t, q);
-        ts = new TestScribe(t.getId());
-        l = ts.getLedger();
+        s = new Secretary(new TestScribe(t.getId()), t, q);
+        l = s.getLedger();
     }
 
     public void testVotedCountingSameProposal() {
@@ -134,17 +132,17 @@ public class PaxosLearnerTest extends TestCase {
      * Checks to see if the gaps are handled correctly. 
      */
     public void testVotedClassic1() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
         learner.processMessage(m, new TestProcessId(2));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());
@@ -154,7 +152,7 @@ public class PaxosLearnerTest extends TestCase {
         m = new PaxosMessage(PaxosMessage.VOTED, 2, ballot, null, p);
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(2));
         assertEquals(0, q.size());
 
@@ -163,7 +161,7 @@ public class PaxosLearnerTest extends TestCase {
         m = new PaxosMessage(PaxosMessage.VOTED, 1, ballot, null, p);
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
         assertEquals(2, q.size());
@@ -177,7 +175,7 @@ public class PaxosLearnerTest extends TestCase {
      * Checks to see if the gaps are handled correctly. 
      */
     public void testVotedFast1() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
@@ -185,10 +183,10 @@ public class PaxosLearnerTest extends TestCase {
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
         learner.processMessage(m, new TestProcessId(1));
         learner.processMessage(m, new TestProcessId(2));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());
@@ -199,7 +197,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, new TestProcessId(1));
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(2));
         assertEquals(0, q.size());
 
@@ -209,7 +207,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, new TestProcessId(1));
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
         assertEquals(2, q.size());
@@ -222,7 +220,7 @@ public class PaxosLearnerTest extends TestCase {
      * Duplicated voted messages are sent and should be properly ignored.
      */
     public void testVotedClassic2() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
@@ -230,23 +228,23 @@ public class PaxosLearnerTest extends TestCase {
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(2));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
 
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
                 l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());
         
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
                 l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
     }
     
@@ -255,7 +253,7 @@ public class PaxosLearnerTest extends TestCase {
      * Duplicated voted messages are sent and should be properly ignored.
      */
     public void testVotedFast2() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 5, 3, 4, 1000);
+        Learner learner = new Learner(s, 5, 3, 4, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(666));
@@ -267,29 +265,29 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m1, new TestProcessId(3));
         learner.processMessage(m1, new TestProcessId(3));
         learner.processMessage(m1, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
 
         learner.processMessage(m1, new TestProcessId(4));
         learner.processMessage(m1, new TestProcessId(5));
         learner.processMessage(m2, new TestProcessId(6));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
                 l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         
         learner.processMessage(m1, new TestProcessId(7));
-        s.flush(ts);
+        s.flush();
         assertEquals(p1, l.read(0));
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());
         
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
                 l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
     }
     
@@ -298,14 +296,14 @@ public class PaxosLearnerTest extends TestCase {
      * ledger is updated and the message is ignored. 
      */
     public void testVotedClassicNullProposal() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(0));
         assertNull(l.read(0));
         assertEquals(0, q.size());
@@ -316,17 +314,17 @@ public class PaxosLearnerTest extends TestCase {
      * to see if the ledger is updated and the message is ignored. 
      */
     public void testVotedFastNullProposal() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         BallotNumber ballot = l.generateNextFastBallotNumber();
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertFalse(l.isDecided(0));
         learner.processMessage(m, new TestProcessId(4));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(0));
         assertNull(l.read(0));
         assertEquals(0, q.size());
@@ -337,7 +335,7 @@ public class PaxosLearnerTest extends TestCase {
      * nothing is done about it. 
      */
     public void testVotedFastCollision() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p1 = new Proposal(new TestProcessId(1), 1, new Integer(23));
@@ -348,7 +346,7 @@ public class PaxosLearnerTest extends TestCase {
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p2);
         learner.processMessage(m1, new TestProcessId(1));
         learner.processMessage(m2, new TestProcessId(2));
-        s.flush(ts);
+        s.flush();
         assertNull(t.popMemory());
     }
 
@@ -358,13 +356,13 @@ public class PaxosLearnerTest extends TestCase {
      * correctly and a repeated message is ignored. 
      */
     public void testSuccess() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, p);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());
@@ -372,14 +370,14 @@ public class PaxosLearnerTest extends TestCase {
         p = new Proposal(new TestProcessId(1), 2, new Integer(42));
         m = new PaxosMessage(PaxosMessage.SUCCESS, 2, null, null, p);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(2));
         assertEquals(0, q.size());
 
         p = new Proposal(new TestProcessId(1), 3, new Integer(23));
         m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null, p);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
         assertEquals(2, q.size());
@@ -387,7 +385,7 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(new Integer(42), q.removeFirst());
         
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
     }
     
@@ -396,12 +394,12 @@ public class PaxosLearnerTest extends TestCase {
      * updated and the message is ignored. 
      */
     public void testSuccessNullProposal() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, null);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(0));
         assertNull(l.read(0));
         assertEquals(0, q.size());
@@ -412,19 +410,19 @@ public class PaxosLearnerTest extends TestCase {
      * if pass messages are sent for the gaps. 
      */
     public void testGapTimeout() throws TreplicaException, InterruptedException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         
         Proposal p = new Proposal(new TestProcessId(1), 1, new Integer(666));
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null, p);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(1));
         assertEquals(0, q.size());
         
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -440,10 +438,10 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderSuccessClassic()
             throws TreplicaException, InterruptedException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -453,7 +451,7 @@ public class PaxosLearnerTest extends TestCase {
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, m.getProposal());
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(0));
         assertEquals(new Integer(666), l.read(0).getMessage());
         assertEquals(1, q.size());
@@ -461,7 +459,7 @@ public class PaxosLearnerTest extends TestCase {
         
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         assertNull(t.popMemory());
     }
@@ -476,7 +474,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderSuccessFast()
             throws TreplicaException, InterruptedException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -484,7 +482,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -494,7 +492,7 @@ public class PaxosLearnerTest extends TestCase {
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, m.getProposal());
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(0));
         assertEquals(new Integer(666), l.read(0).getMessage());
         assertEquals(1, q.size());
@@ -502,7 +500,7 @@ public class PaxosLearnerTest extends TestCase {
         
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         assertNull(t.popMemory());
     }
@@ -515,10 +513,10 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOderClassicBallot()
             throws TreplicaException, InterruptedException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -530,7 +528,7 @@ public class PaxosLearnerTest extends TestCase {
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, m.getProposal());    
         learner.processMessage(m, new TestProcessId(1));
         learner.processMessage(m, new TestProcessId(2));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(0));
         assertEquals(new Integer(666), l.read(0).getMessage());
         assertEquals(1, q.size());
@@ -538,7 +536,7 @@ public class PaxosLearnerTest extends TestCase {
         
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         assertNull(t.popMemory());
     }
@@ -551,7 +549,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderFastBallot() 
             throws TreplicaException, InterruptedException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -559,7 +557,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -570,10 +568,10 @@ public class PaxosLearnerTest extends TestCase {
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, m.getProposal());    
         learner.processMessage(m, new TestProcessId(1));
         learner.processMessage(m, new TestProcessId(2));
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(0));
         assertEquals(new Integer(666), l.read(0).getMessage());
         assertEquals(1, q.size());
@@ -581,7 +579,7 @@ public class PaxosLearnerTest extends TestCase {
         
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         assertEquals(0, q.size());
         assertNull(t.popMemory());
     }
@@ -592,10 +590,10 @@ public class PaxosLearnerTest extends TestCase {
      * ANY message was received.
      */
     public void testOrderFastOrClassic1() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -610,7 +608,7 @@ public class PaxosLearnerTest extends TestCase {
      * ANY message was received.
      */
     public void testOrderFastOrClassic2() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -618,7 +616,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -633,7 +631,7 @@ public class PaxosLearnerTest extends TestCase {
      * was received but only to a future decree.
      */
     public void testOrderFastOrClassic3() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -641,7 +639,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -656,7 +654,7 @@ public class PaxosLearnerTest extends TestCase {
      * received contains a smaller ballot that the next ballot inactive.
      */
     public void testOrderFastOrClassic4() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         l.setInactiveNextBallot(l.generateNextFastBallotNumber());
         
@@ -665,7 +663,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -681,7 +679,7 @@ public class PaxosLearnerTest extends TestCase {
      * count.
      */
     public void testOrderFastOrClassic5() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot1 = l.generateNextFastBallotNumber();
         BallotNumber ballot2 = l.generateNextFastBallotNumber();
         
@@ -692,7 +690,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -707,16 +705,16 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testDoubleOrderClassic()
             throws TreplicaIOException, TreplicaSerializationException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
 
         learner.order(new Integer(42));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(1, m.getDecreeNumber());
@@ -728,7 +726,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testDoubleOrderFast()
             throws TreplicaIOException, TreplicaSerializationException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -736,13 +734,13 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
 
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
 
         learner.order(new Integer(42));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(1, m.getDecreeNumber());
@@ -754,10 +752,10 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderTimeoutClassic() 
             throws TreplicaException, InterruptedException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -765,7 +763,7 @@ public class PaxosLearnerTest extends TestCase {
 
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -780,7 +778,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testOrderTimeoutFast() 
             throws TreplicaException, InterruptedException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -788,7 +786,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -796,7 +794,7 @@ public class PaxosLearnerTest extends TestCase {
 
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -810,15 +808,15 @@ public class PaxosLearnerTest extends TestCase {
      * happens before the timeout.
      */
     public void testOrderEarlyTimeoutClassic() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
 
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         assertNull(t.popMemory());
     }
     
@@ -827,7 +825,7 @@ public class PaxosLearnerTest extends TestCase {
      * happens before the timeout.
      */
     public void testOrderEarlyTimeoutFast() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -835,12 +833,12 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
 
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         assertNull(t.popMemory());
     }
     
@@ -850,10 +848,10 @@ public class PaxosLearnerTest extends TestCase {
      * the gap timeout fires. 
      */
     public void testOrderAndGapTimeout() throws TreplicaException, InterruptedException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
 
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         Proposal p = m.getProposal();
@@ -862,13 +860,13 @@ public class PaxosLearnerTest extends TestCase {
                              new Proposal(new TestProcessId(1), 1,
                                           new Integer(23)));
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertTrue(l.isDecided(1));
         assertEquals(0, q.size());
         
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -886,10 +884,10 @@ public class PaxosLearnerTest extends TestCase {
      * number (3).
      */
     public void testOrderDecreeTakenClassic1() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -899,7 +897,7 @@ public class PaxosLearnerTest extends TestCase {
         Proposal otherP = new Proposal(new TestProcessId(1), 1, new Integer(42));
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(2, m.getDecreeNumber());
@@ -909,7 +907,7 @@ public class PaxosLearnerTest extends TestCase {
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 2, null, null, otherP);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(3, m.getDecreeNumber());
@@ -926,7 +924,7 @@ public class PaxosLearnerTest extends TestCase {
      * number (3).
      */
     public void testOrderDecreeTakenFast1() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -934,7 +932,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -946,7 +944,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, new TestProcessId(1));
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(2, m.getDecreeNumber());
@@ -958,7 +956,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, new TestProcessId(1));
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(3, m.getDecreeNumber());
@@ -972,10 +970,10 @@ public class PaxosLearnerTest extends TestCase {
      * checks if a new message is sent requesting a new decree number (1).
      */
     public void testOrderDecreeTakenClassic2() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -983,7 +981,7 @@ public class PaxosLearnerTest extends TestCase {
         
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, null);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(1, m.getDecreeNumber());
@@ -997,7 +995,7 @@ public class PaxosLearnerTest extends TestCase {
      * checks if a new message is sent requesting a new decree number (1).
      */
     public void testOrderDecreeTakenFast2() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -1005,7 +1003,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -1015,7 +1013,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, new TestProcessId(1));
         learner.processMessage(m, new TestProcessId(2));
         learner.processMessage(m, new TestProcessId(3));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(1, m.getDecreeNumber());
@@ -1030,7 +1028,7 @@ public class PaxosLearnerTest extends TestCase {
      * ballot.
      */
     public void testOrderCollisionFast() throws TreplicaException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -1038,7 +1036,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         
         learner.order(new Integer(666));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -1049,10 +1047,10 @@ public class PaxosLearnerTest extends TestCase {
         PaxosMessage m2 =
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);    
         learner.processMessage(m1, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertNull(t.popMemory());
         learner.processMessage(m2, new TestProcessId(2));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
@@ -1073,11 +1071,11 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p2 = new Proposal(new TestProcessId(2), 1, new Integer(42));
         l.write(0, p1);
         l.write(2, p2);
-        Learner learner = new Learner(s, ts, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10);
         
         Thread.sleep(15);
         learner.processTick();
-        s.flush(ts);
+        s.flush();
         assertEquals(1, q.size());
         assertEquals(new Integer(666), q.removeFirst());
         
@@ -1096,7 +1094,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testCongestionClassic()
             throws TreplicaIOException, TreplicaSerializationException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         learner.order(new Integer(0));
         learner.order(new Integer(1));
@@ -1108,7 +1106,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.order(new Integer(7));
         learner.order(new Integer(8));
         learner.order(new Integer(9));
-        s.flush(ts);
+        s.flush();
         ArrayList proposals = new ArrayList(); 
         for (int i = 0; i < 10; i++) {
             PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
@@ -1119,19 +1117,19 @@ public class PaxosLearnerTest extends TestCase {
         }
 
         learner.order(new Integer(10));
-        s.flush(ts);
+        s.flush();
         assertNull(t.popMemory());
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.SUCCESS, 9, null, null,
                                           (Proposal) proposals.get(9));
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertNull(t.popMemory());
         
         Proposal otherP = new Proposal(new TestProcessId(1), 1, new Integer(42));
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(10, m.getDecreeNumber());
@@ -1139,7 +1137,7 @@ public class PaxosLearnerTest extends TestCase {
         m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null,
                              (Proposal) proposals.get(1));
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(11, m.getDecreeNumber());
@@ -1152,7 +1150,7 @@ public class PaxosLearnerTest extends TestCase {
      */
     public void testCongestionFast()
             throws TreplicaIOException, TreplicaSerializationException {
-        Learner learner = new Learner(s, ts, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m =
@@ -1169,7 +1167,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.order(new Integer(7));
         learner.order(new Integer(8));
         learner.order(new Integer(9));
-        s.flush(ts);
+        s.flush();
         ArrayList proposals = new ArrayList(); 
         for (int i = 0; i < 10; i++) {
             m = (PaxosMessage) t.popMemory().getPayload();
@@ -1180,19 +1178,19 @@ public class PaxosLearnerTest extends TestCase {
         }
 
         learner.order(new Integer(10));
-        s.flush(ts);
+        s.flush();
         assertNull(t.popMemory());
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 9, null, null,
                              (Proposal) proposals.get(9));
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         assertNull(t.popMemory());
 
         Proposal otherP = new Proposal(new TestProcessId(1), 1, new Integer(42));
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(10, m.getDecreeNumber());
@@ -1200,7 +1198,7 @@ public class PaxosLearnerTest extends TestCase {
         m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null,
                              (Proposal) proposals.get(1));
         learner.processMessage(m, new TestProcessId(1));
-        s.flush(ts);
+        s.flush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(11, m.getDecreeNumber());
