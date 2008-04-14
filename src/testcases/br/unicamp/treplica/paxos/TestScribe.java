@@ -47,8 +47,15 @@ public class TestScribe implements Scribe {
     }
 
     /* (non-Javadoc)
+     * @see Scribe#queue()
+     */
+    public void queue() {
+    }
+    
+    /* (non-Javadoc)
      * @see Scribe#flush()
      */
     public void flush() {
     }
+
 }

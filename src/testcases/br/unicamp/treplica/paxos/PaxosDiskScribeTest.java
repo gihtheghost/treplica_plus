@@ -51,6 +51,7 @@ public class PaxosDiskScribeTest extends TestCase {
 
     public void testEmptyFlush() throws Exception {
         Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        scribe.queue();
         scribe.flush();
         TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
@@ -68,6 +69,7 @@ public class PaxosDiskScribeTest extends TestCase {
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
         
+        scribe.queue();
         scribe.flush();
         client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
@@ -83,9 +85,11 @@ public class PaxosDiskScribeTest extends TestCase {
         Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
+        scribe.queue();
         scribe.flush();
         ledger.setInactiveNextBallot(ledger.generateNextClassicBallotNumber());
         
+        scribe.queue();
         scribe.flush();
         TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
@@ -99,6 +103,27 @@ public class PaxosDiskScribeTest extends TestCase {
         assertEquals(2, changes.size());
         assertTrue(changes.get(0) instanceof GenerateNextClassicBallotNumber);
         assertTrue(changes.get(1) instanceof SetInactiveNextBallot);
+    }
+    
+    public void testFlushChanges3() throws Exception {
+        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        Ledger ledger = scribe.getLedger();
+        ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
+        scribe.queue();
+        ledger.setInactiveNextBallot(ledger.generateNextClassicBallotNumber());
+        
+        scribe.queue();
+        scribe.flush();
+        TestChangeLogClient client = new TestChangeLogClient();
+        new ChangeLog(testDir, client);
+        assertNull(client.lastCheckpoint);
+        assertEquals(1, client.changes.size());
+        List changes = (List) client.changes.get(0);
+        assertEquals(4, changes.size());
+        assertTrue(changes.get(0) instanceof GenerateNextFastBallotNumber);
+        assertTrue(changes.get(1) instanceof SetInactiveLastTried);
+        assertTrue(changes.get(2) instanceof GenerateNextClassicBallotNumber);
+        assertTrue(changes.get(3) instanceof SetInactiveNextBallot);
     }
     
     public void testRecoveryChanges() throws Exception {

@@ -41,6 +41,7 @@ public class DiskScribe implements Scribe {
 
     protected LoggingLedger ledger;
     private ChangeLog log;
+    private LinkedList flushQueue;
     
     /**
      * Creates a new disk scribe that manages a ledger identified by the
@@ -56,6 +57,7 @@ public class DiskScribe implements Scribe {
             throws TreplicaIOException, TreplicaSerializationException {
         ledger = new LoggingLedger(id);
         log = new ChangeLog(directory, new ScribeChangeLogClient());
+        flushQueue = new LinkedList();
     }
     
     /* (non-Javadoc)
@@ -66,13 +68,20 @@ public class DiskScribe implements Scribe {
     }
 
     /* (non-Javadoc)
+     * @see Scribe#queue()
+     */
+    public void queue() {
+        flushQueue.addAll(ledger.flushLog());
+    }
+
+    /* (non-Javadoc)
      * @see Scribe#flush()
      */
     public void flush() throws TreplicaIOException {
-        LinkedList changes = ledger.flushLog();
-        if (changes.size() > 0) {
-            log.writeChange(changes);
+        if (flushQueue.size() > 0) {
+            log.writeChange(flushQueue);
         }
+        flushQueue = new LinkedList();
     }
     
     /**
@@ -96,4 +105,5 @@ public class DiskScribe implements Scribe {
         public void processCheckpoint(Serializable checkpoint) {
         }
     }
+
 }
