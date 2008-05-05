@@ -135,8 +135,9 @@ public class Secretary  {
     }
     
     /**
-     * Flushes the changes handled by the provided scribe, dequeues and
-     * performs all actions queued up to now. <p>
+     * Flushes the changes made to the underlying ledger. Once the changes
+     * are completely flushed to stable storage the secretary dequeues and
+     * performs all actions queued up to when they were flushed. <p>
      */
     public void flush() {
         synchronized (flushedQueuesMonitor) {
@@ -150,12 +151,28 @@ public class Secretary  {
             flushedQueuesMonitor.notify();
         }
     }
-    
+
+    /**
+     * Synchronously flushes the changes made to the underlying ledger and
+     * immediately dequeues and performs all actions queued up to now. <p>
+     * 
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     */
     public void synchronousFlush()
             throws TreplicaIOException, TreplicaSerializationException {
         sync(scribe.flushChanges(), actionQueue);
     }
-    
+
+    /**
+     * Writes the provided changes through the scribe and executes
+     * the provided actions. <p>
+     * 
+     * @param changes the changes to be written.
+     * @param actions the actions to be performed.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     */
     protected void sync(List changes, LinkedList actions)
             throws TreplicaIOException, TreplicaSerializationException {
         if (changes != null) {
@@ -170,9 +187,9 @@ public class Secretary  {
     }
     
     /**
-     * This class... <p>
-     *
-     * @author Gustavo Maciel Dias Vieira
+     * This class implements the I/O flushing thread of this secretary.
+     * It waits for some work on the flushed queues and writes the flushed
+     * ledger changes and executes the actions related to them. <p>
      */
     protected class IOWriter implements Runnable {
         public void run() {
