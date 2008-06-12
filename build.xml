@@ -206,6 +206,7 @@
   <target name="distclean" depends="clean"
 	  description="Cleans up everything.">
     <delete>
+      <fileset dir="${basedir}" includes="**/*.class" defaultexcludes="yes"/>
       <fileset dir="${basedir}" includes="**/*~" defaultexcludes="no"/>
       <fileset dir="${basedir}" includes="**/.#*" defaultexcludes="no"/>
     </delete>

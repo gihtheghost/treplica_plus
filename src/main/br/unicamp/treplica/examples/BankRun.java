@@ -26,22 +26,22 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Random;
 
-import br.unicamp.treplica.Command;
-import br.unicamp.treplica.ReplicatedStateMachine;
+import br.unicamp.treplica.Action;
+import br.unicamp.treplica.StateMachine;
 import br.unicamp.treplica.TreplicaException;
 
 public class BankRun implements Runnable {
     
     private String type;
-    private PositiveBank branch;
-    private ReplicatedStateMachine stateMachine;
+    private PositiveAccount branch;
+    private StateMachine stateMachine;
     
     public BankRun(String type, int nProcesses, String directory)
             throws TreplicaException {
         this.type = type;
-        stateMachine = ReplicatedStateMachine.createPaxosRSM(new PositiveBank(),
+        stateMachine = StateMachine.createPaxosRSM(new PositiveAccount(),
                 500, nProcesses, true, directory);
-        branch = (PositiveBank) stateMachine.getStateMachine();
+        branch = (PositiveAccount) stateMachine.getStateMachine();
     }
     
     public int getBalance() {
@@ -81,13 +81,13 @@ public class BankRun implements Runnable {
             } else if ('b' == operation.charAt(0)) {
                 System.out.println(branch.getBalance());
             } else if ('d' == operation.charAt(0) && operation.length() > 2) {
-                Command t =
-                    new PositiveBank.DepositCommand(
+                Action t =
+                    new PositiveAccount.DepositAction(
                             Integer.parseInt(operation.substring(2)));
                 stateMachine.execute(t);
             } else if ('w' == operation.charAt(0) && operation.length() > 2) {
-                Command t =
-                    new PositiveBank.WithdrawCommand(
+                Action t =
+                    new PositiveAccount.WithdrawAction(
                             Integer.parseInt(operation.substring(2)));
                 stateMachine.execute(t);
             } 
@@ -99,8 +99,8 @@ public class BankRun implements Runnable {
         System.out.println("My change is: " + change);
         while (true) {
             if (branch.getBalance() > 100) { // Put while here to see sync vs async
-                Command t =
-                    new PositiveBank.WithdrawCommand(branch.getBalance() - change);
+                Action t =
+                    new PositiveAccount.WithdrawAction(branch.getBalance() - change);
                 stateMachine.execute(t);
             }
             synchronized (branch) {
@@ -113,8 +113,8 @@ public class BankRun implements Runnable {
     }
 
     private void autoDepositBank() throws TreplicaException {
-        for (int i = 0; i < 200; i++) {
-            Command t = new PositiveBank.DepositCommand(1000);
+        for (int i = 0; i < 10000; i++) {
+            Action t = new PositiveAccount.DepositAction(1000);
             stateMachine.execute(t);
             try {
                 Thread.sleep(100);

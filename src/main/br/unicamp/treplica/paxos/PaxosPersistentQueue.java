@@ -25,7 +25,7 @@ import java.io.Serializable;
 import java.util.LinkedList;
 
 import br.unicamp.treplica.PersistentQueue;
-import br.unicamp.treplica.PersistentStateHolder;
+import br.unicamp.treplica.StateManager;
 import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
@@ -87,7 +87,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     /* (non-Javadoc)
      * @see PersistentQueue#bind(PersistentStateHolder)
      */
-    public Serializable bind(PersistentStateHolder holder)
+    public Serializable bind(StateManager holder)
             throws TreplicaIOException, TreplicaSerializationException {
         return holder.takeCheckpoint();
     }
@@ -102,7 +102,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     /* (non-Javadoc)
      * @see PersistentQueue#sendMessage(Serializable)
      */
-    public void sendMessage(Serializable message)
+    public void enqueue(Serializable message)
             throws TreplicaIOException, TreplicaSerializationException {
         byte[] sMessage = Marshall.marshall(message);
         synchronized (secretary) {
@@ -114,7 +114,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     /* (non-Javadoc)
      * @see PersistentQueue#receiveMessage()
      */
-    public Serializable receiveMessage() 
+    public Serializable dequeue() 
             throws TreplicaIOException, TreplicaSerializationException {
 	byte[] sMessage;
         synchronized (messageQueue) {

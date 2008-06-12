@@ -24,7 +24,7 @@ package br.unicamp.treplica;
 import java.io.Serializable;
 
 /**
- * This interface represents a generic persistent queue. A persistent queue
+ * This interface represents a generic asynchronous persistent queue. A persistent queue
  * is an abstraction for a sequence of messages that are exchanged by all
  * clients sharing the same queue. It defines an order for the messages
  * and guarantees that all processes will see messages in this order.
@@ -54,7 +54,7 @@ public interface PersistentQueue {
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    Serializable bind(PersistentStateHolder stateHolder)
+    Serializable bind(StateManager stateHolder)
         throws TreplicaIOException, TreplicaSerializationException;
     
     /**
@@ -66,22 +66,22 @@ public interface PersistentQueue {
     ProcessId getId();
    
     /**
-     * Sends a message to all clients of the queue, including this client. <p>
+     * Enqueues a message queue in asynchronous persistent queue. <p>
      * 
      * @param message the message to be sent.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    void sendMessage(Serializable message)
+    void enqueue(Serializable message)
         throws TreplicaIOException, TreplicaSerializationException;
     
     /**
-     * Recieves the next message from the queue. <p>
+     * Dequeues a message from the asynchronous persistent queue. <p>
      * 
      * @return the next message from the queue.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    Serializable receiveMessage()
+    Serializable dequeue()
         throws TreplicaIOException, TreplicaSerializationException;
 }

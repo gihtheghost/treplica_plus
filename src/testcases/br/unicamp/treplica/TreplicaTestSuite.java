@@ -21,6 +21,8 @@
 
 package br.unicamp.treplica;
 
+import java.io.*;
+
 import br.unicamp.treplica.common.ChangeLogTest;
 import br.unicamp.treplica.common.UDPTransportTest;
 import br.unicamp.treplica.paxos.PaxosAcceptorTest;
@@ -51,18 +53,31 @@ public class TreplicaTestSuite extends TestCase {
      **/
     public static Test suite() {
         TestSuite suite = new TestSuite("Treplica Test Suite");
+	System.out.println("UDPTransportTest initiated");
         suite.addTest(new TestSuite(UDPTransportTest.class));
+	System.out.println("UDPTransportTest concluded");
         suite.addTest(new TestSuite(ChangeLogTest.class));
+	System.out.println("ChangeLogTest concluded");
         suite.addTest(new TestSuite(PaxosDataStructuresTest.class));
+	System.out.println("PaxosDataStructuresTest concluded");
         suite.addTest(new TestSuite(PaxosElectionTest.class));
+	System.out.println("PaxosElectionTest concluded");
         suite.addTest(new TestSuite(PaxosLedgerTest.class));
+	System.out.println("PaxosLedgerTest concluded");
         suite.addTest(new TestSuite(PaxosLoggingLedgerTest.class));
+	System.out.println("PaxosLoggingLedgerTest concluded");
         suite.addTest(new TestSuite(PaxosDiskScribeTest.class));
+	System.out.println("PaxosDiskScribeTest concluded");
         suite.addTest(new TestSuite(PaxosSecretaryTest.class));
+	System.out.println("PaxosSecretaryTest concluded");
         suite.addTest(new TestSuite(PaxosCoordinatorTest.class));
+	System.out.println("PaxosCoordinatorTest concluded");
         suite.addTest(new TestSuite(PaxosAcceptorTest.class));
+	System.out.println("PaxosAcceptorTest concluded");
         suite.addTest(new TestSuite(PaxosLearnerTest.class));
+	System.out.println("PaxosLearnerTest concluded");
         suite.addTest(new TestSuite(PaxosPersistentQueueTest.class));
+	System.out.println("PaxosPersistentQueueTest concluded");
         return suite;
     }
 }

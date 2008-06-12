@@ -49,28 +49,28 @@ public class PaxosPersistentQueueTest extends TestCase {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, false, t, testDir);
-        paxos.sendMessage("hello1");
-        paxos.sendMessage("hello2");
-        assertEquals("hello1", paxos.receiveMessage());
-        assertEquals("hello2", paxos.receiveMessage());
-        paxos.sendMessage("hello3");
-        paxos.sendMessage("hello4");
-        assertEquals("hello3", paxos.receiveMessage());
-        assertEquals("hello4", paxos.receiveMessage());
+        paxos.enqueue("hello1");
+        paxos.enqueue("hello2");
+        assertEquals("hello1", paxos.dequeue());
+        assertEquals("hello2", paxos.dequeue());
+        paxos.enqueue("hello3");
+        paxos.enqueue("hello4");
+        assertEquals("hello3", paxos.dequeue());
+        assertEquals("hello4", paxos.dequeue());
     }
 
     public void testFast() throws TreplicaException {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, true, t, testDir);
-        paxos.sendMessage("hello1");
-        paxos.sendMessage("hello2");
-        assertEquals("hello1", paxos.receiveMessage());
-        assertEquals("hello2", paxos.receiveMessage());
-        paxos.sendMessage("hello3");
-        paxos.sendMessage("hello4");
-        assertEquals("hello3", paxos.receiveMessage());
-        assertEquals("hello4", paxos.receiveMessage());
+        paxos.enqueue("hello1");
+        paxos.enqueue("hello2");
+        assertEquals("hello1", paxos.dequeue());
+        assertEquals("hello2", paxos.dequeue());
+        paxos.enqueue("hello3");
+        paxos.enqueue("hello4");
+        assertEquals("hello3", paxos.dequeue());
+        assertEquals("hello4", paxos.dequeue());
     }
     
     public void testRecoveryNoCheckpoints() throws TreplicaException {
@@ -82,11 +82,11 @@ public class PaxosPersistentQueueTest extends TestCase {
         scribe.writeChanges(scribe.flushChanges());
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, true, t, testDir);
-        paxos.sendMessage("hello3");
-        assertEquals("hello1", paxos.receiveMessage());
-        assertEquals("hello2", paxos.receiveMessage());
-        paxos.sendMessage("hello4");
-        assertEquals("hello3", paxos.receiveMessage());
-        assertEquals("hello4", paxos.receiveMessage());
+        paxos.enqueue("hello3");
+        assertEquals("hello1", paxos.dequeue());
+        assertEquals("hello2", paxos.dequeue());
+        paxos.enqueue("hello4");
+        assertEquals("hello3", paxos.dequeue());
+        assertEquals("hello4", paxos.dequeue());
     }
 }

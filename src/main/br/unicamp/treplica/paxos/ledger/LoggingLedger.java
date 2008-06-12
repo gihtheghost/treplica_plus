@@ -223,8 +223,8 @@ public class LoggingLedger implements Ledger {
      * @see LedgerChange#executeOnLedger(Ledger)
      */
     protected Object performChange(LedgerChange change) {
-        log.addLast(change);
-        return change.executeOnLedger(ledger);
+        log.addLast(change);                             /* logs the change */
+        return change.executeOnLedger(ledger);           /* effectively changes the ledger */
     }
 
 }
