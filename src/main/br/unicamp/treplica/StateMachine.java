@@ -28,37 +28,39 @@ import br.unicamp.treplica.common.UDPTransport;
 import br.unicamp.treplica.paxos.PaxosPersistentQueue;
 
 /**
- * This class implements a replicated state machine using a local,
- * deterministic state machine and a totally ordered, persistent message
- * queue primitive. <p>
+ * This class implements a state machine that is transparently replicated using
+ * a totally ordered and persistent message queue primitive. This state machine
+ * doesn't care about explicit transitions, it just executes actions on the
+ * stored state. It is the responsibility of the client to implement, with
+ * the appropriate set of actions, meaningful states and transitions. <p>  
  *
  * @author Gustavo Maciel Dias Vieira
  */
 public class StateMachine implements Runnable, StateManager {
 
     private PersistentQueue queue;
-    private Serializable stateMachine;
+    private Serializable state;
     private int lastMessage;
     private HashMap waiting;
     
     /**
-     * Creates a new replicated state machine. If there isn't any previous
-     * state available in the provided queue, the provided state machine will
+     * Creates a new state machine. If there isn't any previous
+     * state available in the provided queue, the provided state will
      * be used. Otherwise, a state retrieved from the queue will be used
-     * instead. So, it is important to always access the state machine
-     * through the <code>getStateMachine()</code> method.
+     * instead. So, it is important to always access the state
+     * through the <code>getState()</code> method.
      *    
-     * @param stateMachine the initial state machine.
+     * @param state the initial state.
      * @param queue the persistent queue.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
-     * @see StateMachine#getStateMachine()
+     * @see StateMachine#getState()
      */
-    public StateMachine(Serializable stateMachine, PersistentQueue queue)
+    public StateMachine(Serializable state, PersistentQueue queue)
             throws TreplicaIOException, TreplicaSerializationException {
         this.queue = queue;
-        this.stateMachine = stateMachine;
-        this.stateMachine = this.queue.bind(this);
+        this.state = state;
+        this.state = this.queue.bind(this);
         lastMessage = 0;
         waiting = new HashMap();
         Thread receiver = 
@@ -68,25 +70,25 @@ public class StateMachine implements Runnable, StateManager {
     }
     
     /**
-     * Returns the local state machine. <p>
+     * Returns the local state. <p>
      * 
-     * @return the local state machine.
+     * @return the local state.
      */
-    public Serializable getStateMachine() {
-        return stateMachine;
+    public Serializable getState() {
+        return state;
     }
     
     /**
-     * This implementation returns the local state machine. <p>
+     * This implementation returns the local state. <p>
      * 
      * @see StateManager#takeCheckpoint()
      */
     public Serializable takeCheckpoint() {
-        return getStateMachine();
+        return getState();
     }
 
     /**
-     * Executes an action in the replicated state machine. <p>
+     * Executes an action in the state machine. <p>
      * 
      * @param action the action to be executed.
      * @throws TreplicaIOException if an I/O error occurs.
@@ -114,14 +116,14 @@ public class StateMachine implements Runnable, StateManager {
     }
     
     /**
-     * Executes an already ordered action in the local state machine. <p>
+     * Executes an already ordered action in the local state. <p>
      * 
      * @param action the action to be executed.
      */
     private void executeOrdered(Action action) {
         try {
-            synchronized (stateMachine) {
-                action.executeOn(stateMachine);
+            synchronized (state) {
+                action.executeOn(state);
             }
         } catch (Throwable t) {
             // FIXME: Catch and route exception to original caller.

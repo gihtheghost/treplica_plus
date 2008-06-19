@@ -41,7 +41,7 @@ public class BankRun implements Runnable {
         this.type = type;
         stateMachine = StateMachine.createPaxosSM(new PositiveAccount(),
                 500, nProcesses, true, directory);
-        account = (PositiveAccount) stateMachine.getStateMachine();
+        account = (PositiveAccount) stateMachine.getState();
     }
     
     public int getBalance() {
