@@ -24,37 +24,37 @@ package br.unicamp.treplica;
 import java.io.Serializable;
 
 /**
- * This interface represents a generic asynchronous persistent queue. A persistent queue
- * is an abstraction for a sequence of messages that are exchanged by all
- * clients sharing the same queue. It defines an order for the messages
- * and guarantees that all processes will see messages in this order.
- * Moreover, it assumes the clients are deterministic objects
+ * This interface represents a generic asynchronous persistent queue. A
+ * persistent queue is an abstraction for a sequence of messages that are
+ * exchanged by all clients sharing the same queue. It defines an order for
+ * the messages and guarantees that all processes will see messages in this
+ * order. Moreover, it assumes the clients are deterministic objects
  * that only change state whenever a message is received and only delivers a
  * message in the same state it was delivered in all other clients. As a
- * consequence of this behaviour, it can be used to make the client state
+ * consequence of this behavior, it can be used to make the client state
  * persistent. <p>
  */
 public interface PersistentQueue {
 
     /**
      * Binds a client to this persistent queue. The client must provide a
-     * state holder and must guarantee that:
+     * state manager and must guarantee that:
      * <ul>
-     *  <li>The state holder is able to take a meaningful checkpoint before
+     *  <li>The state manager is able to take a meaningful checkpoint before
      *      bind returns.</li>
      *  <li>It will reset its state to the value returned by this method.</li>
      * </ul>
      * After these steps, the local state of the client will be consistent
      * with the next message received from the queue. <p>
      * 
-     * @param stateHolder the holder of the deterministic state to be
+     * @param stateManager the keeper of the deterministic state to be
      *        made persistent.
      * @return the state consistent with the next message received from the
      *         queue.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    Serializable bind(StateManager stateHolder)
+    Serializable bind(StateManager stateManager)
         throws TreplicaIOException, TreplicaSerializationException;
     
     /**
@@ -66,9 +66,9 @@ public interface PersistentQueue {
     ProcessId getId();
    
     /**
-     * Enqueues a message queue in asynchronous persistent queue. <p>
+     * Enqueues a message in the asynchronous persistent queue. <p>
      * 
-     * @param message the message to be sent.
+     * @param message the message to be queued.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */

@@ -85,11 +85,11 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     }
     
     /* (non-Javadoc)
-     * @see PersistentQueue#bind(PersistentStateHolder)
+     * @see PersistentQueue#bind(StateManager)
      */
-    public Serializable bind(StateManager holder)
+    public Serializable bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
-        return holder.takeCheckpoint();
+        return manager.takeCheckpoint();
     }
     
     /* (non-Javadoc)
@@ -100,7 +100,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     }
     
     /* (non-Javadoc)
-     * @see PersistentQueue#sendMessage(Serializable)
+     * @see PersistentQueue#enqueue(Serializable)
      */
     public void enqueue(Serializable message)
             throws TreplicaIOException, TreplicaSerializationException {
@@ -112,7 +112,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     }
 
     /* (non-Javadoc)
-     * @see PersistentQueue#receiveMessage()
+     * @see PersistentQueue#dequeue()
      */
     public Serializable dequeue() 
             throws TreplicaIOException, TreplicaSerializationException {
