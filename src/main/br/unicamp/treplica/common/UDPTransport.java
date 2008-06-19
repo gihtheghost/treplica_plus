@@ -241,7 +241,7 @@ public class UDPTransport implements Transport {
         Thread t = new Thread(new UDPSpammer(uSocket, 
                 InetAddress.getByName(mIP), port));
         t.start();
-        byte[] dummyBuffer = new byte[32];
+        byte[] dummyBuffer = new byte[16];
         DatagramPacket dummyPacket =
             new DatagramPacket(dummyBuffer, dummyBuffer.length);
         dummy.receive(dummyPacket);
