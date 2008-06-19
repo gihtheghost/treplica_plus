@@ -182,7 +182,7 @@ public class ChangeLog {
             return;
         }
         long lastChkptSequence = nextCheckpoint - 1;
-        TreeMap changeBlocks = new TreeMap(); /* Binary search tree */
+        TreeMap changeBlocks = new TreeMap();
         for (int i = 0; i < files.length; i++) {
             String name = files[i].getName();
             if (name.matches(lastChkptSequence + "-\\d+\\." + CHANGE_SUFFIX + "$")) {
@@ -218,8 +218,8 @@ public class ChangeLog {
      * Writes a change to this change log. <p>
      * 
      * FIXME: What happens to this log in case of failure writing to disk?
-     * Ideally it should refuse to write anything else.
-     * Change log does not tolerates failures simply signals its ocurrence.
+     * Ideally it should refuse to write anything else. Currently, this
+     * class does not tolerates failures simply signals its occurrence.
      * 
      * @param change the change to be written.
      * @throws TreplicaIOException if an I/O error occurs.
@@ -228,7 +228,7 @@ public class ChangeLog {
         try {
             changesStream.writeObject(change);
             changesStream.flush();
-            changesFileDescriptor.sync(); 
+            changesFileDescriptor.sync();
         } catch (IOException e) {
             throw new TreplicaIOException(e);
         }

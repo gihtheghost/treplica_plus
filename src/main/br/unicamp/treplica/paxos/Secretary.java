@@ -56,13 +56,11 @@ public class Secretary  {
 
     protected Scribe scribe;
     protected Transport transport;
-    protected LinkedList deliveryQueue; /* shared with PaxosPersistentQueue, messages are delivered to Learner */
-                                        /* output to the application */
-    
-    protected LinkedList actionQueue;   /* Paxos actions are queued here, sister queue inside Scribe */
-    protected Object flushedQueuesMonitor; /* producer-consumer */
-    protected LinkedList flushedChangeQueue; /* unidirectional channel from Secretary to Scribe */
-    protected LinkedList flushedActionQueue; /* unidirectional channel from Secretary to Transport and delivery */
+    protected LinkedList deliveryQueue;
+    protected LinkedList actionQueue;
+    protected Object flushedQueuesMonitor;
+    protected LinkedList flushedChangeQueue;
+    protected LinkedList flushedActionQueue;
     
     /**
      * Creates a new secretary that handles ledger changes through the
@@ -78,7 +76,7 @@ public class Secretary  {
         this.transport = transport;
         this.deliveryQueue = deliveryQueue;
         actionQueue = new LinkedList();
-        flushedQueuesMonitor = new Boolean(true); /* any object */
+        flushedQueuesMonitor = new Boolean(true);
         flushedChangeQueue = new LinkedList();
         flushedActionQueue = new LinkedList();
         Thread writer = new Thread(new IOWriter(), "Paxos I/O Thread");

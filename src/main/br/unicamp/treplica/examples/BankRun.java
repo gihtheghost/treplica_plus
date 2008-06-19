@@ -113,7 +113,7 @@ public class BankRun implements Runnable {
     }
 
     private void autoDepositBank() throws TreplicaException {
-        for (int i = 0; i < 10000; i++) {
+        for (int i = 0; i < 200; i++) {
             Action a = new PositiveAccount.DepositAction(1000);
             stateMachine.execute(a);
             try {
