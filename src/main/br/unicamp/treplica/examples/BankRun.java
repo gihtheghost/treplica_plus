@@ -33,7 +33,7 @@ import br.unicamp.treplica.TreplicaException;
 public class BankRun implements Runnable {
     
     private String type;
-    private PositiveAccount branch;
+    private PositiveAccount account;
     private StateMachine stateMachine;
     
     public BankRun(String type, int nProcesses, String directory)
@@ -41,11 +41,11 @@ public class BankRun implements Runnable {
         this.type = type;
         stateMachine = StateMachine.createPaxosSM(new PositiveAccount(),
                 500, nProcesses, true, directory);
-        branch = (PositiveAccount) stateMachine.getStateMachine();
+        account = (PositiveAccount) stateMachine.getStateMachine();
     }
     
     public int getBalance() {
-        return branch.getBalance();
+        return account.getBalance();
     }
     
     public void run() {
@@ -79,7 +79,7 @@ public class BankRun implements Runnable {
             if ("q".equals(operation)) {
                 System.exit(0);
             } else if ('b' == operation.charAt(0)) {
-                System.out.println(branch.getBalance());
+                System.out.println(account.getBalance());
             } else if ('d' == operation.charAt(0) && operation.length() > 2) {
                 Action a =
                     new PositiveAccount.DepositAction(
@@ -98,14 +98,14 @@ public class BankRun implements Runnable {
         int change = new Random().nextInt(100) + 1;
         System.out.println("My change is: " + change);
         while (true) {
-            if (branch.getBalance() > 100) { // Put while here to see sync vs async
+            if (account.getBalance() > 100) { // Put while here to see sync vs async
                 Action a =
-                    new PositiveAccount.WithdrawAction(branch.getBalance() - change);
+                    new PositiveAccount.WithdrawAction(account.getBalance() - change);
                 stateMachine.execute(a);
             }
-            synchronized (branch) {
+            synchronized (account) {
                 try {
-                    branch.wait();
+                    account.wait();
                 } catch (InterruptedException e) {
                 }
             }
