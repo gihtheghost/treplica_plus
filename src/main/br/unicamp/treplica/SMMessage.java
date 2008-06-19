@@ -24,35 +24,35 @@ package br.unicamp.treplica;
 import java.io.Serializable;
 
 /**
- * This class implements a message of the replicated state machine. <p>
+ * This class implements a message of the state machine. <p>
  */
 public class SMMessage implements Serializable {
     private static final long serialVersionUID = 5522223923387427327L;
     
-    private Action command;
+    private Action action;
     private ProcessId id;
     private int counter;
     
     /**
-     * Creates a new replicated state machine message. <p>
+     * Creates a new state machine message. <p>
      * 
-     * @param command the command carried by this message.
+     * @param action the action carried by this message.
      * @param id the process id identifying this message.
      * @param counter the sequential counter identifying this message.
      */
-    public SMMessage(Action command, ProcessId id, int counter) {
-        this.command = command;
+    public SMMessage(Action action, ProcessId id, int counter) {
+        this.action = action;
         this.id = id;
         this.counter = counter;
     }
 
     /**
-     * Returns the command carried by this message. <p>
+     * Returns the action carried by this message. <p>
      * 
-     * @return the command carried by this message.
+     * @return the action carried by this message.
      */
-    public Action getCommand() {
-        return command;
+    public Action getAction() {
+        return action;
     }
 
     /**

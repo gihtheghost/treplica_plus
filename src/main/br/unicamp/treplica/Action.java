@@ -22,14 +22,14 @@
 package br.unicamp.treplica;
 
 /**
- * This interface represents a command executed on the state machine. <p>
+ * This interface represents an action executed on the state machine. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
 public interface Action {
     
     /**
-     * Executes this command on the provided state machine. <p>
+     * Executes this action on the provided state machine. <p>
      *  
      * @param stateMachine the state machine.
      */

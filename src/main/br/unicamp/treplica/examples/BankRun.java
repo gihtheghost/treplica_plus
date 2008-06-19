@@ -39,7 +39,7 @@ public class BankRun implements Runnable {
     public BankRun(String type, int nProcesses, String directory)
             throws TreplicaException {
         this.type = type;
-        stateMachine = StateMachine.createPaxosRSM(new PositiveAccount(),
+        stateMachine = StateMachine.createPaxosSM(new PositiveAccount(),
                 500, nProcesses, true, directory);
         branch = (PositiveAccount) stateMachine.getStateMachine();
     }
@@ -81,15 +81,15 @@ public class BankRun implements Runnable {
             } else if ('b' == operation.charAt(0)) {
                 System.out.println(branch.getBalance());
             } else if ('d' == operation.charAt(0) && operation.length() > 2) {
-                Action t =
+                Action a =
                     new PositiveAccount.DepositAction(
                             Integer.parseInt(operation.substring(2)));
-                stateMachine.execute(t);
+                stateMachine.execute(a);
             } else if ('w' == operation.charAt(0) && operation.length() > 2) {
-                Action t =
+                Action a =
                     new PositiveAccount.WithdrawAction(
                             Integer.parseInt(operation.substring(2)));
-                stateMachine.execute(t);
+                stateMachine.execute(a);
             } 
         }
     }
@@ -99,9 +99,9 @@ public class BankRun implements Runnable {
         System.out.println("My change is: " + change);
         while (true) {
             if (branch.getBalance() > 100) { // Put while here to see sync vs async
-                Action t =
+                Action a =
                     new PositiveAccount.WithdrawAction(branch.getBalance() - change);
-                stateMachine.execute(t);
+                stateMachine.execute(a);
             }
             synchronized (branch) {
                 try {
@@ -114,8 +114,8 @@ public class BankRun implements Runnable {
 
     private void autoDepositBank() throws TreplicaException {
         for (int i = 0; i < 10000; i++) {
-            Action t = new PositiveAccount.DepositAction(1000);
-            stateMachine.execute(t);
+            Action a = new PositiveAccount.DepositAction(1000);
+            stateMachine.execute(a);
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {

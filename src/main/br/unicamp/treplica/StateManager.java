@@ -24,7 +24,7 @@ package br.unicamp.treplica;
 import java.io.Serializable;
 
 /**
- * This interface represents the holder of the deterministic state to be
+ * This interface represents the keeper of the deterministic state to be
  * made persistent by use of a persistent queue. <p>
  *
  * @author Gustavo Maciel Dias Vieira

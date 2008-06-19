@@ -62,7 +62,7 @@ public class StateMachine implements Runnable, StateManager {
         lastMessage = 0;
         waiting = new HashMap();
         Thread receiver = 
-            new Thread(this, "ReplicatedStateMachine Receiver Thread");
+            new Thread(this, "StateMachine Receiver Thread");
         receiver.setDaemon(true);
         receiver.start();
     }
@@ -86,13 +86,13 @@ public class StateMachine implements Runnable, StateManager {
     }
 
     /**
-     * Executes a command in the replicated state machine. <p>
+     * Executes an action in the replicated state machine. <p>
      * 
-     * @param command the command to be executed.
+     * @param action the action to be executed.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public void execute(Action command)
+    public void execute(Action action)
             throws TreplicaIOException, TreplicaSerializationException {
         int counter;
         Object monitor;
@@ -100,7 +100,7 @@ public class StateMachine implements Runnable, StateManager {
             counter = lastMessage++;
             monitor = createMonitor(counter);
         }
-        SMMessage message = new SMMessage(command, queue.getId(), counter);
+        SMMessage message = new SMMessage(action, queue.getId(), counter);
         synchronized (monitor) {
             queue.enqueue(message);
             try {
@@ -114,14 +114,14 @@ public class StateMachine implements Runnable, StateManager {
     }
     
     /**
-     * Executes an already ordered command in the local state machine. <p>
+     * Executes an already ordered action in the local state machine. <p>
      * 
-     * @param command the command to be executed.
+     * @param action the action to be executed.
      */
-    private void executeOrdered(Action command) {
+    private void executeOrdered(Action action) {
         try {
             synchronized (stateMachine) {
-                command.executeOn(stateMachine);
+                action.executeOn(stateMachine);
             }
         } catch (Throwable t) {
             // FIXME: Catch and route exception to original caller.
@@ -138,7 +138,7 @@ public class StateMachine implements Runnable, StateManager {
         try {
             while (true) {
                 SMMessage message = (SMMessage) queue.dequeue();
-                executeOrdered(message.getCommand());
+                executeOrdered(message.getAction());
                 if (queue.getId().equals(message.getId())) {
                     Object monitor;
                     synchronized (this) {
@@ -182,7 +182,7 @@ public class StateMachine implements Runnable, StateManager {
         return monitor;
     }
 
-    public static StateMachine createPaxosRSM(
+    public static StateMachine createPaxosSM(
             Serializable stateMachine, int roundtrip, int maxProcesses,
             boolean fast, String directory)
             throws TreplicaIOException, TreplicaSerializationException {
