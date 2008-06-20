@@ -205,7 +205,7 @@ public class Learner {
      * 
      * @param message the message to be ordered.
      */
-    public void order(Serializable message) {
+    public void order(byte[] message) {
         Proposal proposal =
             new Proposal(secretary.getId(), new Random().nextLong(), message);
         pendingMessages.addLast(proposal);

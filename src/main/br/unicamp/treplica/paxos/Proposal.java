@@ -35,7 +35,7 @@ public class Proposal implements Serializable {
     
     private ProcessId id;
     private long counter;
-    private Serializable message;
+    private byte[] message;
 
     /**
      * Creates a new proposal. <p>
@@ -45,7 +45,7 @@ public class Proposal implements Serializable {
      * @param message the message of this proposal.
      * @throws NullPointerException if the process id is <code>null</code>. 
      */
-    public Proposal(ProcessId id, long counter, Serializable message) {
+    public Proposal(ProcessId id, long counter, byte[] message) {
         if (id == null) {
             throw new NullPointerException();
         }
@@ -77,7 +77,7 @@ public class Proposal implements Serializable {
      * 
      * @return the message of this proposal.
      */
-    public Serializable getMessage() {
+    public byte[] getMessage() {
         return message;
     }
     
