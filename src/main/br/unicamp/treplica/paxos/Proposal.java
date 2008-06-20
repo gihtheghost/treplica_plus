@@ -35,23 +35,26 @@ public class Proposal implements Serializable {
     
     private ProcessId id;
     private long counter;
-    private byte[] message;
+    private byte[][] messages;
 
     /**
-     * Creates a new proposal. <p>
+     * Creates a new proposal. A proposal is uniquely identified by the id
+     * of the proposing process and a serial counter. A proposal carries
+     * a list of application level messages that were locally ordered in
+     * the order they appear in the list. <p>
      * 
      * @param id the id of the proposing process.
      * @param counter the counter of this proposal.
-     * @param message the message of this proposal.
+     * @param messages the messages of this proposal.
      * @throws NullPointerException if the process id is <code>null</code>. 
      */
-    public Proposal(ProcessId id, long counter, byte[] message) {
+    public Proposal(ProcessId id, long counter, byte[][] messages) {
         if (id == null) {
             throw new NullPointerException();
         }
         this.id = id;
         this.counter = counter;
-        this.message = message;
+        this.messages = messages;
     }
 
     /**
@@ -73,12 +76,12 @@ public class Proposal implements Serializable {
     }
 
     /**
-     * Returns the message of this proposal. <p>
+     * Returns the messages of this proposal. <p>
      * 
-     * @return the message of this proposal.
+     * @return the messages of this proposal.
      */
-    public byte[] getMessage() {
-        return message;
+    public byte[][] getMessages() {
+        return messages;
     }
     
     /* (non-Javadoc)

@@ -21,7 +21,6 @@
 
 package br.unicamp.treplica.paxos;
 
-import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -207,7 +206,7 @@ public class Learner {
      */
     public void order(byte[] message) {
         Proposal proposal =
-            new Proposal(secretary.getId(), new Random().nextLong(), message);
+            new Proposal(secretary.getId(), new Random().nextLong(), new byte[][] {message});
         pendingMessages.addLast(proposal);
         processMessageWindow();
     }
@@ -308,7 +307,7 @@ public class Learner {
         while (ledger.isDecided(nextToDeliver)) {
             Proposal proposal = ledger.read(nextToDeliver);
             if (proposal != null) {
-                Serializable message = proposal.getMessage();
+                byte[] message = proposal.getMessages()[0];
                 secretary.queueDelivery(message);
             }
             removePending(nextToDeliver, proposal);

@@ -99,10 +99,10 @@ public class PaxosDataStructuresTest extends TestCase {
         ProcessId pid1 = new TestProcessId(1);
         ProcessId pid2 = new TestProcessId(2);
         
-        Proposal p1 = new Proposal(pid1, 0, new byte[] {5});
-        Proposal p2 = new Proposal(pid1, 1, new byte[] {23});
-        Proposal p3 = new Proposal(pid2, 0, new byte[] {5});
-        Proposal p4 = new Proposal(pid1, 0, new byte[] {23});
+        Proposal p1 = new Proposal(pid1, 0, new byte[][] {{5}});
+        Proposal p2 = new Proposal(pid1, 1, new byte[][] {{23}});
+        Proposal p3 = new Proposal(pid2, 0, new byte[][] {{5}});
+        Proposal p4 = new Proposal(pid1, 0, new byte[][] {{23}});
         Proposal p5 = new Proposal(pid1, 0, null);
 
         assertTrue(p1.equals(p4));
@@ -134,7 +134,7 @@ public class PaxosDataStructuresTest extends TestCase {
     public void testProposalToString() {
         ProcessId pid = new TestProcessId(1);
         
-        new Proposal(pid, 0, new byte[] {23}).toString();
+        new Proposal(pid, 0, new byte[][] {{23}}).toString();
         new Proposal(pid, 0, null).toString();
     }
 
@@ -142,8 +142,8 @@ public class PaxosDataStructuresTest extends TestCase {
         ProcessId pid = new TestProcessId(1);
         BallotNumber b1 = new BallotNumber(pid, 2);
         BallotNumber b2 = new BallotNumber(pid, 3);
-        Proposal p1 = new Proposal(pid, 0, new byte[] {5});
-        Proposal p2 = new Proposal(pid, 1, new byte[] {23});
+        Proposal p1 = new Proposal(pid, 0, new byte[][] {{5}});
+        Proposal p2 = new Proposal(pid, 1, new byte[][] {{23}});
 
         Vote v1 = new Vote(b1, p1);
         Vote v2 = new Vote(b1, p2);
@@ -181,14 +181,14 @@ public class PaxosDataStructuresTest extends TestCase {
         ProcessId pid = new TestProcessId(1);
         
         new Vote(new BallotNumber(pid, 23),
-                 new Proposal(pid, 0, new byte[] {23})).toString();
+                 new Proposal(pid, 0, new byte[][] {{23}})).toString();
         new Vote(new BallotNumber(pid, 23), null).toString();
     }
 
     public void testPaxosMessageToString() {
         ProcessId pid = new TestProcessId(1);
         BallotNumber b = new BallotNumber(pid, 2);
-        Proposal p = new Proposal(pid, 0, new byte[] {5});
+        Proposal p = new Proposal(pid, 0, new byte[][] {{5}});
         Vote v = new Vote(b, p);
         
         new PaxosMessage(PaxosMessage.ANY, 0, b, v, p).toString();

@@ -175,8 +175,10 @@ public class PaxosLoggingLedgerTest extends TestCase {
 
     public void testPrevVote() {
         BallotNumber b = new BallotNumber(new TestProcessId(1), 23);
-        Vote v1 = new Vote(b, new Proposal(new TestProcessId(2), 1, new byte[] {69}));
-        Vote v2 = new Vote(b, new Proposal(new TestProcessId(3), 1, new byte[] {42}));
+        Vote v1 = new Vote(b, 
+                new Proposal(new TestProcessId(2), 1, new byte[][] {{69}}));
+        Vote v2 = new Vote(b,
+                new Proposal(new TestProcessId(3), 1, new byte[][] {{42}}));
 
         l.setPrevVote(1, v1);
         assertEquals(v1, l.getPrevVote(1));
@@ -191,8 +193,8 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
     
     public void testReadWrite() {
-        Proposal p1 = new Proposal(new TestProcessId(2), 1, new byte[] {69});
-        Proposal p2 = new Proposal(new TestProcessId(3), 1, new byte[] {42});
+        Proposal p1 = new Proposal(new TestProcessId(2), 1, new byte[][] {{69}});
+        Proposal p2 = new Proposal(new TestProcessId(3), 1, new byte[][] {{42}});
         
         l.write(1, p1);
         assertEquals(p1, l.read(1));
@@ -224,7 +226,7 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
 
     public void testDecided() {
-        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[] {69});
+        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[][] {{69}});
 
         assertFalse(l.isDecided(1));
         l.write(1, p);
@@ -242,7 +244,7 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
 
     public void testLastActive() {
-        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[] {69});
+        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[][] {{69}});
 
         assertEquals(Ledger.NULL_COUNTER, l.lastActiveDecree());
         l.setNextBallot(2, null);
@@ -271,7 +273,7 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
     
     public void testFirstUndecidedDecree() {
-        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[] {69});
+        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[][] {{69}});
         
         assertEquals(Ledger.FIRST_COUNTER, l.firstUndecidedDecree());
         l.setNextBallot(Ledger.FIRST_COUNTER + 2, null);
@@ -292,7 +294,7 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
     
     public void testLastDecidedDecree() {
-        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[] {69});
+        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[][] {{69}});
         
         assertEquals(Ledger.NULL_COUNTER, l.lastDecidedDecree());
         l.setNextBallot(Ledger.FIRST_COUNTER + 2, null);
