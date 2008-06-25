@@ -186,11 +186,11 @@ public class StateMachine implements Runnable, StateManager {
 
     public static StateMachine createPaxosSM(
             Serializable stateMachine, int roundtrip, int maxProcesses,
-            boolean fast, String directory)
+            boolean fast, String stableMedia)
             throws TreplicaIOException, TreplicaSerializationException {
         return new StateMachine(stateMachine,
             new PaxosPersistentQueue(roundtrip, maxProcesses, fast,
-                                     new UDPTransport(), directory));
+                                     new UDPTransport(), stableMedia));
     }
 
 }

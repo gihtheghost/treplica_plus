@@ -58,12 +58,12 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @param maxProcesses the maximum number of processes bound to this queue.
      * @param fast if this queue will use fast Paxos ballots.
      * @param transport the transport this queue will use to send messages.
-     * @param directory the directory this queue will use for persistence.
+     * @param stableMedia the directory this queue will use for persistence.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
     public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast,
-                                Transport transport, String directory)
+                                Transport transport, String stableMedia)
             throws TreplicaIOException, TreplicaSerializationException {
         this.roundtrip = roundtrip;
         int classicMajority = (maxProcesses / 2) + 1;
@@ -71,7 +71,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
         this.transport = transport;
-        DiskScribe scribe = new DiskScribe(transport.getId(), directory);
+        StableScribe scribe = new StableScribe(transport.getId(), stableMedia);
         secretary = new Secretary(scribe, transport, messageQueue);
         election = new Election(secretary, 2 * roundtrip, this);
         coordinator = new Coordinator(secretary, classicMajority, fastMajority,

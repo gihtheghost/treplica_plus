@@ -36,11 +36,11 @@ public class BankRun implements Runnable {
     private PositiveAccount account;
     private StateMachine stateMachine;
     
-    public BankRun(String type, int nProcesses, String directory)
+    public BankRun(String type, int nProcesses, String stableMedia)
             throws TreplicaException {
         this.type = type;
         stateMachine = StateMachine.createPaxosSM(new PositiveAccount(),
-                500, nProcesses, true, directory);
+                500, nProcesses, true, stableMedia);
         account = (PositiveAccount) stateMachine.getState();
     }
     
@@ -126,7 +126,8 @@ public class BankRun implements Runnable {
     public static void main(String[] args) throws TreplicaException {
         if (args.length != 3 || (!"normal".equals(args[0]) &&
                 !"aw".equals(args[0]) && !"ad".equals(args[0]))) {
-            System.out.println("Usage: BankRun normal|aw|ad <nprocess> <directory>");
+            System.out.println("Usage: BankRun normal|aw|ad <nprocess> <stable media>");
+            System.out.println("Usage: <stable media> is either a directory or a IP:port.");
             System.exit(0);
         }
         new BankRun(args[0], Integer.parseInt(args[1]), args[2]).run();
