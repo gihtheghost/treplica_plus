@@ -66,11 +66,13 @@ public class StableScribe implements Scribe {
 			throws TreplicaIOException, TreplicaSerializationException {
 		ledger = new LoggingLedger(id);
 		if (isMemory(stableMedia)) {
-			log = new DiskChangeLog(stableMedia, new ScribeChangeLogClient());
+			log = new DiskChangeLog();
 		} else {
-			log = new MemoryChangeLog(stableMedia, new ScribeChangeLogClient());
+			log = new MemoryChangeLog();
 		}
-
+		// Initiate the logging ledger and its corresponding
+		// stable memory media: disk or replicated main memory
+		log.initChangeLog(stableMedia, new ScribeChangeLogClient());
 	}
 
 	/*

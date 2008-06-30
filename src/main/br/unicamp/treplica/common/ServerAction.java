@@ -11,7 +11,7 @@ package br.unicamp.treplica.common;
 public enum ServerAction {
 
 	WRITE_CHANGE(1), WRITE_CHECKPOINT(2), 
-	LOAD_LAST_CHECKPOINT(3), LOAD_CHANGE_BLOCKS(4);
+	LOAD_LAST_CHECKPOINT(3), LOAD_CHANGE_BLOCKS(4), INIT(5);
 
 	private final int value;
 
