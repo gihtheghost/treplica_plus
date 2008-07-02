@@ -1,0 +1,115 @@
+package br.unicamp.treplica.common;
+
+import java.util.ArrayList;
+
+import junit.framework.TestCase;
+
+import br.unicamp.treplica.TreplicaException;
+
+public class LogEntryTest extends TestCase {
+	
+	LogEntry aLogEntry;
+	
+	ArrayList<LogEntry> logStore;
+	
+	protected void setUp() throws TreplicaException {
+		
+		aLogEntry = new LogEntry();
+		assertEquals(aLogEntry.getCheckpointId(), -1);
+		assertEquals(aLogEntry.readChangesCounter(), 0);
+		assertNull(aLogEntry.readCheckpoint(aLogEntry.getCheckpointId()));
+		aLogEntry.setCheckpointId((long) 1);
+		assertEquals(aLogEntry.getCheckpointId(), (long) 1);
+		aLogEntry.setCheckpointId(-1);
+		assertEquals(aLogEntry.getCheckpointId(), (long) -1);
+		
+		logStore = new ArrayList<LogEntry>();
+		logStore.clear();
+		
+	}
+	
+	protected void tearDown() {
+		
+	}
+	
+	public void testCheckpointWriting() throws TreplicaException {
+		
+		aLogEntry.writeCheckpoint(0, "checkpoint 0");
+		logStore.add(aLogEntry);
+		
+		assertEquals(0,aLogEntry.readChangesCounter());
+				
+		for (int i = 0; i < 16; i++) {
+			aLogEntry.writeChange((long) i, "change " + i);
+		}
+		
+		assertEquals(16, aLogEntry.readChangesCounter());
+		
+		for (int i = 0; i < 16; i++) {
+			assertEquals(aLogEntry.readChange((long) i), "change " + i);
+		}
+		
+		assertEquals("change 15", aLogEntry.readLastChange());
+		
+		for (int i = 10; i > 0; i--) {
+			assertEquals(aLogEntry.removeChange((long) i), "change " + i);
+		}
+		
+		assertEquals(aLogEntry.readChangesCounter(), 6);
+		
+		assertEquals(aLogEntry.removeChange(0), "change 0");
+		
+		assertEquals(aLogEntry.readChangesCounter(), 5);
+		
+		for (int i = 11; i < 16; i++) {
+			assertEquals(aLogEntry.removeChange((long) i), "change " + i);
+		}
+		
+		assertEquals(0, aLogEntry.readChangesCounter());
+		
+		for (int i = 0; i < 15; i++) {
+			aLogEntry.writeChange((long) i, "new change " + i);
+		}
+		
+		assertEquals(15, aLogEntry.readChangesCounter());
+		
+		String lastElement = (String) aLogEntry.readLastChange();
+		
+		assertEquals(lastElement, "new change 14");
+		
+		aLogEntry.removeChange(14);
+		
+		lastElement = (String) aLogEntry.readLastChange();
+		
+		assertEquals(lastElement, "new change 13");
+		
+		aLogEntry.writeChange(25, "change 25");
+		
+		lastElement = (String) aLogEntry.readLastChange();
+		
+		assertEquals("change 25", lastElement);
+		
+		assertEquals(15, aLogEntry.readChangesCounter());
+		
+		lastElement = (String) aLogEntry.readLastChange();
+		
+		assertEquals("change 25", lastElement);
+		
+		lastElement = (String) aLogEntry.removeChange(25);
+
+		assertEquals("change 25", lastElement);
+		
+		int s = 13;
+		while (aLogEntry.readChangesCounter() > 0) {
+			assertEquals((String) aLogEntry.readLastChange(), "new change " + s);
+			aLogEntry.removeChange((long) s);
+			s--;
+		}
+		
+		aLogEntry = logStore.get(0);
+		assertEquals(aLogEntry.getCheckpointId(), 0);
+		assertEquals((String) aLogEntry.readCheckpoint(0), "checkpoint 0");
+		
+	}
+
+}

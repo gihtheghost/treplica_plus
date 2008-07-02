@@ -14,12 +14,14 @@ public class LogEntry {
 	private Serializable checkpoint;
 	
 	private long changesCounter;
+	
 	private ArrayList<ChangeEntry> changeLog;
 	
 	LogEntry() {
 		checkpointIdentifier = -1;
 		checkpoint = null;
 		changesCounter = 0;
+		changeLog = new ArrayList<ChangeEntry>();
 		changeLog.clear();
 	}
 	
@@ -36,7 +38,7 @@ public class LogEntry {
 	}
 	
 	public Serializable readCheckpoint(long checkpointIdentifier) throws TreplicaException {
-		if (checkpoint == null || this.checkpointIdentifier != checkpointIdentifier) throw new TreplicaException();
+		if (this.checkpointIdentifier != checkpointIdentifier) throw new TreplicaException();
 		return checkpoint;
 	}
 	
@@ -71,9 +73,10 @@ public class LogEntry {
 		ChangeEntry c = null;
 		long sentinelIndex = -1;
 		while (i.hasNext()) {
+			c = i.next();
 			if (c.getChangeId() > sentinelIndex) {
-				sentinelIndex = c.getChangeId(); c = i.next(); }
-			else { i.next(); }
+				sentinelIndex = c.getChangeId();
+			}
 		}
 		if (c == null) throw new TreplicaException();
 		return c.readChange();

@@ -27,6 +27,7 @@ import java.util.List;
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
 import br.unicamp.treplica.common.ChangeLog;
+import br.unicamp.treplica.common.DiskChangeLog;
 import br.unicamp.treplica.common.TestChangeLogClient;
 import br.unicamp.treplica.common.TestProcessId;
 import br.unicamp.treplica.paxos.ledger.GenerateNextClassicBallotNumber;
@@ -50,27 +51,30 @@ public class PaxosDiskScribeTest extends TestCase {
     }
 
     public void testEmptyFlush() throws Exception {
-        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        Scribe scribe = new StableScribe(new TestProcessId(10), testDir);
         scribe.writeChanges(scribe.flushChanges());
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
     }
     
     public void testFlushChanges1() throws Exception {
-        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        Scribe scribe = new StableScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog aLog = new DiskChangeLog();
+        aLog.initChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
         
         scribe.writeChanges(scribe.flushChanges());
         client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog bLog = new DiskChangeLog();
+        bLog.initChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(1, client.changes.size());
         List changes = (List) client.changes.get(0);
@@ -80,7 +84,7 @@ public class PaxosDiskScribeTest extends TestCase {
     }
     
     public void testFlushChanges2() throws Exception {
-        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        Scribe scribe = new StableScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         scribe.writeChanges(scribe.flushChanges());
@@ -88,7 +92,8 @@ public class PaxosDiskScribeTest extends TestCase {
         
         scribe.writeChanges(scribe.flushChanges());
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog aLog = new DiskChangeLog();
+        aLog.initChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(2, client.changes.size());
         List changes = (List) client.changes.get(0);
@@ -102,7 +107,7 @@ public class PaxosDiskScribeTest extends TestCase {
     }
     
     public void testFlushChanges3() throws Exception {
-        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        Scribe scribe = new StableScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         List changes = scribe.flushChanges();
@@ -111,7 +116,8 @@ public class PaxosDiskScribeTest extends TestCase {
         changes.addAll(scribe.flushChanges());
         scribe.writeChanges(changes);
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog aLog = new DiskChangeLog();
+        aLog.initChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(1, client.changes.size());
         changes = (List) client.changes.get(0);
@@ -126,12 +132,13 @@ public class PaxosDiskScribeTest extends TestCase {
         LoggingLedger loggingLedger = new LoggingLedger(new TestProcessId(10));
         BallotNumber ballot = loggingLedger.generateNextFastBallotNumber();
         loggingLedger.setInactiveLastTried(ballot);
-        ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, new TestChangeLogClient());
         log.writeChange(loggingLedger.flushLog());
         loggingLedger.setInactiveNextBallot(ballot);
         log.writeChange(loggingLedger.flushLog());
 
-        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        Scribe scribe = new StableScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());

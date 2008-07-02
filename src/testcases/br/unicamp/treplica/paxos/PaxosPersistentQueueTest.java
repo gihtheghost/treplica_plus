@@ -75,7 +75,7 @@ public class PaxosPersistentQueueTest extends TestCase {
     
     public void testRecoveryNoCheckpoints() throws TreplicaException {
         TestTransport t = new TestTransport();
-        Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
+        Scribe scribe = new StableScribe(new TestProcessId(10), testDir);
         Ledger ledger = scribe.getLedger();
         ledger.write(0, new Proposal(t.getId(), 0, 
                 new byte[][] { Marshall.marshall("hello1") }));
