@@ -32,7 +32,7 @@ import java.io.ObjectOutputStream;
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
 
-public class ChangeLogTest extends TestCase {
+public class DiskChangeLogTest extends TestCase {
 
     private String testDir;
     
@@ -46,7 +46,8 @@ public class ChangeLogTest extends TestCase {
     }
 
     public void testWriteChangesNoCheckpoint() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, new TestChangeLogClient());
         log.writeChange("change1");
         log.writeChange("change2");
         
@@ -60,7 +61,8 @@ public class ChangeLogTest extends TestCase {
     }
     
     public void testWriteCheckpointNoChanges() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, new TestChangeLogClient());
         log.writeCheckpoint("change1|change2");
         log.writeCheckpoint("change1|change2|change3|change4");
         
@@ -79,7 +81,8 @@ public class ChangeLogTest extends TestCase {
     }
     
     public void testWriteChangesAndCheckpoints() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, new TestChangeLogClient());
         log.writeChange("change1");
         log.writeChange("change2");
         log.writeCheckpoint("change1|change2");
@@ -106,7 +109,10 @@ public class ChangeLogTest extends TestCase {
         stream.close();
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
+        
         assertNull(client.lastCheckpoint);
         assertEquals(2, client.changes.size());
         assertEquals("change1", client.changes.get(0));
@@ -119,7 +125,10 @@ public class ChangeLogTest extends TestCase {
         stream.close();
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
+        
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(0, client.changes.size());
     }
@@ -134,7 +143,8 @@ public class ChangeLogTest extends TestCase {
         stream.close();
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(0, client.changes.size());
     }
@@ -153,7 +163,8 @@ public class ChangeLogTest extends TestCase {
         stream.close();
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(2, client.changes.size());
         assertEquals("change3", client.changes.get(0));
@@ -177,7 +188,8 @@ public class ChangeLogTest extends TestCase {
         stream.close();
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
         assertEquals("change1|change2|change3|change4", client.lastCheckpoint);
         assertEquals(0, client.changes.size());
     }
@@ -199,7 +211,8 @@ public class ChangeLogTest extends TestCase {
         stream.close();
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(5, client.changes.size());
         assertEquals("change3", client.changes.get(0));
@@ -210,12 +223,14 @@ public class ChangeLogTest extends TestCase {
     }
     
     public void testWriteReadChangesNoCheckpoint() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, null);
-        log.writeChange("change1");
-        log.writeChange("change2");
+    	DiskChangeLog aLog = new DiskChangeLog();
+    	aLog.initChangeLog(testDir, null);
+        aLog.writeChange("change1");
+        aLog.writeChange("change2");
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog bLog = new DiskChangeLog();
+        bLog.initChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(2, client.changes.size());
         assertEquals("change1", client.changes.get(0));
@@ -223,26 +238,30 @@ public class ChangeLogTest extends TestCase {
     }
     
     public void testWriteReadCheckpointNoChanges() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, null);
-        log.writeCheckpoint("change1|change2");
-        log.writeCheckpoint("change1|change2|change3|change4");
+        DiskChangeLog aLog = new DiskChangeLog();
+        aLog.initChangeLog(testDir, null);
+        aLog.writeCheckpoint("change1|change2");
+        aLog.writeCheckpoint("change1|change2|change3|change4");
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog bLog = new DiskChangeLog();
+        bLog.initChangeLog(testDir, client);
         assertEquals("change1|change2|change3|change4", client.lastCheckpoint);
         assertEquals(0, client.changes.size());
     }
     
     public void testWriteReadChangesAndCheckpoints() throws Exception {
-        ChangeLog log = new ChangeLog(testDir, null);
-        log.writeChange("change1");
-        log.writeChange("change2");
-        log.writeCheckpoint("change1|change2");
-        log.writeChange("change3");
-        log.writeChange("change4");
+        DiskChangeLog aLog = new DiskChangeLog();
+        aLog.initChangeLog(testDir, null);
+        aLog.writeChange("change1");
+        aLog.writeChange("change2");
+        aLog.writeCheckpoint("change1|change2");
+        aLog.writeChange("change3");
+        aLog.writeChange("change4");
 
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        DiskChangeLog bLog = new DiskChangeLog();
+        bLog.initChangeLog(testDir, client);
         assertEquals("change1|change2", client.lastCheckpoint);
         assertEquals(2, client.changes.size());
         assertEquals("change3", client.changes.get(0));
@@ -259,7 +278,8 @@ public class ChangeLogTest extends TestCase {
         outStream.close();
         
         TestChangeLogClient client = new TestChangeLogClient();
-        ChangeLog log = new ChangeLog(testDir, client);
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
         log.writeChange("change3");
         log.writeChange("change4");
         log.writeCheckpoint("change1|change2|change3|change4");
@@ -286,7 +306,8 @@ public class ChangeLogTest extends TestCase {
         outStream.close();
         
         TestChangeLogClient client = new TestChangeLogClient();
-        ChangeLog log = new ChangeLog(testDir, client);
+        DiskChangeLog log = new DiskChangeLog();
+        log.initChangeLog(testDir, client);
         log.writeChange("change3");
         log.writeChange("change4");
 
