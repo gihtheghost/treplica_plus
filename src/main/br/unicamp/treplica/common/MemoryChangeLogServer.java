@@ -31,12 +31,12 @@ public class MemoryChangeLogServer extends Thread {
     	int serverPort;
     	
 		if (args.length != 1) {
-			System.out.println("Usage: MemoryChangeLogServer serverPort");
+			System.out.println("Usage: MemoryChangeLogServer [serverPort]");
 			System.out.println("Usage: serverPort not specified,");
 			System.out.println("Usage: using default.");
 			serverPort = DEFAULT_TCP_PORT;
 		} else {
-			serverPort = Integer.parseInt(args[1]);
+			serverPort = Integer.parseInt(args[0]);
 			System.out.println("Server IP entered: " + args[0]);
 		}
 		
