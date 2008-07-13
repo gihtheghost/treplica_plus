@@ -26,14 +26,32 @@ import java.util.ArrayList;
 
 public class TestChangeLogClient implements ChangeLogClient {
 
-    public ArrayList changes = new ArrayList();
+    public ArrayList<Serializable> changes = new ArrayList<Serializable>();
     public Serializable lastCheckpoint;
     
     public void processChange(Serializable change) {
+    	System.out.println("TestChangeLogClient: change: " + change.toString());
         changes.add(change);
     }
 
     public void processCheckpoint(Serializable checkpoint) {
+    	System.out.println("TestChangeLogClient: checkpoint: " + checkpoint.toString());
         lastCheckpoint = checkpoint;
+    }
+    
+    /*
+     * Make public the changes and checkpoints
+     * obtained as a result of executing loadLastCheckpoint and
+     * loadChangeBlocks on MemoryChangeLog.
+     * These methods are not necessary on DiskChangeLog because
+     * it has direct access to the file system.
+     */
+    
+    public Serializable readLastCheckpoint() {
+    	return lastCheckpoint;
+    }
+    
+    public ArrayList<Serializable> readChanges() {
+    	return changes;
     }
 }

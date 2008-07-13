@@ -91,7 +91,7 @@ public class DiskChangeLog implements ChangeLog {
 	 * @see ChangeLogClient
 	 */
 
-	public void initChangeLog(String directory, ChangeLogClient client)
+	public void openChangeLog(String directory, ChangeLogClient client)
 			throws TreplicaIOException, TreplicaSerializationException {
 		this.directory = new File(directory);
 		nextCheckpoint = 1;

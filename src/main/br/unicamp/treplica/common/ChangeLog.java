@@ -12,6 +12,6 @@ public interface ChangeLog {
     
     public abstract void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException;
     
-    public abstract void initChangeLog(String stableMedia, ChangeLogClient client) throws TreplicaIOException, TreplicaSerializationException;
+    public abstract void openChangeLog(String stableMedia, ChangeLogClient client) throws TreplicaIOException, TreplicaSerializationException;
 
 }

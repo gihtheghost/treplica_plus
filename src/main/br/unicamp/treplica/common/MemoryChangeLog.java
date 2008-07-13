@@ -4,6 +4,7 @@
 package br.unicamp.treplica.common;
 
 import java.io.IOException;
+import java.io.EOFException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
@@ -19,179 +20,504 @@ import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.common.ServerAction;
 
 /**
- * @author buzato
+ * @author Luiz Eduardo Buzato
  * 
  */
 
 public class MemoryChangeLog implements ChangeLog {
-
-	protected static final String CHANGE_SUFFIX = "changes";
-	protected static final String CHECKPOINT_SUFFIX = "checkpoint";
-
+	
+	private final Serializable INIT_CHANGE = "filler change";
+	private final long UNKNOWN_CHECKPOINT = -1; 
+	private final long UNKNOWN_CHANGE_BLOCK = -1;
+	
 	private long nextCheckpoint;
 	private long nextChangeBlock;
 
 	private ProcessId processId;
 
-	private Socket memoryChangeLogClient;
+	private Socket theServer;
 	private String serverIP;
 	private int serverPort;
 
-	private ObjectOutputStream serverOutStream;
-	private ObjectInputStream serverInStream;
-	
+	private ObjectOutputStream toServer;
+	private ObjectInputStream fromServer;
+
 	ArrayList<LogEntry> cacheLogStore;
 
-	public void initChangeLog(String stableMedia, ChangeLogClient client)
-			throws TreplicaIOException, TreplicaSerializationException {
+	public void openChangeLog(String stableMedia, ChangeLogClient client)
+			throws TreplicaIOException {
 
 		// Parse the IP and port of the server.
 		try {
-			StringTokenizer serverAddress = new StringTokenizer(stableMedia, ":");
+			StringTokenizer serverAddress = new StringTokenizer(stableMedia,
+					":");
 			serverIP = new String(serverAddress.nextToken());
 			serverPort = (new Integer(serverAddress.nextToken())).intValue();
 		} catch (Exception e) {
 			System.out.println("Parameter persistor <ip><port> malformed.");
+			System.out.println("Message returned by exception: "
+					+ e.getMessage());
 		}
 
 		// Is the server there?
 		try { /* create a client socket */
-			this.memoryChangeLogClient = new Socket(InetAddress
-					.getByName(serverIP), serverPort);
+			this.theServer = new Socket(InetAddress.getByName(serverIP),
+					serverPort);
+			System.out.println("Connect to server at: " + serverIP + ":"
+					+ serverPort);
 		} catch (IOException e) {
-			throw new TreplicaIOException(e);
+			System.out.println("Socket connection failed.");
+			System.out.println("Message returned by exception: "
+					+ e.getMessage());
 		}
 
+		/*
+		 * Establishes communication with the MainMemoryChangeLogServer located
+		 * at serverIP, serverPort
+		 */
+		try {
+			toServer = new ObjectOutputStream(theServer.getOutputStream());
+			toServer.flush();
+			fromServer = new ObjectInputStream(theServer.getInputStream());
+
+			// begin: identification, action
+			// begin: INIT
+			toServer.writeObject(processId);
+			toServer.flush();
+			toServer.writeObject(ServerAction.INIT);
+			toServer.flush();
+		} catch (IOException e) {
+			System.out
+					.println("serverOutStream or serverInStream setup failed.");
+			System.out.println("IOException returned: " + e.getMessage());
+		}
+
+		ProcessId ackProcessId;
 
 		try {
+			ackProcessId = (ProcessId) fromServer.readObject();
 
-			/**
-			 * Establishes communication with the MainMemoryChangeLogServer located at serverIP,
-			 * serverPort
-			 */
-			serverOutStream = new ObjectOutputStream(memoryChangeLogClient
-					.getOutputStream());
-			serverInStream = new ObjectInputStream(memoryChangeLogClient
-					.getInputStream());
-			
-			serverOutStream.writeObject(ServerAction.INIT);
-			serverOutStream.writeObject(processId);
-			
-			ProcessId ackProcessId;
-			try {
-				ackProcessId = (ProcessId) serverInStream.readObject();
-				
-				if (processId != ackProcessId) { throw new TreplicaIOException(); }
-			} catch (ClassNotFoundException e) {}
-			
-			nextCheckpoint = 1;
-			nextChangeBlock = 0;
+			if (processId != ackProcessId) {
+				System.out
+						.println("Inconsistent ProcessId returned by server.");
+				closeChangeLog();
+			}
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("readObject isInputShutdown: "
+						+ e0.getMessage());
+				closeChangeLog();
+			} else {
+				System.out.println("readObject EOFException: "
+						+ e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (ClassNotFoundException e1) {
+			System.out.println("readObject ClassNotFoundException: "
+					+ e1.getMessage());
+			closeChangeLog();
+		} catch (IOException e2) {
+			System.out.println("readObject IOException: " + e2.getMessage());
+			closeChangeLog();
+		}
+		// end: identification, action
+		// end: INIT
+
+		nextCheckpoint = UNKNOWN_CHECKPOINT;
+		nextChangeBlock = UNKNOWN_CHANGE_BLOCK;
+
+		try {
 			loadLastCheckpoint(client);
-			loadChangeBlocks(client);
+		} catch (TreplicaSerializationException e) {
+			System.out.println("loadLastCheckpoint raised: " + e.getMessage());
+		}
 
-		} catch (IOException e) {
-			throw new TreplicaIOException(e);
+		try {
+			loadChangeBlocks(client);
+		} catch (TreplicaIOException e) {
+			System.out.println("loadChangeBlocks raised: " + e.getMessage());
 		}
 
 	}
 
-	private void loadLastCheckpoint(ChangeLogClient client)
+	public void closeChangeLog() {
+		try {
+			toServer.close();
+			fromServer.close();
+			theServer.close();
+		} catch (IOException e) {
+			System.out.println("closeChangeLog close: " + e.getMessage());
+		}
+	}
+
+	public void loadLastCheckpoint(ChangeLogClient client)
 			throws TreplicaIOException, TreplicaSerializationException {
 
-		try {
-			
-			serverOutStream.writeObject(ServerAction.LOAD_LAST_CHECKPOINT);
-			serverOutStream.writeObject(processId);
-			
-			long lastCheckpoint = serverInStream.readLong();
-			nextCheckpoint = lastCheckpoint + 1;
+		Serializable checkpoint = null;
+		long lastCheckpoint = -1;
 
-			Serializable checkpoint = (Serializable) serverInStream.readObject();
-			client.processCheckpoint(checkpoint);
-			
+		ProcessId ackProcessId = null;
+
+		// begin identification, action
+		try {
+			toServer.writeObject(processId);
+			toServer.flush();
+			toServer.writeObject(ServerAction.LOAD_LAST_CHECKPOINT);
+			toServer.flush();
 		} catch (IOException e) {
-			throw new TreplicaIOException(e);
-		} catch (ClassNotFoundException c) {
-			System.out.println("MemoryChangeLog: ClassNotFoundException.");
+			System.out.println("IOException returned: " + e.getMessage());
 		}
 
-		
-	}
-
-	private void loadChangeBlocks(ChangeLogClient client)
-			throws TreplicaIOException {
-
-		long numberOfChangeBlocks;
-
 		try {
+			ackProcessId = (ProcessId) fromServer.readObject();
 
-			serverOutStream.writeObject(ServerAction.LOAD_CHANGE_BLOCKS);
-			serverOutStream.flush();
-
-			numberOfChangeBlocks = serverInStream.readLong();
-			
-            long numberOfReceivedBlocks = 0;
-            while (numberOfReceivedBlocks < numberOfChangeBlocks) {
-            	Serializable change = (Serializable) serverInStream.readObject();
-            	numberOfReceivedBlocks++;
-            	client.processChange(change);
+			if (processId != ackProcessId) {
+				System.out
+						.println("Inconsistent ProcessId returned by server.");
+				closeChangeLog();
 			}
 
-		} catch (IOException e) {
-			throw new TreplicaIOException(e);
-		} catch (ClassNotFoundException c) {
-			System.out.println("MemoryChangeLog: ClassNotFoundException.");
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (ClassNotFoundException e1) {
+			System.out.println("ClassNotFoundException returned: "
+					+ e1.getMessage());
+			closeChangeLog();
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+		// end: identification, action
+
+		// begin: LOAD_LAST_CHECKPOINT
+		try {
+			lastCheckpoint = (long) fromServer.readLong();
+
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
 		}
 
+		nextCheckpoint = lastCheckpoint + 1;
+		
+		if (lastCheckpoint > 0) {
+		try {
+			checkpoint = (Serializable) fromServer.readObject();
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (ClassNotFoundException e1) {
+			System.out.println("ClassNotFoundException returned: "
+					+ e1.getMessage());
+			closeChangeLog();
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+		
+		client.processCheckpoint(checkpoint);
+		
+		}
+		
+		// end: LOAD_LAST_CHECKPOINT
+	}
+
+	public void loadChangeBlocks(ChangeLogClient client)
+			throws TreplicaIOException {
+
+		long numberOfChangeBlocks = -1;
+		ProcessId ackProcessId = null;
+		Serializable change = null;
+
+		// begin: identification, action
+		try {
+			toServer.writeObject(processId);
+			toServer.flush();
+			toServer.writeObject(ServerAction.LOAD_CHANGE_BLOCKS);
+			toServer.flush();
+		} catch (IOException e) {
+			System.out.println("IOException returned: " + e.getMessage());
+		}
+
+		try {
+			ackProcessId = (ProcessId) fromServer.readObject();
+
+			if (processId != ackProcessId) {
+				System.out
+						.println("Inconsistent ProcessId returned by server.");
+				closeChangeLog();
+			}
+
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (ClassNotFoundException e1) {
+			System.out.println("ClassNotFoundException returned: "
+					+ e1.getMessage());
+			closeChangeLog();
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+		// end: identification, action
+
+		// begin: LOAD_CHANGE_BLOCKS
+		try {
+			numberOfChangeBlocks = fromServer.readLong();
+			if (numberOfChangeBlocks < 0) {
+				System.out
+						.println("Server returned inconsistent numberOfChangeBlocks.");
+				closeChangeLog();
+			}
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+
+		System.out.println("LOAD_CHANGE_BLOCKS: readLong: numberOfChangeBlocks: " + numberOfChangeBlocks);
+		
+		long numberOfReceivedBlocks = 0;
+		while (numberOfReceivedBlocks < numberOfChangeBlocks) {
+			
+			try {
+				change = (Serializable) fromServer.readObject();
+			} catch (EOFException e0) {
+				if (theServer.isInputShutdown()) {
+					System.out.println("Server closed its output stream.");
+					closeChangeLog();
+					break;
+				} else {
+					System.out.println("EOFException returned: "
+							+ e0.getMessage());
+					closeChangeLog();
+					break;
+				}
+			} catch (ClassNotFoundException e1) {
+				System.out.println("ClassNotFoundException returned: "
+						+ e1.getMessage());
+				closeChangeLog();
+				break;
+			} catch (IOException e2) {
+				System.out.println("IOException returned: " + e2.getMessage());
+				closeChangeLog();
+				break;
+			}
+			
+			if (!change.equals(INIT_CHANGE)) {
+				client.processChange(change);
+			}
+			
+			numberOfReceivedBlocks++;
+		} // end of while
+
+		try {
+			nextChangeBlock = fromServer.readLong();
+			if (numberOfChangeBlocks < 0) {
+				System.out
+						.println("Server returned inconsistent numberOfChangeBlocks.");
+				closeChangeLog();
+			}
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+		// end: LOAD_CHANGE_BLOCKS
 	}
 
 	public void writeChange(Serializable change) throws TreplicaIOException {
+		ProcessId ackProcessId = null;
+		long ackNextChangeBlock = -1;
+
+		// begin: identification, action
 		try {
-
-			// Make sure any previous write is disregarded.
-			serverOutStream.reset();
-			serverOutStream.writeObject(ServerAction.WRITE_CHANGE);
-			serverOutStream.writeLong(nextChangeBlock);
-			serverOutStream.writeObject(change);
-			serverOutStream.flush();
-
-			// Tricky! What should I do if ack is bad! Similar problem is found
-			// when writing changes onto disk.
-			long ackNextChangeBlock = serverInStream.readLong();
-			if (ackNextChangeBlock != nextChangeBlock)
-			throw new TreplicaIOException();
-
+			toServer.writeObject(processId);
+			toServer.flush();
+			toServer.writeObject(ServerAction.WRITE_CHANGE);
+			toServer.flush();
 		} catch (IOException e) {
-			throw new TreplicaIOException(e);
+			System.out.println("writeObject IOException" + e.getMessage());
+			closeChangeLog();
 		}
 
+		try {
+			ackProcessId = (ProcessId) fromServer.readObject();
+
+			if (processId != ackProcessId) {
+				System.out
+						.println("Inconsistent ProcessId returned by server.");
+				closeChangeLog();
+			}
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (ClassNotFoundException e1) {
+			System.out.println("ClassNotFoundException returned: "
+					+ e1.getMessage());
+			closeChangeLog();
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+		// end: identification, action
+
+		// begin: WRITE_CHANGE
+		try {
+			toServer.writeLong(nextChangeBlock);
+			toServer.flush();
+			toServer.writeObject(change);
+			toServer.flush();
+		} catch (IOException e) {
+			System.out.println("writeObject IOException " + e.getMessage());
+			closeChangeLog();
+		}
+
+		try {
+			ackNextChangeBlock = fromServer.readLong();
+			if (ackNextChangeBlock != nextChangeBlock) {
+				System.out
+						.println("Server returned inconsistent numberOfChangeBlocks.");
+				closeChangeLog();
+			}
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+		// end: WRITE_CHANGE
 	}
 
 	public void writeCheckpoint(Serializable checkpoint)
 			throws TreplicaIOException {
+
+		long ackNextCheckpoint = -1;
+		ProcessId ackProcessId = null;
+
+		// begin: identification, action
 		try {
-
-			serverOutStream.reset();
-			serverOutStream.writeObject(ServerAction.WRITE_CHECKPOINT);
-			serverOutStream.writeObject(nextCheckpoint);
-			serverOutStream.writeObject(checkpoint);
-			serverOutStream.flush();
-
-			// Acknowledgement
-			// Tricky! What should I do if ack is bad! Similar problem is found
-			// when writing changes onto disk.
-			Serializable ackNextCheckpoint= (Serializable) serverInStream.readObject();
-			if (!ackNextCheckpoint.equals(nextCheckpoint))
-				throw new TreplicaIOException();
-
+			toServer.writeObject(processId);
+			toServer.flush();
+			toServer.writeObject(ServerAction.WRITE_CHECKPOINT);
+			toServer.flush();
 		} catch (IOException e) {
-			throw new TreplicaIOException(e);
-		} catch (ClassNotFoundException c) {
-			System.out.println("MemoryChangeLog: ClassNotFoundException.");
+			System.out.println("writeObject IOException: " + e.getMessage());
+			closeChangeLog();
 		}
+
+		try {
+			ackProcessId = (ProcessId) fromServer.readObject();
+
+			if (processId != ackProcessId) {
+				System.out
+						.println("Inconsistent ProcessId returned by server.");
+				closeChangeLog();
+			}
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (ClassNotFoundException e1) {
+			System.out.println("ClassNotFoundException returned: "
+					+ e1.getMessage());
+			closeChangeLog();
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+		// end: identification, action
+
+		// begin: WRITE_CHECKPOINT
+		try {
+			toServer.writeLong(nextCheckpoint);
+			toServer.flush();
+			toServer.writeObject(checkpoint);
+			toServer.flush();
+		} catch (IOException e) {
+			System.out.println("writeObject IOException: " + e.getMessage());
+			closeChangeLog();
+		}
+
+		try {
+			ackNextCheckpoint = fromServer.readLong();
+			if (ackNextCheckpoint != nextCheckpoint) {
+				System.out
+						.println("Server returned inconsistent nextCheckpoint.");
+				closeChangeLog();
+			}
+		} catch (EOFException e0) {
+			if (theServer.isInputShutdown()) {
+				System.out.println("Server closed its output stream.");
+				closeChangeLog();
+			} else {
+				System.out.println("EOFException returned: " + e0.getMessage());
+				closeChangeLog();
+			}
+		} catch (IOException e2) {
+			System.out.println("IOException returned: " + e2.getMessage());
+			closeChangeLog();
+		}
+
+		if (ackNextCheckpoint != nextCheckpoint)
+			throw new TreplicaIOException();
 
 		nextCheckpoint++;
 		nextChangeBlock = 0;
+		// end: WRITE_CHECKPOINT
 
 	}
 }

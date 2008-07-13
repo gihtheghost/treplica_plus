@@ -72,7 +72,7 @@ public class StableScribe implements Scribe {
 		}
 		// Initiate the logging ledger and its corresponding
 		// stable memory media: disk or replicated main memory
-		log.initChangeLog(stableMedia, new ScribeChangeLogClient());
+		log.openChangeLog(stableMedia, new ScribeChangeLogClient());
 	}
 
 	/*
