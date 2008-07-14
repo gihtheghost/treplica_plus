@@ -38,6 +38,19 @@ public class LedgerHistory {
         
         /*
          * Methods dealing with checkpoints
+         * 
+         * 
+         */
+        
+        /**
+         * 
+         * readCheckpoint
+         * 
+         * @params checkpoinId
+         * 
+         * @return checkpoint (Serializable); null if a checkpoint identified
+         * by checkpointId has not been found in the checkpoint store.
+         * 
          */
         public Serializable readCheckpoint(long checkpointId) {
         	Serializable aCheckpoint = null;
@@ -57,7 +70,15 @@ public class LedgerHistory {
         	return checkpoints.deleteCheckpoint(checkpointId);
         }
         
-        public Serializable readLastCheckpoint() {
+        /**
+         * readMostRecentCheckpoint
+         * 
+         * @return checkpoint most recently stored into the checkpoint store;
+         * null if the checkpoint store is empty.
+         * checkpoint must honor Serializable.
+         * 
+         */
+        public Serializable readMostRecentCheckpoint() {
         	return checkpoints.readMostRecentCheckpoint();
         }
         
@@ -65,7 +86,7 @@ public class LedgerHistory {
         	return checkpoints.numberOfCheckpoints();
         }
         
-        public long lastCheckpointId() {
+        public long mostRecentCheckpoint() {
         	return checkpoints.mostRecentCheckpoint();
         }
         
@@ -117,15 +138,13 @@ public class LedgerHistory {
         	}
         }
         
-        public long changesStoreReset(long checkpointId) throws NoSuchElementException {
+        public long changesStoreReset(long checkpointId) {
         	ChangesStore targetChangesStore = null;
         	long numberOfChanges = 0;
         	
         	if (changesStore.containsKey(checkpointId)) {
         		targetChangesStore = changesStore.get(checkpointId);
         		numberOfChanges = targetChangesStore.reset();
-        	} else {
-        		throw new NoSuchElementException();
         	}
         	
         	return numberOfChanges;

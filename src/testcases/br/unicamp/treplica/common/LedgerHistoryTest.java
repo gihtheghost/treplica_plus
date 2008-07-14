@@ -44,7 +44,7 @@ public class LedgerHistoryTest extends TestCase {
 		    	System.out.println("deleteCheckpoint ok.");
 		}
 		
-		checkpoint = ledgerHistory.readLastCheckpoint();
+		checkpoint = ledgerHistory.readMostRecentCheckpoint();
 		assertNull(checkpoint);
 		
 		long numberOfCheckpoints = -1;
@@ -53,7 +53,7 @@ public class LedgerHistoryTest extends TestCase {
 		
 		long lastCheckpointId = 0;
 		// if there are no checkpoints stored should return -1;
-		lastCheckpointId = ledgerHistory.lastCheckpointId();
+		lastCheckpointId = ledgerHistory.mostRecentCheckpoint();
 		assertEquals(-1, lastCheckpointId);
 		
 		// Changes and Change Blocks
@@ -78,18 +78,10 @@ public class LedgerHistoryTest extends TestCase {
 		// Exceptional use of changesStoreReset
         // nOfChanges returned is unpredictable
 		long nOfChanges = -1;
-		try {
-		nOfChanges = ledgerHistory.changesStoreReset(0);
-		} catch (NoSuchElementException e) {
-			System.out.println("changesStoreReset ok!");
-		}
 
-		
-		try {
+		nOfChanges = ledgerHistory.changesStoreReset(0);
+
 		ledgerHistory.changesStoreReset(12);
-		} catch (NoSuchElementException e) {
-			System.out.println("changesStoreReset ok!");
-		}
 			
         boolean hasNext = true;
 		hasNext = ledgerHistory.changesStoreHasNextChange(2);
@@ -121,10 +113,10 @@ public class LedgerHistoryTest extends TestCase {
 		changes = ledgerHistory.readChanges(nextCheckpoint, nextChangeBlock);
 		assertNull(changes);
 		
-		checkpoint = ledgerHistory.readLastCheckpoint();
+		checkpoint = ledgerHistory.readMostRecentCheckpoint();
 		assertEquals("checkpoint1", checkpoint);
 		
-		lastCheckpoint = ledgerHistory.lastCheckpointId();
+		lastCheckpoint = ledgerHistory.mostRecentCheckpoint();
 		assertEquals(nextCheckpoint, lastCheckpoint);
 		
 		nextCheckpoint++;
@@ -138,10 +130,10 @@ public class LedgerHistoryTest extends TestCase {
 		changes = ledgerHistory.readChanges(nextCheckpoint, nextChangeBlock);
 		assertNull(changes);
 		
-		checkpoint = ledgerHistory.readLastCheckpoint();
+		checkpoint = ledgerHistory.readMostRecentCheckpoint();
 		assertEquals("checkpoint2", checkpoint);
 		
-		lastCheckpoint = ledgerHistory.lastCheckpointId();
+		lastCheckpoint = ledgerHistory.mostRecentCheckpoint();
 		assertEquals(nextCheckpoint, lastCheckpoint);
 		
 	}
@@ -179,7 +171,7 @@ public class LedgerHistoryTest extends TestCase {
 			assertEquals("1change" + i, changes.get(i));
 		}
 		
-		lastCheckpoint = ledgerHistory.lastCheckpointId();
+		lastCheckpoint = ledgerHistory.mostRecentCheckpoint();
 		assertEquals(-1, lastCheckpoint);
 		
 		assertFalse(ledgerHistory.isEmpty());
@@ -238,7 +230,7 @@ public class LedgerHistoryTest extends TestCase {
 			assertEquals("[" + nextCheckpoint + "] change: " + nextChangeBlock, changes.get(i));
 		}
 
-		lastCheckpoint = ledgerHistory.lastCheckpointId();
+		lastCheckpoint = ledgerHistory.mostRecentCheckpoint();
 		assertEquals(nextCheckpoint, lastCheckpoint);
 		
 		assertFalse(ledgerHistory.isEmpty());
@@ -334,7 +326,7 @@ public class LedgerHistoryTest extends TestCase {
 			assertEquals("[" + (nextCheckpoint - 1) + "] change: " + nextChangeBlock, changes.get(i));
 		}
 
-		assertEquals(0, ledgerHistory.lastCheckpointId());
+		assertEquals(0, ledgerHistory.mostRecentCheckpoint());
 		assertEquals(1, ledgerHistory.numberOfCheckpoints());
 		
 		// begin: verification of change blocks
@@ -374,7 +366,7 @@ public class LedgerHistoryTest extends TestCase {
 			assertEquals("[" + nextCheckpoint + "] change: " + nextChangeBlock, changes.get(i));
 		}
 
-		lastCheckpoint = ledgerHistory.lastCheckpointId();
+		lastCheckpoint = ledgerHistory.mostRecentCheckpoint();
 		assertEquals(nextCheckpoint, lastCheckpoint);
 		
 		assertFalse(ledgerHistory.isEmpty());
@@ -411,14 +403,12 @@ public class LedgerHistoryTest extends TestCase {
 		}
 		
 		assertEquals(3, ledgerHistory.numberOfCheckpoints());
-		assertEquals(2, ledgerHistory.lastCheckpointId());
+		assertEquals(2, ledgerHistory.mostRecentCheckpoint());
 		
 		nextCheckpoint = 0;
-		try {
+		
 		ledgerHistory.changesStoreReset(nextCheckpoint);
-		} catch (NoSuchElementException e) {
-			;
-		}
+
 		
 		Serializable change = null;
 		int numberOfChanges = 0;
@@ -434,11 +424,9 @@ public class LedgerHistoryTest extends TestCase {
 		assertEquals(468, numberOfChanges);
 		
 		nextCheckpoint++;
-		try {
+
 		ledgerHistory.changesStoreReset(nextCheckpoint);
-		} catch (NoSuchElementException e) {
-			;
-		}
+
 		
 		change = null;
 		numberOfChanges = 0;
@@ -454,11 +442,7 @@ public class LedgerHistoryTest extends TestCase {
 		assertEquals(1, numberOfChanges);
 		
 		nextCheckpoint++;
-		try {
 		ledgerHistory.changesStoreReset(nextCheckpoint);
-		} catch (NoSuchElementException e) {
-			;
-		}
 		
 		change = null;
 		numberOfChanges = 0;
@@ -481,13 +465,11 @@ public class LedgerHistoryTest extends TestCase {
 			;
 		}
 
-		try {
+
 		ledgerHistory.changesStoreReset(nextCheckpoint);
-		} catch (NoSuchElementException e) {
-			System.out.println("changesStoreReset ok!");
-		}
+		
 		assertEquals(2, ledgerHistory.numberOfCheckpoints());
-		assertEquals(2, ledgerHistory.lastCheckpointId());
+		assertEquals(2, ledgerHistory.mostRecentCheckpoint());
 		
 		try {
         ledgerHistory.deleteChanges(nextCheckpoint, nextChangeBlock);
@@ -524,7 +506,7 @@ public class LedgerHistoryTest extends TestCase {
         long numberOfCheckpoints = ledgerHistory.numberOfCheckpoints();
         assertEquals(3, numberOfCheckpoints);
         while (numberOfCheckpoints > 0) {
-        	nextCheckpoint = ledgerHistory.lastCheckpointId();
+        	nextCheckpoint = ledgerHistory.mostRecentCheckpoint();
         	try {
         	ledgerHistory.deleteCheckpoint(nextCheckpoint);
         	ledgerHistory.deleteChanges(nextCheckpoint, nextChangeBlock);

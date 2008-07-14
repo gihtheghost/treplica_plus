@@ -89,6 +89,7 @@ public class MemoryChangeLogServer extends Thread {
 		private final Serializable INIT_CHECKPOINT = "filler checkpoint";
 		private final long INIT_CHANGE_ID = 0;
 		private final Serializable INIT_CHANGE = "filler change";
+		private final Serializable NULL_CHECKPOINT = "null checkpoint";
 		 
 		Socket client = null;
 		private ObjectInputStream fromClient = null;
@@ -224,9 +225,12 @@ public class MemoryChangeLogServer extends Thread {
 						 * (DiskChangeLog considers the first checkpoint as
 						 * inexistent.
 						 */
-						thisHistory.writeCheckpoint(INIT_CHECKPOINT_ID,
-								INIT_CHECKPOINT);
-						thisHistory.writeChange(INIT_CHECKPOINT_ID, INIT_CHANGE_ID, INIT_CHANGE);
+					   /*
+						* thisHistory.writeCheckpoint(INIT_CHECKPOINT_ID,
+						* 		INIT_CHECKPOINT);
+						* thisHistory.writeChange(INIT_CHECKPOINT_ID, INIT_CHANGE_ID, INIT_CHANGE);
+						*/
+						
 						ledgerHistories.put(processId, thisHistory);
 					}
 
@@ -243,9 +247,10 @@ public class MemoryChangeLogServer extends Thread {
 					 * -1, null as lastCheckpoint and checkpoint,
 					 * respectively
 					 */
-					lastCheckpoint = thisHistory.lastCheckpointId();
-					checkpoint = thisHistory.readLastCheckpoint();
-
+					
+					lastCheckpoint = thisHistory.mostRecentCheckpoint();
+					checkpoint = thisHistory.readMostRecentCheckpoint();
+					
 					try {
 						toClient.writeLong(lastCheckpoint);
 						toClient.flush();
@@ -253,16 +258,18 @@ public class MemoryChangeLogServer extends Thread {
 						System.out.println("LOAD_LAST_CHECKPOINT: writeLong: " + lastCheckpoint);
 						break outerloop;
 					}
-						
-					if (checkpoint != null) {
-						try {
-							toClient.writeObject(checkpoint);
-							toClient.flush();
-						}  catch (IOException e) {
-							System.out.println("LOAD_LAST_CHECKPOINT: writeLong: " + lastCheckpoint);
-							break outerloop;
-						} 
+					
+					if (checkpoint == null) {
+						checkpoint = NULL_CHECKPOINT;
 					}
+						
+					try {
+						toClient.writeObject(checkpoint);
+						toClient.flush();
+					}  catch (IOException e) {
+						System.out.println("LOAD_LAST_CHECKPOINT: writeLong: " + lastCheckpoint);
+						break outerloop;
+					} 
 					
 					nextCheckpoint = lastCheckpoint + 1;
 
@@ -279,15 +286,9 @@ public class MemoryChangeLogServer extends Thread {
 					 * 
 					 * First, locate the Id of the last checkpoint saved into
 					 */
-					lastCheckpoint = thisHistory.lastCheckpointId();
+					lastCheckpoint = thisHistory.mostRecentCheckpoint();
 					
-					try {
 					numberOfChangeBlocks = thisHistory.changesStoreReset(lastCheckpoint);
-					} catch (NoSuchElementException e) {
-						System.out.println("LOAD_CHANGE_BLOCKS: changeStoreReset: NoSuchElementException.");
-						System.out.println("LOAD_CHANGE_BLOCKS: changeStoreReset: " + lastCheckpoint);
-						break outerloop;
-					}
 					
 					try {
 						toClient.writeLong(numberOfChangeBlocks);
@@ -316,11 +317,7 @@ public class MemoryChangeLogServer extends Thread {
 												
 					}
 
-					if (lastCheckpoint == 0 && change.equals(INIT_CHANGE)) {
-						nextChangeBlock = 0;
-					} else {
-						nextChangeBlock = thisHistory.changesStoreNextChangeBlockId(lastCheckpoint);
-					}
+					nextChangeBlock = thisHistory.changesStoreNextChangeBlockId(lastCheckpoint);
 					
 					try {
 						toClient.writeLong(nextChangeBlock);

@@ -29,6 +29,7 @@ public class MemoryChangeLog implements ChangeLog {
 	private final Serializable INIT_CHANGE = "filler change";
 	private final long UNKNOWN_CHECKPOINT = -1; 
 	private final long UNKNOWN_CHANGE_BLOCK = -1;
+	private final Serializable NULL_CHECKPOINT = "null checkpoint";
 	
 	private long nextCheckpoint;
 	private long nextChangeBlock;
@@ -43,6 +44,14 @@ public class MemoryChangeLog implements ChangeLog {
 	private ObjectInputStream fromServer;
 
 	ArrayList<LogEntry> cacheLogStore;
+	
+	/**
+	 * openChangeLog
+	 * 
+	 * @param stableMedia: <ip>:<port> of the MemoryChangeLogServer
+	 * @param client: the ChangeLog client (Scribe).
+	 * 
+	 */
 
 	public void openChangeLog(String stableMedia, ChangeLogClient client)
 			throws TreplicaIOException {
@@ -58,7 +67,9 @@ public class MemoryChangeLog implements ChangeLog {
 			System.out.println("Message returned by exception: "
 					+ e.getMessage());
 		}
-
+		
+		
+        // Recovery (discovery) must be handled here in the future.
 		// Is the server there?
 		try { /* create a client socket */
 			this.theServer = new Socket(InetAddress.getByName(serverIP),
@@ -131,12 +142,16 @@ public class MemoryChangeLog implements ChangeLog {
 		} catch (TreplicaSerializationException e) {
 			System.out.println("loadLastCheckpoint raised: " + e.getMessage());
 		}
+		
+		System.out.println("[after INIT] nextCheckpoint= " + nextCheckpoint);
 
 		try {
 			loadChangeBlocks(client);
 		} catch (TreplicaIOException e) {
 			System.out.println("loadChangeBlocks raised: " + e.getMessage());
 		}
+		
+		System.out.println("[after INIT] nextChangeBlock= " + nextChangeBlock);
 
 	}
 
@@ -214,7 +229,6 @@ public class MemoryChangeLog implements ChangeLog {
 
 		nextCheckpoint = lastCheckpoint + 1;
 		
-		if (lastCheckpoint > 0) {
 		try {
 			checkpoint = (Serializable) fromServer.readObject();
 		} catch (EOFException e0) {
@@ -232,10 +246,15 @@ public class MemoryChangeLog implements ChangeLog {
 		} catch (IOException e2) {
 			System.out.println("IOException returned: " + e2.getMessage());
 			closeChangeLog();
-		}
-		
-		client.processCheckpoint(checkpoint);
-		
+			
+			// the condition nextCheckpoint > 0 is enforced here
+			// only to guarantee functional compatibility with
+			// DiskChangeLog.
+			
+			if (!checkpoint.equals(NULL_CHECKPOINT) && nextCheckpoint > 0) {
+				client.processCheckpoint(checkpoint);
+			}
+			
 		}
 		
 		// end: LOAD_LAST_CHECKPOINT
