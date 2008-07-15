@@ -81,8 +81,8 @@ public class Learner {
         this.secretary = secretary;
         pendingMessages = new LinkedList();
         pendingProposals = new HashMap();
-        proposalWindowSize = 10;
-        proposalMaxSize = 20000;
+        proposalWindowSize = 2;
+        proposalMaxSize = 10000;
         pendingBallots = new HashMap();
         nextToDeliver = 0;
         this.maxProcesses = maxProcesses;
