@@ -51,7 +51,16 @@ public class TestChangeLogClient implements ChangeLogClient {
     	return lastCheckpoint;
     }
     
+    public void clearCheckpoint() {
+    	lastCheckpoint = null;
+    }
+    
     public ArrayList<Serializable> readChanges() {
     	return changes;
     }
+    
+    public void clearChanges() {
+    	changes.clear();
+    }
+    
 }

@@ -80,6 +80,7 @@ public class MemoryChangeLogTest extends TestCase {
 			log.writeChange("[" + checkpointStamp + "] change " + changeStamp);
 		}
 		
+				
 		log.loadLastCheckpoint(testChangeLogClient);
 		lastCheckpoint = testChangeLogClient.readLastCheckpoint();
 		assertEquals("checkpoint1", lastCheckpoint);
@@ -90,6 +91,9 @@ public class MemoryChangeLogTest extends TestCase {
 		for (int changeStamp = 0; changeStamp < 16; changeStamp++) {
 			assertTrue(changes.contains("[" + checkpointStamp + "] change " + changeStamp));
 		}
+		
+		changes.clear();
+		testChangeLogClient.clearChanges();
 		
 		checkpointStamp++;
 		
@@ -105,7 +109,7 @@ public class MemoryChangeLogTest extends TestCase {
 		
 		log.loadChangeBlocks(testChangeLogClient);
 		changes = testChangeLogClient.readChanges();
-		assertEquals(16, changes.size());
+		assertEquals(2, changes.size());
 		for (int changeStamp = 0; changeStamp < 16; changeStamp++) {
 			assertTrue(changes.contains("[" + checkpointStamp + "] change " + changeStamp));
 		}

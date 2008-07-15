@@ -139,7 +139,8 @@ public class CheckpointStore {
 		  
 		  while (i.hasNext()) {
 			  checkpointId = (Long) i.next();
-			  if (checkpointId.longValue() > sentinelId) sentinelId = checkpointId.longValue(); 
+			  if (checkpointId.longValue() > sentinelId)
+				  { sentinelId = checkpointId.longValue(); } 
 		  }
 		  
 		  return sentinelId;

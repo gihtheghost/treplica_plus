@@ -6,7 +6,7 @@ import java.io.Serializable;
 
 public class AutoMemoryChangeLogTest {
 	
-	private static final String testServer = "192.168.0.151:6667";
+	private static final String testServer = "192.168.0.108:6667";
 	
 	private static ArrayList<Serializable> changes = new ArrayList<Serializable>();
 	

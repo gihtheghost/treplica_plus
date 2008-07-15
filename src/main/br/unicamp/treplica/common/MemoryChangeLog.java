@@ -52,7 +52,6 @@ import br.unicamp.treplica.common.ServerAction;
 
 public class MemoryChangeLog implements ChangeLog {
 	
-	private final Serializable INIT_CHANGE = "filler change";
 	private final long UNKNOWN_CHECKPOINT = -1; 
 	private final long UNKNOWN_CHANGE_BLOCK = -1;
 	private final Serializable NULL_CHECKPOINT = "null checkpoint";
@@ -252,8 +251,12 @@ public class MemoryChangeLog implements ChangeLog {
 			System.out.println("IOException returned: " + e2.getMessage());
 			closeChangeLog();
 		}
-
+		
 		nextCheckpoint = lastCheckpoint + 1;
+		nextChangeBlock = 0;
+		
+		System.out.println("LOAD_LAST_CHECKPOINT: lastCheckpoint : " + lastCheckpoint);
+		System.out.println("LOAD_LAST_CHECKPOINT: nextCheckpoint : " + nextCheckpoint);
 		
 		try {
 			checkpoint = (Serializable) fromServer.readObject();
@@ -272,15 +275,11 @@ public class MemoryChangeLog implements ChangeLog {
 		} catch (IOException e2) {
 			System.out.println("IOException returned: " + e2.getMessage());
 			closeChangeLog();
-			
-			// the condition nextCheckpoint > 0 is enforced here
-			// only to guarantee functional compatibility with
-			// DiskChangeLog.
-			
-			if (!checkpoint.equals(NULL_CHECKPOINT) && nextCheckpoint > 0) {
-				client.processCheckpoint(checkpoint);
-			}
-			
+		}
+		
+		System.out.println("LOAD_LAST_CHECKPOINT: checkpoint: " + checkpoint);
+		if (!checkpoint.equals(NULL_CHECKPOINT)) {
+			client.processCheckpoint(checkpoint);
 		}
 		
 		// end: LOAD_LAST_CHECKPOINT
@@ -331,6 +330,17 @@ public class MemoryChangeLog implements ChangeLog {
 		// end: identification, action
 
 		// begin: LOAD_CHANGE_BLOCKS
+		
+		try {
+			toServer.writeLong(nextCheckpoint);
+			toServer.flush();
+			toServer.writeLong(nextChangeBlock);
+			toServer.flush();
+		} catch (IOException e) {
+			System.out.println("writeObject IOException " + e.getMessage());
+			closeChangeLog();
+		}
+		
 		try {
 			numberOfChangeBlocks = fromServer.readLong();
 			if (numberOfChangeBlocks < 0) {
@@ -387,25 +397,25 @@ public class MemoryChangeLog implements ChangeLog {
 			numberOfReceivedBlocks++;
 		} // end of while
 
-		try {
-			nextChangeBlock = fromServer.readLong();
-			if (numberOfChangeBlocks < 0) {
-				System.out
-						.println("Server returned inconsistent numberOfChangeBlocks.");
-				closeChangeLog();
-			}
-		} catch (EOFException e0) {
-			if (theServer.isInputShutdown()) {
-				System.out.println("Server closed its output stream.");
-				closeChangeLog();
-			} else {
-				System.out.println("EOFException returned: " + e0.getMessage());
-				closeChangeLog();
-			}
-		} catch (IOException e2) {
-			System.out.println("IOException returned: " + e2.getMessage());
-			closeChangeLog();
-		}
+//		try {
+//			nextChangeBlock = fromServer.readLong();
+//			if (numberOfChangeBlocks < 0) {
+//				System.out
+//						.println("Server returned inconsistent numberOfChangeBlocks.");
+//				closeChangeLog();
+//			}
+//		} catch (EOFException e0) {
+//			if (theServer.isInputShutdown()) {
+//				System.out.println("Server closed its output stream.");
+//				closeChangeLog();
+//			} else {
+//				System.out.println("EOFException returned: " + e0.getMessage());
+//				closeChangeLog();
+//			}
+//		} catch (IOException e2) {
+//			System.out.println("IOException returned: " + e2.getMessage());
+//			closeChangeLog();
+//		}
 		// end: LOAD_CHANGE_BLOCKS
 	}
 
@@ -451,7 +461,10 @@ public class MemoryChangeLog implements ChangeLog {
 		// end: identification, action
 
 		// begin: WRITE_CHANGE
+		
 		try {
+			toServer.writeLong(nextCheckpoint);
+			toServer.flush();
 			toServer.writeLong(nextChangeBlock);
 			toServer.flush();
 			toServer.writeObject(change);
@@ -527,6 +540,9 @@ public class MemoryChangeLog implements ChangeLog {
 		// end: identification, action
 
 		// begin: WRITE_CHECKPOINT
+		
+		nextCheckpoint++;
+		nextChangeBlock = 0;
 		try {
 			toServer.writeLong(nextCheckpoint);
 			toServer.flush();
@@ -557,11 +573,6 @@ public class MemoryChangeLog implements ChangeLog {
 			closeChangeLog();
 		}
 
-		if (ackNextCheckpoint != nextCheckpoint)
-			throw new TreplicaIOException();
-
-		nextCheckpoint++;
-		nextChangeBlock = 0;
 		// end: WRITE_CHECKPOINT
 
 	}

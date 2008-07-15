@@ -81,14 +81,12 @@ public class MemoryChangeLogServer extends Thread {
 	}
 
 	private class Persistor implements Runnable {
+		
+		private final boolean DEBUG = true;
 
 		LedgerHistory thisHistory = null;
-
+		
 		private final long UNKNOWN_VALUE = -1;
-		private final long INIT_CHECKPOINT_ID = 0;
-		private final Serializable INIT_CHECKPOINT = "filler checkpoint";
-		private final long INIT_CHANGE_ID = 0;
-		private final Serializable INIT_CHANGE = "filler change";
 		private final Serializable NULL_CHECKPOINT = "null checkpoint";
 		 
 		Socket client = null;
@@ -203,9 +201,19 @@ public class MemoryChangeLogServer extends Thread {
 					 * in the near future
 					 */
 					
+					if (DEBUG) {
+						System.out.println("INIT: BEGIN");
+					}
+					
 					lastCheckpoint = UNKNOWN_VALUE;
 					nextCheckpoint = UNKNOWN_VALUE;
 					nextChangeBlock = UNKNOWN_VALUE;
+					
+					if (DEBUG) {
+						System.out.println("INIT: lastCheckpoint : " + lastCheckpoint);
+						System.out.println("INIT: nextCheckpoint : " + nextCheckpoint);
+						System.out.println("INIT: nextChangeBlock : " + nextChangeBlock);
+					} 
 
 					// ***** IMPORTANT *****
 					// Exceptional processing.
@@ -217,31 +225,24 @@ public class MemoryChangeLogServer extends Thread {
 						thisHistory = ledgerHistories.get(processId);
 					} else {
 						thisHistory = new LedgerHistory();
-						/*
-						 * IMPORTANT: The initialization of the ledger history
-						 * must be changed if convention that an application
-						 * does not take an initial checkpoint is changed. Right
-						 * now this is the convention adopted by Treplica
-						 * (DiskChangeLog considers the first checkpoint as
-						 * inexistent.
-						 */
-					   /*
-						* thisHistory.writeCheckpoint(INIT_CHECKPOINT_ID,
-						* 		INIT_CHECKPOINT);
-						* thisHistory.writeChange(INIT_CHECKPOINT_ID, INIT_CHANGE_ID, INIT_CHANGE);
-						*/
-						
 						ledgerHistories.put(processId, thisHistory);
 					}
 
+					if (DEBUG) {
+						System.out.println("INIT:   END");
+					}
+					
 					break;
 				}
 
 				case LOAD_LAST_CHECKPOINT: {
-
+					
+					if (DEBUG) {
+						System.out.println("LOAD_LAST_CHECKPOINT: BEGIN");
+					}
+					
 					Serializable checkpoint = null;
-					
-					
+										
 					/*
 					 * An empty checkpoint store returns
 					 * -1, null as lastCheckpoint and checkpoint,
@@ -250,6 +251,11 @@ public class MemoryChangeLogServer extends Thread {
 					
 					lastCheckpoint = thisHistory.mostRecentCheckpoint();
 					checkpoint = thisHistory.readMostRecentCheckpoint();
+					
+					if (DEBUG) {
+						System.out.println("LOAD_LAST_CHECKPOINT: lastCheckpoint: " + lastCheckpoint);
+						System.out.println("LOAD_LAST_CHECKPOINT: checkpoint: " + checkpoint);	
+					}
 					
 					try {
 						toClient.writeLong(lastCheckpoint);
@@ -272,25 +278,64 @@ public class MemoryChangeLogServer extends Thread {
 					} 
 					
 					nextCheckpoint = lastCheckpoint + 1;
-
+					
+					if (DEBUG) {
+						System.out.println("LOAD_LAST_CHECKPOINT: nextCheckpoint : " + nextCheckpoint);
+						System.out.println("LOAD_LAST_CHECKPOINT: END");
+					}
+					
 					break;
 				}
 
 				case LOAD_CHANGE_BLOCKS: {
 					Serializable change = null;
+					
+					System.out.println("LOAD_CHANGE_BLOCS: BEGIN");
 
 					long numberOfChangeBlocks = 0;
 
+					try {
+						nextCheckpoint = fromClient.readLong();
+					} catch (EOFException e0) {
+						System.out.println("EOFException message: "
+								+ e0.getMessage());
+						break outerloop;
+					} catch (IOException e1) {
+						System.out.println("IOException message: "
+								+ e1.getMessage());
+						break outerloop;
+					}
+					
+					try {
+						nextChangeBlock = fromClient.readLong();
+					} catch (EOFException e0) {
+						System.out.println("EOFException message: "
+								+ e0.getMessage());
+						break outerloop;
+					} catch (IOException e1) {
+						System.out.println("IOException message: "
+								+ e1.getMessage());
+						break outerloop;
+					}
+					
 					/*
 					 * Read changes from this History's changes store.
 					 * 
 					 * First, locate the Id of the last checkpoint saved into
 					 */
+					
 					lastCheckpoint = thisHistory.mostRecentCheckpoint();
 					
-					if (lastCheckpoint == -1) { lastCheckpoint = 0; } 
+					if (lastCheckpoint != nextCheckpoint) {
+						System.out.println("Should not enter here!");
+					}
 					
 					numberOfChangeBlocks = thisHistory.changesStoreReset(lastCheckpoint);
+					
+					if (DEBUG) {
+						System.out.println("LOAD_CHANGE_BLOCKS: lastCheckpoint :" + lastCheckpoint);
+						System.out.println("LOAD_CHANGE_BLOCKS: numberOfChangeBlocks : " + numberOfChangeBlocks);						
+					}
 					
 					try {
 						toClient.writeLong(numberOfChangeBlocks);
@@ -304,6 +349,11 @@ public class MemoryChangeLogServer extends Thread {
 
 						try {
 						change = thisHistory.changesStoreNextChange(lastCheckpoint);
+						
+						if (DEBUG) {
+							System.out.println("LOAD_CHANGE_BLOCKS: change : " + change);
+						}
+						
 						} catch (NoSuchElementException e) {
 							break outerloop;
 						}
@@ -319,14 +369,19 @@ public class MemoryChangeLogServer extends Thread {
 												
 					}
 
-					nextChangeBlock = thisHistory.changesStoreNextChangeBlockId(lastCheckpoint);
-					
-					try {
-						toClient.writeLong(nextChangeBlock);
-						toClient.flush();
-					} catch (IOException e) {
-						System.out.println(e.getMessage());
-						break outerloop;
+//					nextChangeBlock = thisHistory.changesStoreNextChangeBlockId(lastCheckpoint);
+//				
+//					try {
+//						toClient.writeLong(nextChangeBlock);
+//						toClient.flush();
+//					} catch (IOException e) {
+//						System.out.println(e.getMessage());
+//						break outerloop;
+//					}
+//					
+					if (DEBUG) {
+						System.out.println("LOAD_CHANGE_BLOCS: nextChangeBlock : " + nextChangeBlock);
+						System.out.println("LOAD_CHANGE_BLOCS:   END");						
 					}
 
 					break;
@@ -334,10 +389,25 @@ public class MemoryChangeLogServer extends Thread {
 
 				case WRITE_CHANGE: {
 					Serializable change = null;
-					long blockId = -1;
-
+					
+					if (DEBUG) {
+						System.out.println("WRITE_CHANGE: BEGIN");
+					}
+					
 					try {
-						blockId = fromClient.readLong();
+						nextCheckpoint = fromClient.readLong();
+					} catch (EOFException e0) {
+						System.out.println("EOFException message: "
+								+ e0.getMessage());
+						break outerloop;
+					} catch (IOException e1) {
+						System.out.println("IOException message: "
+								+ e1.getMessage());
+						break outerloop;
+					}
+					
+					try {
+						nextChangeBlock = fromClient.readLong();
 					} catch (EOFException e0) {
 						System.out.println("EOFException message: "
 								+ e0.getMessage());
@@ -361,13 +431,11 @@ public class MemoryChangeLogServer extends Thread {
 						break outerloop;
 					}
 					
-					if (blockId != nextChangeBlock) { 
-						System.out.println("WRITE_CHANGE: blockId <> nextChangeBlock!");
-						break outerloop; 
+					if (DEBUG) {
+						System.out.println("WRITE_CHANGE: nextCheckpoint : " + nextCheckpoint);
+						System.out.println("WRITE_CHANGE: nextChangeBlock: " + nextChangeBlock);
+						System.out.println("WRITE_CHANGE: change : " + change);
 					}
-					
-					System.out.println("WRITE_CHANGE: nextCheckpoint : " + nextCheckpoint);
-					System.out.println("WRITE_CHANGE: nextChangeBlock: " + nextChangeBlock);
 					
 					thisHistory.writeChange(nextCheckpoint, nextChangeBlock,
 							change);
@@ -379,19 +447,33 @@ public class MemoryChangeLogServer extends Thread {
 						System.out.println(e.getMessage());
 						break outerloop;
 					}
+					
+					if (DEBUG) {
+						System.out.println("WRITE_CHANGE: END");
+					}
 
 					break;
 				}
 
 				case WRITE_CHECKPOINT: {
 					Serializable checkpoint = null;
+					long auxNextCheckpoint = 0;
+					
+					if (DEBUG) {
+						System.out.println("WRITE_CHECKPOINT: BEGIN");
+					}
 
 					try {
-						nextCheckpoint = fromClient.readLong();
+						auxNextCheckpoint = fromClient.readLong();
 					} catch (IOException e) {
 						System.out.println(e.getMessage());
 						break outerloop;
 					}
+					
+//					if (auxNextCheckpoint != nextCheckpoint - 1) {
+//						System.out.println("WRITE_CHECKPOINT: received nextCheckpoint <> nextCheckpoint!");
+//						break outerloop; 
+//					}
 
 					try {
 						checkpoint = (Serializable) fromClient.readObject();
@@ -413,9 +495,20 @@ public class MemoryChangeLogServer extends Thread {
 								+ e.getMessage());
 						break outerloop;
 					}
+					
+					if (DEBUG) {
+						System.out.println("WRITE_CHECKPOINT: nextCheckpoint : " + nextCheckpoint); 
+					}
+
 
 					nextCheckpoint++;
 					nextChangeBlock = 0;
+					
+					if (DEBUG) {
+						System.out.println("WRITE_CHECKPOINT: nextCheckpoint : " + nextCheckpoint); 
+						System.out.println("WRITE_CHECKPOINT: nextChangeBlock: " + nextChangeBlock);
+						System.out.println("WRITE_CHECKPOINT: END");
+					}
 
 					break;
 
