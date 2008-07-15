@@ -30,12 +30,10 @@ public class TestChangeLogClient implements ChangeLogClient {
     public Serializable lastCheckpoint;
     
     public void processChange(Serializable change) {
-    	System.out.println("TestChangeLogClient: change: " + change.toString());
         changes.add(change);
     }
 
     public void processCheckpoint(Serializable checkpoint) {
-    	System.out.println("TestChangeLogClient: checkpoint: " + checkpoint.toString());
         lastCheckpoint = checkpoint;
     }
     

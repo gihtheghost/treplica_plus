@@ -57,9 +57,9 @@ public class TreplicaTestSuite extends TestCase {
     	TestSuite suite = new TestSuite("Treplica Test Suite");
 //        suite.addTest(new TestSuite(UDPTransportTest.class));
 //        suite.addTest(new TestSuite(DiskChangeLogTest.class));
-     	suite.addTest(new TestSuite(CheckpointStoreTest.class));
-    	suite.addTest(new TestSuite(ChangesStoreTest.class));
-    	suite.addTest(new TestSuite(LedgerHistoryTest.class));
+//     	  suite.addTest(new TestSuite(CheckpointStoreTest.class));
+//    	  suite.addTest(new TestSuite(ChangesStoreTest.class));
+//    	  suite.addTest(new TestSuite(LedgerHistoryTest.class));
 //        suite.addTest(new TestSuite(PaxosDataStructuresTest.class));
 //        suite.addTest(new TestSuite(PaxosElectionTest.class));
 //        suite.addTest(new TestSuite(PaxosLedgerTest.class));

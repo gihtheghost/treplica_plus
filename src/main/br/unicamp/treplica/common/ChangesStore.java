@@ -81,7 +81,6 @@ public class ChangesStore {
 			changes.put(longChangeId, changesLog);
 		}
 
-		System.out.println("[" + changeBlockId + "]: " + change);
 		changesLog.add(change);
 
 	}
