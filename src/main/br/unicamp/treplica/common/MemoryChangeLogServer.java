@@ -43,7 +43,7 @@ public class MemoryChangeLogServer extends Thread {
 		try {
 			new MemoryChangeLogServer(serverPort);
 		} catch (TreplicaIOException e) {
-			throw new IOException(e);
+			throw new IOException(e.getMessage());
 		}
 	}
 
@@ -287,6 +287,8 @@ public class MemoryChangeLogServer extends Thread {
 					 * First, locate the Id of the last checkpoint saved into
 					 */
 					lastCheckpoint = thisHistory.mostRecentCheckpoint();
+					
+					if (lastCheckpoint == -1) { lastCheckpoint = 0; } 
 					
 					numberOfChangeBlocks = thisHistory.changesStoreReset(lastCheckpoint);
 					

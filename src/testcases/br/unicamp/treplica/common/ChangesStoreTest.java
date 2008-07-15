@@ -19,7 +19,7 @@ public class ChangesStoreTest extends TestCase {
 	
 	public void testExcerciseChangeStore() throws TreplicaException {
 		
-		changesStore.reset();
+		changesStore.resetChangeStore();
 		
 		assertFalse(changesStore.hasNextChange());
 		
@@ -29,7 +29,7 @@ public class ChangesStoreTest extends TestCase {
 			changesStore.writeChange(changesId, "[" + changesId + "] change" + ci);
 		}
 		
-		changesStore.reset();
+		changesStore.resetChangeStore();
 		
 		assertTrue(changesStore.hasNextChange());
 		
@@ -51,7 +51,7 @@ public class ChangesStoreTest extends TestCase {
 			changesStore.writeChange(changesId, "[" + changesId + "] change" + ci);
 		}
 		
-		changesStore.reset();
+		changesStore.resetChangeStore();
 		
 		assertTrue(changesStore.hasNextChange());
 		
@@ -62,7 +62,7 @@ public class ChangesStoreTest extends TestCase {
 		assertEquals("[" + changesId + "] change" + ci, aChange);
 		
 		int numberOfChangesReturned = 0;
-		long nOfChanges = changesStore.reset();
+		long nOfChanges = changesStore.resetChangeStore();
 		while (changesStore.hasNextChange()) {
 			try {
 				aChange = changesStore.nextChange();
@@ -81,7 +81,7 @@ public class ChangesStoreTest extends TestCase {
         System.out.println("Removed a changes block.");
         
 		numberOfChangesReturned = 0;
-		nOfChanges = changesStore.reset();
+		nOfChanges = changesStore.resetChangeStore();
 		while (changesStore.hasNextChange()) {
 			try {
 				aChange = changesStore.nextChange();
@@ -100,7 +100,7 @@ public class ChangesStoreTest extends TestCase {
         System.out.println("Removed another changes block.");
         
 		numberOfChangesReturned = 0;
-		nOfChanges = changesStore.reset();
+		nOfChanges = changesStore.resetChangeStore();
 		while (changesStore.hasNextChange()) {
 			try {
 				aChange = changesStore.nextChange();
@@ -122,7 +122,7 @@ public class ChangesStoreTest extends TestCase {
 
 		System.out.println("------------------------");
 		numberOfChangesReturned = 0;
-		nOfChanges = changesStore.reset();
+		nOfChanges = changesStore.resetChangeStore();
 		while (changesStore.hasNextChange()) {
 			try {
 				aChange = changesStore.nextChange();
@@ -145,7 +145,7 @@ public class ChangesStoreTest extends TestCase {
 		changesId = 1;
 		changesStore.deleteChanges(changesId);
 		
-		changesStore.reset();
+		changesStore.resetChangeStore();
 		
 		assertFalse(changesStore.hasNextChange());
 	}

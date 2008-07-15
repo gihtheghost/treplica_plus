@@ -144,7 +144,7 @@ public class LedgerHistory {
         	
         	if (changesStore.containsKey(checkpointId)) {
         		targetChangesStore = changesStore.get(checkpointId);
-        		numberOfChanges = targetChangesStore.reset();
+        		numberOfChanges = targetChangesStore.resetChangeStore();
         	}
         	
         	return numberOfChanges;

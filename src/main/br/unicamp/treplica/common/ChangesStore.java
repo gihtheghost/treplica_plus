@@ -81,6 +81,7 @@ public class ChangesStore {
 			changes.put(longChangeId, changesLog);
 		}
 
+		System.out.println("[" + changeBlockId + "]: " + change);
 		changesLog.add(change);
 
 	}
@@ -124,7 +125,7 @@ public class ChangesStore {
 	 * 
 	 */
 
-	public long reset() {
+	public long resetChangeStore() {
 
 		LinkedList<Serializable> auxChangeBlock;
 

@@ -1,6 +1,25 @@
-/**
- * 
+/*
+ * Treplica - I/O Optimized Replication Middleware
+ *
+ * Copyright © 2008 Gustavo Maciel Dias Vieira
+ * Copyright © 2008 Luiz Eduardo Buzato
+ *
+ * This file is part of Treplica.
+ *
+ * Treplica is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
+
 package br.unicamp.treplica.common;
 
 import java.io.IOException;
@@ -20,6 +39,13 @@ import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.common.ServerAction;
 
 /**
+ * 
+ * MemoryChangeLog implements the client side of the main-memory store for Treplica
+ * ledgers. Changes made to the ledger are stored in the remote log server and can
+ * be used to recover the state of the ledger upon recovery. Checkpointing is used
+ * to improve the performance of reconstruction, and can also be used to reset
+ * the state of the application.
+ * 
  * @author Luiz Eduardo Buzato
  * 
  */
@@ -354,9 +380,9 @@ public class MemoryChangeLog implements ChangeLog {
 				break;
 			}
 			
-			if (!change.equals(INIT_CHANGE)) {
-				client.processChange(change);
-			}
+			if (change != null) {
+			client.processChange(change);
+			 }
 			
 			numberOfReceivedBlocks++;
 		} // end of while

@@ -28,6 +28,7 @@ public class AutoMemoryChangeLogTest {
 		
 		log.writeChange("change1");
 		log.writeChange("change2");
+		log.writeChange("change3");
 
 		log.loadChangeBlocks(testChangeLogClient);
 		
