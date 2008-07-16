@@ -49,8 +49,10 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
 public class Learner {
     
     private Secretary secretary;
-    private LinkedList pendingMessages; 
+    private LinkedList pendingMessages;
     private HashMap pendingProposals;
+    private int proposalWindowSize;
+    private int proposalMaxSize;
     private HashMap pendingBallots;
     private long nextToDeliver;
     private int maxProcesses;
@@ -79,6 +81,8 @@ public class Learner {
         this.secretary = secretary;
         pendingMessages = new LinkedList();
         pendingProposals = new HashMap();
+        proposalWindowSize = 2;
+        proposalMaxSize = 10000;
         pendingBallots = new HashMap();
         nextToDeliver = 0;
         this.maxProcesses = maxProcesses;
@@ -205,22 +209,34 @@ public class Learner {
      * @param message the message to be ordered.
      */
     public void order(byte[] message) {
-        Proposal proposal =
-            new Proposal(secretary.getId(), new Random().nextLong(), new byte[][] {message});
-        pendingMessages.addLast(proposal);
+        pendingMessages.addLast(message);
         processMessageWindow();
     }
 
     /**
-     * This method starts as many proposals in the pending message queue as
-     * the current sending window allows. <p> 
+     * This method starts as many proposals as the current sending window
+     * allows. Each proposal will contain as many messages as the maximum
+     * proposal size allows. <p> 
      */
     private void processMessageWindow() {
         Ledger ledger = secretary.getLedger();
         long nextDecree = findNextDecree();
-        while (nextDecree - ledger.firstUndecidedDecree() < 10 &&
+        while (nextDecree - ledger.firstUndecidedDecree() < proposalWindowSize &&
                pendingMessages.size() > 0) {
-            addPending((Proposal) pendingMessages.removeFirst(), nextDecree);
+            int messagesInProposal = 0;
+            int messagesSize = 0;
+            for (Iterator i = pendingMessages.iterator(); 
+                 messagesSize <= proposalMaxSize && i.hasNext(); ) {
+                messagesSize += ((byte[]) i.next()).length;
+                messagesInProposal++;
+            }
+            byte[][] messages = new byte[messagesInProposal][];
+            for (int i = 0; i < messagesInProposal; i++) {
+                messages[i] = (byte[]) pendingMessages.removeFirst();
+            }
+            Proposal proposal = new Proposal(secretary.getId(),
+                    new Random().nextLong(), messages);
+            addPending(proposal, nextDecree);
             nextDecree = findNextDecree();
         }
     }
@@ -307,8 +323,10 @@ public class Learner {
         while (ledger.isDecided(nextToDeliver)) {
             Proposal proposal = ledger.read(nextToDeliver);
             if (proposal != null) {
-                byte[] message = proposal.getMessages()[0];
-                secretary.queueDelivery(message);
+                byte[][] messages = proposal.getMessages();
+                for (int i = 0; i < messages.length; i++) {
+                    secretary.queueDelivery(messages[i]);
+                }
             }
             removePending(nextToDeliver, proposal);
             nextToDeliver++;
