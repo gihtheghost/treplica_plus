@@ -183,6 +183,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 throws TreplicaIOException, TreplicaSerializationException {
             ProcessId sender = message.getSender();
             PaxosMessage payload = (PaxosMessage) message.getPayload();
+            if (payload.getType() != PaxosMessage.LEADER) {
+                System.out.println("Received message: " + payload + " From: " + sender);
+            }
             synchronized (secretary) {
                 switch (payload.getType()) {
                 case PaxosMessage.LEADER:
@@ -192,19 +195,19 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 case PaxosMessage.LAST_VOTE:
                 case PaxosMessage.LAST_VOTE_INACTIVE:
                 case PaxosMessage.LARGER_BALLOT:
-                    System.out.println("Received message: " + payload + " From: " + sender);
                     coordinator.processMessage(payload, sender);
                     break;
                 case PaxosMessage.NEXT_BALLOT:
                 case PaxosMessage.NEXT_BALLOT_INACTIVE:
+                    acceptor.processMessage(payload, sender);
+                    break;
                 case PaxosMessage.BEGIN_BALLOT:
-                    System.out.println("Received message: " + payload + " From: " + sender);
+                    learner.processMessage(payload, sender);
                     acceptor.processMessage(payload, sender);
                     break;
                 case PaxosMessage.ANY:
                 case PaxosMessage.VOTED:
                 case PaxosMessage.SUCCESS:
-                    System.out.println("Received message: " + payload + " From: " + sender);
                     learner.processMessage(payload, sender);
                     break;
                 }

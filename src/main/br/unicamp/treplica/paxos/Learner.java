@@ -54,6 +54,8 @@ public class Learner {
     private int proposalWindowSize;
     private int proposalMaxSize;
     private HashMap pendingBallots;
+    private LinkedList knownProposals;
+    private int knownProposalsMaxSize;
     private long nextToDeliver;
     private int maxProcesses;
     private int classicMajority;
@@ -84,6 +86,8 @@ public class Learner {
         proposalWindowSize = 2;
         proposalMaxSize = 10000;
         pendingBallots = new HashMap();
+        knownProposals = new LinkedList();
+        knownProposalsMaxSize = 10;
         nextToDeliver = 0;
         this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
@@ -103,6 +107,9 @@ public class Learner {
         switch (message.getType()) {
         case PaxosMessage.ANY:
             processAny(message);
+            break;
+        case PaxosMessage.BEGIN_BALLOT:
+            processBeginBallot(message);
             break;
         case PaxosMessage.VOTED:
             processVoted(message, sender);
@@ -127,6 +134,22 @@ public class Learner {
     }
     
     /**
+     * Processes a <code>PaxosMessage.BEGIN_BALLOT</code> message received by
+     * the learner. <p>
+     * 
+     * The learner remembers all proposal presented for vote so the acceptors
+     * can vote with only a reference to the proposal. <p>
+     * 
+     * @param message the message received.
+     */
+    private void processBeginBallot(PaxosMessage message) {
+        knownProposals.addLast(message.getProposal());
+        while (knownProposals.size() > knownProposalsMaxSize) {
+            knownProposals.removeFirst();
+        }
+    }
+    
+    /**
      * Processes a <code>PaxosMessage.VOTED</code> message received by the
      * learner. <p>
      * 
@@ -137,6 +160,10 @@ public class Learner {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
+            Proposal proposal = findProposal(message.getProposal());
+            if (message.getProposal() != null && proposal == null) {
+                return;
+            }
             HashMap pendingBallotsForDecree = 
                 (HashMap) pendingBallots.get(new Long(decreeNumber));
             if (pendingBallotsForDecree == null) {
@@ -150,7 +177,7 @@ public class Learner {
                 ballot = new LearnerBallot();
                 pendingBallotsForDecree.put(ballotNumber, ballot);
             }
-            ballot.registerVoted(sender, message.getProposal());
+            ballot.registerVoted(sender, proposal);
             if ((ballotNumber.isFast() 
                  && ballot.getWinningQuorum() >= fastMajority)
                 || (! ballotNumber.isFast() 
@@ -169,6 +196,29 @@ public class Learner {
                 }
             }
         }
+    }
+    
+    /**
+     * Discovers if this learner knows about the proposal identified by the
+     * provided reference. A proposal reference is a proposal equal to the
+     * full proposal, but that has a null message. <p>
+     *  
+     * @param reference the proposal reference.
+     * @return the full proposal if found, <code>null</code> otherwise.
+     */
+    private Proposal findProposal(Proposal reference) {
+        if (reference == null) {
+            return null;
+        }
+        Proposal proposal = null;
+        for (Iterator i = knownProposals.iterator(); i.hasNext(); ) {
+            Proposal current = (Proposal) i.next();
+            if (current.equals(reference)) {
+                proposal = current;
+                break;
+            }
+        }
+        return proposal;
     }
 
     /**

@@ -175,8 +175,11 @@ public class Acceptor {
                 ledger.setNextBallot(decreeNumber, ballot);
             }
             ledger.setPrevVote(decreeNumber, vote);
+            Proposal proposalReference = 
+                new Proposal(message.getProposal().getId(), 
+                             message.getProposal().getCounter(), null);
             PaxosMessage reply = new PaxosMessage(PaxosMessage.VOTED,
-                    decreeNumber, ballot, null, message.getProposal());
+                    decreeNumber, ballot, null, proposalReference);
             secretary.queueMessage(reply);
         } else if (nextBallot != null && nextBallot.compareTo(ballot) > 0) {
             PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
