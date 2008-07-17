@@ -1192,6 +1192,18 @@ public class PaxosLearnerTest extends TestCase {
     }
     
     /*
+     * Tests is an order call fails fast with NullPointerException. 
+     */
+    public void testOrderNull() {
+        Learner learner = new Learner(s, 3, 2, 3, 10);
+        try {
+            learner.order(null);
+            fail("NullPointerException expected");
+        } catch (NullPointerException e) {
+        }
+    }
+    
+    /*
      * Creates a ledger with two decided decrees (0 and 2) and a hole (1).
      * Checks if the timed deliver and resend are working.
      */

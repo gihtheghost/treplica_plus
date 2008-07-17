@@ -73,6 +73,14 @@ public class PaxosPersistentQueueTest extends TestCase {
         assertEquals("hello4", paxos.dequeue());
     }
     
+    public void testNull() throws TreplicaException {
+        TestTransport t = new TestTransport();
+        PersistentQueue paxos = 
+            new PaxosPersistentQueue(20, 1, true, t, testDir);
+        paxos.enqueue(null);
+        assertNull(paxos.dequeue());
+    }
+    
     public void testRecoveryNoCheckpoints() throws TreplicaException {
         TestTransport t = new TestTransport();
         Scribe scribe = new DiskScribe(new TestProcessId(10), testDir);
