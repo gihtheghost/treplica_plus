@@ -23,6 +23,7 @@ package br.unicamp.treplica.paxos;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Random;
@@ -54,8 +55,8 @@ public class Learner {
     private int proposalWindowSize;
     private int proposalMaxSize;
     private HashMap pendingBallots;
-    private LinkedList knownProposals;
-    private int knownProposalsMaxSize;
+    private LinkedHashMap knownProposals;
+    protected int knownProposalsMaxSize;
     private long nextToDeliver;
     private int maxProcesses;
     private int classicMajority;
@@ -86,8 +87,13 @@ public class Learner {
         proposalWindowSize = 2;
         proposalMaxSize = 10000;
         pendingBallots = new HashMap();
-        knownProposals = new LinkedList();
-        knownProposalsMaxSize = 10;
+        knownProposalsMaxSize = proposalWindowSize * fastMajority * 2;
+        knownProposals = new LinkedHashMap() {
+            private static final long serialVersionUID = -8144231761885448521L;
+            protected boolean removeEldestEntry(Map.Entry eldest) {
+                return size() > knownProposalsMaxSize;
+            }
+        };
         nextToDeliver = 0;
         this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
@@ -143,10 +149,10 @@ public class Learner {
      * @param message the message received.
      */
     private void processBeginBallot(PaxosMessage message) {
-        knownProposals.addLast(message.getProposal());
-        while (knownProposals.size() > knownProposalsMaxSize) {
-            knownProposals.removeFirst();
+        if (message.getProposal() == null) {
+            return;
         }
+        knownProposals.put(message.getProposal(), message.getProposal());
     }
     
     /**
@@ -210,15 +216,7 @@ public class Learner {
         if (reference == null) {
             return null;
         }
-        Proposal proposal = null;
-        for (Iterator i = knownProposals.iterator(); i.hasNext(); ) {
-            Proposal current = (Proposal) i.next();
-            if (current.equals(reference)) {
-                proposal = current;
-                break;
-            }
-        }
-        return proposal;
+        return (Proposal) knownProposals.get(reference);
     }
 
     /**
