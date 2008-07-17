@@ -1284,21 +1284,30 @@ public class PaxosLearnerTest extends TestCase {
             assertEquals(i, m.getDecreeNumber());
             assertEquals(i, m.getProposal().getMessages()[0][0]);
             proposals.add(m.getProposal());
+            learner.processMessage(m, t.getId());
         }
 
         learner.order(new byte[] {2});
         s.synchronousFlush();
         assertNull(t.popMemory());
 
-        m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null,
-                             (Proposal) proposals.get(1));
+        Proposal p = (Proposal) proposals.get(1);
+        m = new PaxosMessage(PaxosMessage.VOTED, 1, ballot, null,
+                             new Proposal(p.getId(), p.getCounter(), null));
         learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestProcessId(2));
+        learner.processMessage(m, new TestProcessId(3));
         s.synchronousFlush();
         assertNull(t.popMemory());
 
         Proposal otherP = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
-        m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
+        m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, otherP);
         learner.processMessage(m, new TestProcessId(1));
+        m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
+                             new Proposal(otherP.getId(), otherP.getCounter(), null));
+        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestProcessId(2));
+        learner.processMessage(m, new TestProcessId(3));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1345,4 +1354,51 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(2, m.getProposal().getMessages()[0][0]);
         assertEquals(3, m.getProposal().getMessages()[1][0]);
     }
+    
+    /*
+     * Tries to order 4 messages before any of them is delivered for a
+     * fast ballot. The 3rd and 4th messages should be combined in the
+     * same proposal.
+     */
+    public void testSegmentFast()
+            throws TreplicaIOException, TreplicaSerializationException {
+        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        BallotNumber ballot = l.generateNextFastBallotNumber();
+        
+        PaxosMessage m =
+            new PaxosMessage(PaxosMessage.ANY, 0, ballot, null, null);
+        learner.processMessage(m, t.getId());
+
+        learner.order(new byte[] {0});
+        learner.order(new byte[] {1});
+        s.synchronousFlush();
+        ArrayList proposals = new ArrayList(); 
+        for (int i = 0; i < 2; i++) {
+            m = (PaxosMessage) t.popMemory().getPayload();
+            assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+            assertEquals(i, m.getDecreeNumber());
+            assertEquals(i, m.getProposal().getMessages()[0][0]);
+            proposals.add(m.getProposal());
+            learner.processMessage(m, t.getId());
+        }
+
+        learner.order(new byte[] {2});
+        learner.order(new byte[] {3});
+        s.synchronousFlush();
+        assertNull(t.popMemory());
+
+        Proposal p = (Proposal) proposals.get(0);
+        m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null,
+                             new Proposal(p.getId(), p.getCounter(), null));
+        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestProcessId(2));
+        learner.processMessage(m, new TestProcessId(3));
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(2, m.getDecreeNumber());
+        assertEquals(2, m.getProposal().getMessages()[0][0]);
+        assertEquals(3, m.getProposal().getMessages()[1][0]);
+    }
+
 }
