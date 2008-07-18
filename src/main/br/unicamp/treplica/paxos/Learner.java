@@ -55,8 +55,8 @@ public class Learner {
     private int proposalWindowSize;
     private int proposalMaxSize;
     private HashMap pendingBallots;
-    private LinkedHashMap knownProposals;
-    protected int knownProposalsMaxSize;
+    private LRUHashMap knownProposals;
+    private int knownProposalsMaxSize;
     private long nextToDeliver;
     private int maxProcesses;
     private int classicMajority;
@@ -88,12 +88,7 @@ public class Learner {
         proposalMaxSize = 10000;
         pendingBallots = new HashMap();
         knownProposalsMaxSize = proposalWindowSize * fastMajority * 2;
-        knownProposals = new LinkedHashMap() {
-            private static final long serialVersionUID = -8144231761885448521L;
-            protected boolean removeEldestEntry(Map.Entry eldest) {
-                return size() > knownProposalsMaxSize;
-            }
-        };
+        knownProposals = new LRUHashMap(knownProposalsMaxSize);
         nextToDeliver = 0;
         this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
@@ -413,4 +408,24 @@ public class Learner {
         }
     }
 
+    
+    /**
+     * This class specializes <code>LinkedHashMap</code> in such way that it
+     * has a fixed maximum capacity. This maximum is enforced by removing the
+     * least accessed elements as new elements are added. <p>
+     */
+    private class LRUHashMap extends LinkedHashMap {
+        private static final long serialVersionUID = -6080118320861716818L;
+        
+        private int maxSize;
+        
+        public LRUHashMap(int maxSize) {
+            super(maxSize * 2, (float) 0.75, true);
+            this.maxSize = maxSize;
+        }
+        
+        protected boolean removeEldestEntry(Map.Entry eldest) {
+            return size() > maxSize;
+        }
+    }
 }
