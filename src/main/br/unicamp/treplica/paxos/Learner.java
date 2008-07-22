@@ -23,12 +23,12 @@ package br.unicamp.treplica.paxos;
 
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Random;
 
 import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.common.LRUHashMap;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -408,24 +408,4 @@ public class Learner {
         }
     }
 
-    
-    /**
-     * This class specializes <code>LinkedHashMap</code> in such way that it
-     * has a fixed maximum capacity. This maximum is enforced by removing the
-     * least accessed elements as new elements are added. <p>
-     */
-    private class LRUHashMap extends LinkedHashMap {
-        private static final long serialVersionUID = -6080118320861716818L;
-        
-        private int maxSize;
-        
-        public LRUHashMap(int maxSize) {
-            super(maxSize * 2, (float) 0.75, true);
-            this.maxSize = maxSize;
-        }
-        
-        protected boolean removeEldestEntry(Map.Entry eldest) {
-            return size() > maxSize;
-        }
-    }
 }
