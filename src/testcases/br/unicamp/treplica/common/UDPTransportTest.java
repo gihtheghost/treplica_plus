@@ -91,6 +91,19 @@ public class UDPTransportTest extends TestCase {
         assertNotNull(m);
     }
     
+    public void testFragmentation() throws TreplicaException {
+        UDPTransport t1 = new UDPTransport();
+        UDPTransport t2 = new UDPTransport();
+        t1.sendMessage(new byte[100000]);
+        Message m = t2.receiveMessage();
+        assertNotNull(m);
+        assertEquals(100000, ((byte[]) m.getPayload()).length);
+        t1.sendMessage(new byte[200000]);
+        m = t2.receiveMessage();
+        assertNotNull(m);
+        assertEquals(200000, ((byte[]) m.getPayload()).length);
+    }
+    
     public void testAdressing() throws TreplicaException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
