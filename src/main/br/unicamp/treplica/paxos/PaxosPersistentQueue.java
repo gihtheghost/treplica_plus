@@ -126,7 +126,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             }
             sMessage = (byte[]) messageQueue.removeFirst();
         }
-        return Marshall.unmarshall(sMessage, sMessage.length);
+        return Marshall.unmarshall(sMessage);
     }
 
     /* (non-Javadoc)
