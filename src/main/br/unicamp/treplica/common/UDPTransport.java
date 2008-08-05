@@ -274,9 +274,27 @@ public class UDPTransport implements Transport {
                     fragments = new Fragments(fragNumber);
                     fragmentCache.put(new Integer(messageId), fragments);
                 }
-                return fragments.register(fragment, Arrays.copyOf(source, length));
+                return fragments.register(fragment, copyRange(source, 0, length));
             }
-            return Arrays.copyOfRange(source, HEADER_SIZE, length);
+            
+            return copyRange(source, HEADER_SIZE, length);
+        }
+        
+        /**
+         * Creates a copy of a byte array. <p>
+         * 
+         * @param original the original byte array. 
+         * @param from the starting position of the copy.
+         * @param to the ending position of the copy.
+         * @return a new byte array containing the elements between from
+         *         (inclusive) and to (exclusive).
+         */
+        private byte[] copyRange(byte[] original, int from, int to) {
+            byte[] copy = new byte[to - from];
+            for (int i = 0; i < copy.length; i++) {
+                copy[i] = original[i + from];
+            }
+            return copy;
         }
 
     }
