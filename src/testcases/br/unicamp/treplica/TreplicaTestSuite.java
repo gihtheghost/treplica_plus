@@ -63,6 +63,7 @@ public class TreplicaTestSuite extends TestCase {
         suite.addTest(new TestSuite(PaxosAcceptorTest.class));
         suite.addTest(new TestSuite(PaxosLearnerTest.class));
         suite.addTest(new TestSuite(PaxosPersistentQueueTest.class));
+        suite.addTest(new TestSuite(StateMachineTest.class));
         return suite;
     }
 }
