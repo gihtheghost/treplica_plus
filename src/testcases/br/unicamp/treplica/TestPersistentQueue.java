@@ -24,8 +24,6 @@ package br.unicamp.treplica;
 import java.io.Serializable;
 import java.util.LinkedList;
 
-import br.unicamp.treplica.common.TestProcessId;
-
 /**
  * This class implements a test persistent queue using a simple local
  * queue. <p>
@@ -68,13 +66,6 @@ public class TestPersistentQueue implements PersistentQueue {
         }
         queue = new LinkedList(initialQueue);
         return initialState;
-    }
-    
-    /* (non-Javadoc)
-     * @see PersistentQueue#getId()
-     */
-    public ProcessId getId() {
-        return new TestProcessId(23);
     }
     
     /* (non-Javadoc)

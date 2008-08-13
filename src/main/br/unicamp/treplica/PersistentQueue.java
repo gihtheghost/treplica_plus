@@ -58,14 +58,6 @@ public interface PersistentQueue {
         throws TreplicaIOException, TreplicaSerializationException;
     
     /**
-     * Returns the unique identifier of this client. This method can only be
-     * called after the client is bound to this queue. <p>
-     * 
-     * @return the unique identifier of this client.
-     */
-    ProcessId getId();
-   
-    /**
      * Enqueues a message in the asynchronous persistent queue. <p>
      * 
      * @param message the message to be queued.

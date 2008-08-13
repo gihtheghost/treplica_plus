@@ -93,13 +93,6 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     }
     
     /* (non-Javadoc)
-     * @see PersistentQueue#getId()
-     */
-    public ProcessId getId() {
-        return transport.getId(); 
-    }
-    
-    /* (non-Javadoc)
      * @see PersistentQueue#enqueue(Serializable)
      */
     public void enqueue(Serializable message)
