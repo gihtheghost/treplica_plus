@@ -25,11 +25,11 @@ import java.io.Serializable;
 import java.util.LinkedList;
 import java.util.List;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.ChangeLog;
 import br.unicamp.treplica.common.ChangeLogClient;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 
@@ -53,7 +53,7 @@ public class DiskScribe implements Scribe {
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public DiskScribe(ProcessId id, String directory)
+    public DiskScribe(TransportId id, String directory)
             throws TreplicaIOException, TreplicaSerializationException {
         ledger = new LoggingLedger(id);
         log = new ChangeLog(directory, new ScribeChangeLogClient());

@@ -23,11 +23,10 @@ package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.ProcessId;
 
 /**
  * This interface represents a message. It holds the payload and the 
- * process ids of sender and receiver sockets. <p>
+ * transport ids of sender and receiver sockets. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
@@ -45,13 +44,13 @@ public interface Message {
      * 
      * @return the id of the socket that sent this message.
      */
-    ProcessId getSender();
+    TransportId getSender();
     
     /**
      * Returns the id of the socket that received this message. <p>
      * 
      * @return the id of the socket that received this message. <p>
      */
-    ProcessId getReceiver();
+    TransportId getReceiver();
     
 }

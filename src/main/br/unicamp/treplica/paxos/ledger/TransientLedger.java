@@ -23,7 +23,7 @@ package br.unicamp.treplica.paxos.ledger;
 
 import java.util.ArrayList;
 
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
 import br.unicamp.treplica.paxos.Vote;
@@ -35,7 +35,7 @@ import br.unicamp.treplica.paxos.Vote;
  */
 public class TransientLedger implements Ledger {
 
-    private ProcessId id;
+    private TransportId id;
     private long nextBallotCounter;
     private ArrayList decrees;
     private BallotNumber inactiveLastTried;
@@ -49,7 +49,7 @@ public class TransientLedger implements Ledger {
      * 
      * @param id this process id, used to create ballots.
      */
-    public TransientLedger(ProcessId id) {
+    public TransientLedger(TransportId id) {
         this.id = id;
         nextBallotCounter = Ledger.FIRST_COUNTER;
         decrees = new ArrayList();

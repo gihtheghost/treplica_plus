@@ -25,11 +25,11 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.common.TestProcessId;
+import br.unicamp.treplica.common.TransportId;
+import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
@@ -56,17 +56,17 @@ public class PaxosLearnerTest extends TestCase {
 
     public void testVotedCountingSameProposal() {
         LearnerBallot b = new LearnerBallot();
-        Proposal p = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal p = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
 
         assertEquals(0, b.receivedVotes());
         assertEquals(0, b.getWinningQuorum());
-        b.registerVoted(new TestProcessId(2), p);
+        b.registerVoted(new TestTransportId(2), p);
         assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
-        b.registerVoted(new TestProcessId(2), p);
+        b.registerVoted(new TestTransportId(2), p);
         assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
-        b.registerVoted(new TestProcessId(3), p);
+        b.registerVoted(new TestTransportId(3), p);
         assertEquals(2, b.receivedVotes());
         assertEquals(2, b.getWinningQuorum());
         assertEquals(p, b.getWinningProposal());
@@ -77,13 +77,13 @@ public class PaxosLearnerTest extends TestCase {
 
         assertEquals(0, b.receivedVotes());
         assertEquals(0, b.getWinningQuorum());
-        b.registerVoted(new TestProcessId(2), null);
+        b.registerVoted(new TestTransportId(2), null);
         assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
-        b.registerVoted(new TestProcessId(2), null);
+        b.registerVoted(new TestTransportId(2), null);
         assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
-        b.registerVoted(new TestProcessId(3), null);
+        b.registerVoted(new TestTransportId(3), null);
         assertEquals(2, b.receivedVotes());
         assertEquals(2, b.getWinningQuorum());
         assertNull(b.getWinningProposal());
@@ -91,22 +91,22 @@ public class PaxosLearnerTest extends TestCase {
 
     public void testVotedCountingTwoProposals() {
         LearnerBallot b = new LearnerBallot();
-        Proposal p1 = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
-        Proposal p2 = new Proposal(new TestProcessId(2), 1, APP_MESSAGES_2);
+        Proposal p1 = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
+        Proposal p2 = new Proposal(new TestTransportId(2), 1, APP_MESSAGES_2);
 
         assertEquals(0, b.receivedVotes());
         assertEquals(0, b.getWinningQuorum());
-        b.registerVoted(new TestProcessId(2), p1);
+        b.registerVoted(new TestTransportId(2), p1);
         assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         assertEquals(p1, b.getWinningProposal());
-        b.registerVoted(new TestProcessId(3), p2);
+        b.registerVoted(new TestTransportId(3), p2);
         assertEquals(2, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         Proposal p = b.getWinningProposal();
         assertTrue(p.equals(p1) || p.equals(p2));
         assertEquals(p, b.getWinningProposal());
-        b.registerVoted(new TestProcessId(4), p2);
+        b.registerVoted(new TestTransportId(4), p2);
         assertEquals(3, b.receivedVotes());
         assertEquals(2, b.getWinningQuorum());
         assertEquals(p2, b.getWinningProposal());
@@ -114,21 +114,21 @@ public class PaxosLearnerTest extends TestCase {
     
     public void testVotedCountingTwoProposalsWithNull() {
         LearnerBallot b = new LearnerBallot();
-        Proposal p1 = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal p1 = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
 
         assertEquals(0, b.receivedVotes());
         assertEquals(0, b.getWinningQuorum());
-        b.registerVoted(new TestProcessId(2), p1);
+        b.registerVoted(new TestTransportId(2), p1);
         assertEquals(1, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         assertEquals(p1, b.getWinningProposal());
-        b.registerVoted(new TestProcessId(3), null);
+        b.registerVoted(new TestTransportId(3), null);
         assertEquals(2, b.receivedVotes());
         assertEquals(1, b.getWinningQuorum());
         Proposal p = b.getWinningProposal();
         assertTrue(p == null || p.equals(p1));
         assertEquals(p, b.getWinningProposal());
-        b.registerVoted(new TestProcessId(4), null);
+        b.registerVoted(new TestTransportId(4), null);
         assertEquals(3, b.receivedVotes());
         assertEquals(2, b.getWinningQuorum());
         assertEquals(null, b.getWinningProposal());
@@ -143,41 +143,41 @@ public class PaxosLearnerTest extends TestCase {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
-        Proposal p = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal p = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
-                             new Proposal(new TestProcessId(1), 1, null));
-        learner.processMessage(m, new TestProcessId(2));
+                             new Proposal(new TestTransportId(1), 1, null));
+        learner.processMessage(m, new TestTransportId(2));
         s.synchronousFlush();
         assertEquals(0, q.size());
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
         assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
         
         ballot = l.generateNextClassicBallotNumber();
-        p = new Proposal(new TestProcessId(1), 2, APP_MESSAGES_2);
+        p = new Proposal(new TestTransportId(1), 2, APP_MESSAGES_2);
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 2, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 2, ballot, null, 
-                             new Proposal(new TestProcessId(1), 2, null));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+                             new Proposal(new TestTransportId(1), 2, null));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertTrue(l.isDecided(2));
         assertEquals(0, q.size());
 
         ballot = l.generateNextClassicBallotNumber();
-        p = new Proposal(new TestProcessId(1), 3, APP_MESSAGES_3);
+        p = new Proposal(new TestTransportId(1), 3, APP_MESSAGES_3);
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 1, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 1, ballot, null,
-                             new Proposal(new TestProcessId(1), 3, null));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+                             new Proposal(new TestTransportId(1), 3, null));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
@@ -195,44 +195,44 @@ public class PaxosLearnerTest extends TestCase {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
-        Proposal p = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal p = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
-                             new Proposal(new TestProcessId(1), 1, null));
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
+                             new Proposal(new TestTransportId(1), 1, null));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
         s.synchronousFlush();
         assertEquals(0, q.size());
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
         assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
         
         ballot = l.generateNextFastBallotNumber();
-        p = new Proposal(new TestProcessId(1), 2, APP_MESSAGES_2);
+        p = new Proposal(new TestTransportId(1), 2, APP_MESSAGES_2);
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 2, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 2, ballot, null, 
-                             new Proposal(new TestProcessId(1), 2, null));
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+                             new Proposal(new TestTransportId(1), 2, null));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertTrue(l.isDecided(2));
         assertEquals(0, q.size());
 
         ballot = l.generateNextFastBallotNumber();
-        p = new Proposal(new TestProcessId(1), 3, APP_MESSAGES_3);
+        p = new Proposal(new TestTransportId(1), 3, APP_MESSAGES_3);
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 1, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 1, ballot, null, 
-                             new Proposal(new TestProcessId(1), 3, null));
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+                             new Proposal(new TestTransportId(1), 3, null));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
@@ -249,30 +249,30 @@ public class PaxosLearnerTest extends TestCase {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
-        Proposal p = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal p = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
-                             new Proposal(new TestProcessId(1), 1, null));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(2));
+                             new Proposal(new TestTransportId(1), 1, null));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(2));
         s.synchronousFlush();
         assertEquals(0, q.size());
 
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
-                l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
+                l.generateNextClassicBallotNumber(), null, null), new TestTransportId(4));
         s.synchronousFlush();
         assertEquals(0, q.size());
         
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
         assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
         
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
-                l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
+                l.generateNextClassicBallotNumber(), null, null), new TestTransportId(4));
         s.synchronousFlush();
         assertEquals(0, q.size());
     }
@@ -285,44 +285,44 @@ public class PaxosLearnerTest extends TestCase {
         Learner learner = new Learner(s, 5, 3, 4, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
-        Proposal p1 = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal p1 = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p1);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         PaxosMessage m1 = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
-                             new Proposal(new TestProcessId(1), 1, null));
-        Proposal p2 = new Proposal(new TestProcessId(2), 1, APP_MESSAGES_2);
+                             new Proposal(new TestTransportId(1), 1, null));
+        Proposal p2 = new Proposal(new TestTransportId(2), 1, APP_MESSAGES_2);
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p2);
-        learner.processMessage(m, new TestProcessId(2));
+        learner.processMessage(m, new TestTransportId(2));
         PaxosMessage m2 = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
-                             new Proposal(new TestProcessId(2), 1, null));
-        learner.processMessage(m1, new TestProcessId(3));
-        learner.processMessage(m1, new TestProcessId(3));
-        learner.processMessage(m1, new TestProcessId(3));
+                             new Proposal(new TestTransportId(2), 1, null));
+        learner.processMessage(m1, new TestTransportId(3));
+        learner.processMessage(m1, new TestTransportId(3));
+        learner.processMessage(m1, new TestTransportId(3));
         s.synchronousFlush();
         assertEquals(0, q.size());
 
-        learner.processMessage(m1, new TestProcessId(4));
-        learner.processMessage(m1, new TestProcessId(5));
-        learner.processMessage(m2, new TestProcessId(6));
+        learner.processMessage(m1, new TestTransportId(4));
+        learner.processMessage(m1, new TestTransportId(5));
+        learner.processMessage(m2, new TestTransportId(6));
         s.synchronousFlush();
         assertEquals(0, q.size());
         
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
-                l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
+                l.generateNextClassicBallotNumber(), null, null), new TestTransportId(4));
         s.synchronousFlush();
         assertEquals(0, q.size());
         
-        learner.processMessage(m1, new TestProcessId(7));
+        learner.processMessage(m1, new TestTransportId(7));
         s.synchronousFlush();
         assertEquals(p1, l.read(0));
         assertEquals(1, q.size());
         assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
         
         learner.processMessage(new PaxosMessage(PaxosMessage.VOTED, 0,
-                l.generateNextClassicBallotNumber(), null, null), new TestProcessId(4));
+                l.generateNextClassicBallotNumber(), null, null), new TestTransportId(4));
         s.synchronousFlush();
         assertEquals(0, q.size());
     }
@@ -337,8 +337,8 @@ public class PaxosLearnerTest extends TestCase {
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertTrue(l.isDecided(0));
         assertNull(l.read(0));
@@ -355,11 +355,11 @@ public class PaxosLearnerTest extends TestCase {
         BallotNumber ballot = l.generateNextFastBallotNumber();
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertFalse(l.isDecided(0));
-        learner.processMessage(m, new TestProcessId(4));
+        learner.processMessage(m, new TestTransportId(4));
         s.synchronousFlush();
         assertTrue(l.isDecided(0));
         assertNull(l.read(0));
@@ -374,21 +374,21 @@ public class PaxosLearnerTest extends TestCase {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
-        Proposal p1 = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
-        Proposal p2 = new Proposal(new TestProcessId(2), 1, APP_MESSAGES_2);
+        Proposal p1 = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
+        Proposal p2 = new Proposal(new TestTransportId(2), 1, APP_MESSAGES_2);
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p1);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p2);
-        learner.processMessage(m, new TestProcessId(2));
+        learner.processMessage(m, new TestTransportId(2));
         PaxosMessage m1 = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
-                             new Proposal(new TestProcessId(1), 1, null));
+                             new Proposal(new TestTransportId(1), 1, null));
         PaxosMessage m2 = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null,
-                             new Proposal(new TestProcessId(2), 1, null));
-        learner.processMessage(m1, new TestProcessId(1));
-        learner.processMessage(m2, new TestProcessId(2));
+                             new Proposal(new TestTransportId(2), 1, null));
+        learner.processMessage(m1, new TestTransportId(1));
+        learner.processMessage(m2, new TestTransportId(2));
         s.synchronousFlush();
         assertNull(t.popMemory());
     }
@@ -399,13 +399,13 @@ public class PaxosLearnerTest extends TestCase {
     public void testVotedClassicUnknownProposal() throws TreplicaException {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
-        ProcessId id = new TestProcessId(1);
+        TransportId id = new TestTransportId(1);
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(id, 23, null);
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertFalse(l.isDecided(0));
         assertEquals(0, q.size());
@@ -420,8 +420,8 @@ public class PaxosLearnerTest extends TestCase {
         }
         p = new Proposal(id, 23, null);
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertFalse(l.isDecided(0));
         assertEquals(0, q.size());
@@ -434,14 +434,14 @@ public class PaxosLearnerTest extends TestCase {
     public void testVotedFastUnknownProposal() throws TreplicaException {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
-        ProcessId id = new TestProcessId(1);
+        TransportId id = new TestTransportId(1);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p = new Proposal(id, 23, null);
         PaxosMessage m = 
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
-        learner.processMessage(m, new TestProcessId(4));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
+        learner.processMessage(m, new TestTransportId(4));
         s.synchronousFlush();
         assertFalse(l.isDecided(0));
         assertEquals(0, q.size());
@@ -456,9 +456,9 @@ public class PaxosLearnerTest extends TestCase {
         }
         p = new Proposal(id, 23, null);
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, p);
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
-        learner.processMessage(m, new TestProcessId(4));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
+        learner.processMessage(m, new TestTransportId(4));
         s.synchronousFlush();
         assertFalse(l.isDecided(0));
         assertEquals(0, q.size());
@@ -472,25 +472,25 @@ public class PaxosLearnerTest extends TestCase {
     public void testSuccess() throws TreplicaException {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
-        Proposal p = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal p = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
         assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
         
-        p = new Proposal(new TestProcessId(1), 2, APP_MESSAGES_2);
+        p = new Proposal(new TestTransportId(1), 2, APP_MESSAGES_2);
         m = new PaxosMessage(PaxosMessage.SUCCESS, 2, null, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertTrue(l.isDecided(2));
         assertEquals(0, q.size());
 
-        p = new Proposal(new TestProcessId(1), 3, APP_MESSAGES_3);
+        p = new Proposal(new TestTransportId(1), 3, APP_MESSAGES_3);
         m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
@@ -498,7 +498,7 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(APP_MESSAGE_3[0], ((byte[]) q.removeFirst())[0]);
         assertEquals(APP_MESSAGE_2[0], ((byte[]) q.removeFirst())[0]);
         
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertEquals(0, q.size());
     }
@@ -512,7 +512,7 @@ public class PaxosLearnerTest extends TestCase {
         
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, null);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertTrue(l.isDecided(0));
         assertNull(l.read(0));
@@ -526,10 +526,10 @@ public class PaxosLearnerTest extends TestCase {
     public void testGapTimeout() throws TreplicaException, InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         
-        Proposal p = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal p = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
         PaxosMessage m =
             new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null, p);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertTrue(l.isDecided(1));
         assertEquals(0, q.size());
@@ -564,7 +564,7 @@ public class PaxosLearnerTest extends TestCase {
         assertNull(m.getVote());
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, m.getProposal());
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertTrue(l.isDecided(0));
         assertEquals(APP_MESSAGE_1[0], l.read(0).getMessages()[0][0]);
@@ -605,7 +605,7 @@ public class PaxosLearnerTest extends TestCase {
         assertNull(m.getVote());
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, m.getProposal());
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertTrue(l.isDecided(0));
         assertEquals(APP_MESSAGE_1[0], l.read(0).getMessages()[0][0]);
@@ -644,8 +644,8 @@ public class PaxosLearnerTest extends TestCase {
         learner.processMessage(m, t.getId());
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
                              new Proposal(p.getId(), p.getCounter(), null));    
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
         s.synchronousFlush();
         assertTrue(l.isDecided(0));
         assertEquals(APP_MESSAGE_1[0], l.read(0).getMessages()[0][0]);
@@ -687,11 +687,11 @@ public class PaxosLearnerTest extends TestCase {
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null,     
                              new Proposal(m.getProposal().getId(), 
                                           m.getProposal().getCounter(), null));    
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
         s.synchronousFlush();
         assertEquals(0, q.size());
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertTrue(l.isDecided(0));
         assertEquals(APP_MESSAGE_1[0], l.read(0).getMessages()[0][0]);
@@ -978,9 +978,9 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p = m.getProposal();
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null,
-                             new Proposal(new TestProcessId(1), 1,
+                             new Proposal(new TestTransportId(1), 1,
                                           APP_MESSAGES_2));
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertTrue(l.isDecided(1));
         assertEquals(0, q.size());
@@ -1015,9 +1015,9 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p = m.getProposal();
         
         l.setNextBallot(1, null);
-        Proposal otherP = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_2);
+        Proposal otherP = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_2);
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
@@ -1027,7 +1027,7 @@ public class PaxosLearnerTest extends TestCase {
         assertNull(m.getVote());
 
         m = new PaxosMessage(PaxosMessage.SUCCESS, 2, null, null, otherP);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
@@ -1060,14 +1060,14 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p = m.getProposal();
         
         l.setNextBallot(1, null);
-        Proposal otherP = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_2);
+        Proposal otherP = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_2);
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, otherP);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
                              new Proposal(otherP.getId(), otherP.getCounter(), null));
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1077,12 +1077,12 @@ public class PaxosLearnerTest extends TestCase {
         assertNull(m.getVote());
 
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 2, ballot, null, otherP);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 2, ballot, null, 
                              new Proposal(otherP.getId(), otherP.getCounter(), null));
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1107,7 +1107,7 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p = m.getProposal();
         
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, null);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
@@ -1137,9 +1137,9 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p = m.getProposal();
         
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1175,10 +1175,10 @@ public class PaxosLearnerTest extends TestCase {
                              new Proposal(p.getId(), p.getCounter(), null));    
         PaxosMessage m2 =
             new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, null);    
-        learner.processMessage(m1, new TestProcessId(1));
+        learner.processMessage(m1, new TestTransportId(1));
         s.synchronousFlush();
         assertNull(t.popMemory());
-        learner.processMessage(m2, new TestProcessId(2));
+        learner.processMessage(m2, new TestTransportId(2));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
@@ -1208,8 +1208,8 @@ public class PaxosLearnerTest extends TestCase {
      * Checks if the timed deliver and resend are working.
      */
     public void testRestoredLedger() throws TreplicaException, InterruptedException {
-        Proposal p1 = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
-        Proposal p2 = new Proposal(new TestProcessId(2), 1, APP_MESSAGES_2);
+        Proposal p1 = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
+        Proposal p2 = new Proposal(new TestTransportId(2), 1, APP_MESSAGES_2);
         l.write(0, p1);
         l.write(2, p2);
         Learner learner = new Learner(s, 3, 2, 3, 10);
@@ -1255,13 +1255,13 @@ public class PaxosLearnerTest extends TestCase {
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.SUCCESS, 1, null, null,
                                           (Proposal) proposals.get(1));
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         assertNull(t.popMemory());
         
-        Proposal otherP = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal otherP = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
         m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null, otherP);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
@@ -1306,20 +1306,20 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p = (Proposal) proposals.get(1);
         m = new PaxosMessage(PaxosMessage.VOTED, 1, ballot, null,
                              new Proposal(p.getId(), p.getCounter(), null));
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertNull(t.popMemory());
 
-        Proposal otherP = new Proposal(new TestProcessId(1), 1, APP_MESSAGES_1);
+        Proposal otherP = new Proposal(new TestTransportId(1), 1, APP_MESSAGES_1);
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, ballot, null, otherP);
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null, 
                              new Proposal(otherP.getId(), otherP.getCounter(), null));
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1358,7 +1358,7 @@ public class PaxosLearnerTest extends TestCase {
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.SUCCESS, 0, null, null,
                                           (Proposal) proposals.get(0));
-        learner.processMessage(m, new TestProcessId(1));
+        learner.processMessage(m, new TestTransportId(1));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
@@ -1402,9 +1402,9 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p = (Proposal) proposals.get(0);
         m = new PaxosMessage(PaxosMessage.VOTED, 0, ballot, null,
                              new Proposal(p.getId(), p.getCounter(), null));
-        learner.processMessage(m, new TestProcessId(1));
-        learner.processMessage(m, new TestProcessId(2));
-        learner.processMessage(m, new TestProcessId(3));
+        learner.processMessage(m, new TestTransportId(1));
+        learner.processMessage(m, new TestTransportId(2));
+        learner.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());

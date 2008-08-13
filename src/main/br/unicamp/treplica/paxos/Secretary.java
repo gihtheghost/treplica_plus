@@ -26,10 +26,10 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.common.Transport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
@@ -99,7 +99,7 @@ public class Secretary  {
      * 
      * @return the unique id of the transport.
      */
-    public ProcessId getId() {
+    public TransportId getId() {
         return transport.getId();
     }
     
@@ -120,7 +120,7 @@ public class Secretary  {
      * @param message the message to be sent.
      * @param destination the destination.
      */
-    public void queueMessage(Serializable message, ProcessId destination) {
+    public void queueMessage(Serializable message, TransportId destination) {
         actionQueue.addLast(new SendMessageAction(message, destination));
     }
     
@@ -243,9 +243,9 @@ public class Secretary  {
     private class SendMessageAction implements Action {
         
         private Serializable message;
-        private ProcessId destination;
+        private TransportId destination;
         
-        protected SendMessageAction(Serializable message, ProcessId destination) {
+        protected SendMessageAction(Serializable message, TransportId destination) {
             this.message = message;
             this.destination = destination;
         }

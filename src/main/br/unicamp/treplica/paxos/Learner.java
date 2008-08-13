@@ -27,8 +27,8 @@ import java.util.LinkedList;
 import java.util.Map;
 import java.util.Random;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.common.LRUHashMap;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -104,7 +104,7 @@ public class Learner {
      * @param message the message received.
      * @param sender the message sender.
      */
-    public void processMessage(PaxosMessage message, ProcessId sender) {
+    public void processMessage(PaxosMessage message, TransportId sender) {
         switch (message.getType()) {
         case PaxosMessage.ANY:
             processAny(message);
@@ -157,7 +157,7 @@ public class Learner {
      * @param message the message received.
      * @param sender the message sender.
      */
-    private void processVoted(PaxosMessage message, ProcessId sender) {
+    private void processVoted(PaxosMessage message, TransportId sender) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {

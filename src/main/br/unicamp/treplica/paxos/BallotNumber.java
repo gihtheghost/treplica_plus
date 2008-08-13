@@ -23,7 +23,7 @@ package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.common.TransportId;
 
 /**
  * This class implements a Paxos ballot number. <p>
@@ -33,7 +33,7 @@ import br.unicamp.treplica.ProcessId;
 public class BallotNumber implements Serializable, Comparable {
     private static final long serialVersionUID = -362042029001804396L;
     
-    private ProcessId id;
+    private TransportId id;
     private long counter;
     private boolean fast;
 
@@ -46,7 +46,7 @@ public class BallotNumber implements Serializable, Comparable {
      *             <code>false</code> if it is a classic ballot number.
      * @throws NullPointerException if the process id is <code>null</code>. 
      */
-    public BallotNumber(ProcessId id, long counter, boolean fast) {
+    public BallotNumber(TransportId id, long counter, boolean fast) {
         if (id == null) {
             throw new NullPointerException();
         }
@@ -62,7 +62,7 @@ public class BallotNumber implements Serializable, Comparable {
      * @param counter the local counter.
      * @throws NullPointerException if the process id is <code>null</code>. 
      */
-    public BallotNumber(ProcessId id, long counter) {
+    public BallotNumber(TransportId id, long counter) {
         this(id, counter, false);
     }
 
@@ -80,7 +80,7 @@ public class BallotNumber implements Serializable, Comparable {
      * 
      * @return the id of the owner of this ballot number.
      */
-    public ProcessId getId() {
+    public TransportId getId() {
         return id;
     }
     

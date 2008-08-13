@@ -22,10 +22,10 @@
 package br.unicamp.treplica.paxos;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
-import br.unicamp.treplica.common.TestProcessId;
+import br.unicamp.treplica.common.TransportId;
+import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.common.TestTransport;
 
 public class PaxosElectionTest extends TestCase {
@@ -67,7 +67,7 @@ public class PaxosElectionTest extends TestCase {
     
     public void testNewLeader()
             throws InterruptedException, TreplicaException {
-        TestProcessId leader = new TestProcessId(15);
+        TestTransportId leader = new TestTransportId(15);
         e.processMessage(leader);
         assertEquals(leader, e.getLeader());
         Thread.sleep(15);
@@ -80,7 +80,7 @@ public class PaxosElectionTest extends TestCase {
 
     public void testNewFollower()
             throws InterruptedException, TreplicaException {
-        TestProcessId follower = new TestProcessId(5);
+        TestTransportId follower = new TestTransportId(5);
         e.processMessage(follower);
         assertNull(e.getLeader());
         Thread.sleep(15);
@@ -92,7 +92,7 @@ public class PaxosElectionTest extends TestCase {
     
     public class Client implements ElectionClient {
         public int counter = 0;
-        public void leaderChange(ProcessId newLeader) {
+        public void leaderChange(TransportId newLeader) {
             counter++;
         }
     }

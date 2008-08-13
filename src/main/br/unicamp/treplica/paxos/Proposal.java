@@ -23,7 +23,7 @@ package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.common.TransportId;
 
 /**
  * This class represents a proposal for some decree. <p>
@@ -33,7 +33,7 @@ import br.unicamp.treplica.ProcessId;
 public class Proposal implements Serializable {
     private static final long serialVersionUID = 1081065065845304412L;
     
-    private ProcessId id;
+    private TransportId id;
     private long counter;
     private byte[][] messages;
 
@@ -48,7 +48,7 @@ public class Proposal implements Serializable {
      * @param messages the messages of this proposal.
      * @throws NullPointerException if the process id is <code>null</code>. 
      */
-    public Proposal(ProcessId id, long counter, byte[][] messages) {
+    public Proposal(TransportId id, long counter, byte[][] messages) {
         if (id == null) {
             throw new NullPointerException();
         }
@@ -62,7 +62,7 @@ public class Proposal implements Serializable {
      * 
      * @return the id of the proposing process.
      */
-    public ProcessId getId() {
+    public TransportId getId() {
         return id;
     }
 

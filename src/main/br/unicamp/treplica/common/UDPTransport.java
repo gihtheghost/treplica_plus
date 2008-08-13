@@ -35,14 +35,13 @@ import java.util.Enumeration;
 import java.util.LinkedList;
 import java.util.Random;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 
 /**
  * This class implements a UDP multicast transport. It allows to send and
  * receive multicast and unicast messages. Unicast addressing is done using
- * the process id object returned by <code>getId()</code>. <p>
+ * the transport id object returned by <code>getId()</code>. <p>
  * 
  * This class needs a functional UDP multicast route to work. Multicast routing
  * is no different than unicast routing: packets are routed accordingly to the
@@ -72,7 +71,7 @@ public class UDPTransport implements Transport {
     private int mPort;
     private DatagramSocket uSocket;
     private MulticastSocket mSocket;
-    private UDPProcessId id;
+    private UDPTransportId id;
     protected LinkedList messageQueue;
 
     
@@ -117,7 +116,7 @@ public class UDPTransport implements Transport {
     /* (non-Javadoc)
      * @see Transport#getId()
      */
-    public ProcessId getId() {
+    public TransportId getId() {
         return id;
     }
     
@@ -155,15 +154,15 @@ public class UDPTransport implements Transport {
     }
     
     /* (non-Javadoc)
-     * @see Transport#sendMessage(Serializable, ProcessId)
+     * @see Transport#sendMessage(Serializable, TransportId)
      */
-    public void sendMessage(Serializable message, ProcessId destination)
+    public void sendMessage(Serializable message, TransportId destination)
             throws TreplicaIOException, TreplicaSerializationException {
         try {
             InetAddress address = InetAddress.getByName(mIP);
             int port = mPort;
             if (destination != null) {
-                UDPProcessId destId = (UDPProcessId) destination;
+                UDPTransportId destId = (UDPTransportId) destination;
                 address = InetAddress.getByAddress(destId.getAddress());
                 port = destId.getPort();
             }
@@ -214,10 +213,10 @@ public class UDPTransport implements Transport {
         private final static int CACHE_SIZE = 10; 
         
         private DatagramSocket socket;
-        private UDPProcessId receiver;
+        private UDPTransportId receiver;
         private LRUHashMap fragmentCache;
 
-        protected Receiver(DatagramSocket socket, UDPProcessId receiver) {
+        protected Receiver(DatagramSocket socket, UDPTransportId receiver) {
             this.socket = socket;
             this.receiver = receiver;
             fragmentCache = new LRUHashMap(CACHE_SIZE);
@@ -235,7 +234,7 @@ public class UDPTransport implements Transport {
                     if (payload != null) {
                         UDPMessage message = new UDPMessage(
                             Marshall.unmarshall(payload),
-                            new UDPProcessId(receivePacket.getAddress().getAddress(),
+                            new UDPTransportId(receivePacket.getAddress().getAddress(),
                                              receivePacket.getPort()), receiver);
                         synchronized (messageQueue) {
                             messageQueue.addLast(message);
@@ -348,9 +347,9 @@ public class UDPTransport implements Transport {
      * local id is the same as the sending address of our multicast messages.
      * <p>
      * 
-     * @return the process ID that will appear in sent multicast messages.
+     * @return the transport ID that will appear in sent multicast messages.
      */
-    private UDPProcessId discoverTransportId()
+    private UDPTransportId discoverTransportId()
             throws IOException, UnknownHostException {
         int port = mPort;
         while (port == mPort) {
@@ -369,7 +368,7 @@ public class UDPTransport implements Transport {
             dummy.receive(dummyPacket);
         }
         t.interrupt();
-        return new UDPProcessId(dummyPacket.getAddress().getAddress(),
+        return new UDPTransportId(dummyPacket.getAddress().getAddress(),
                                 dummyPacket.getPort());
     }
 

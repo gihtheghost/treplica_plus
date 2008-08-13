@@ -21,9 +21,9 @@
 
 package br.unicamp.treplica.paxos;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -45,7 +45,7 @@ public class Election  {
     protected Secretary secretary;
     protected int delta;
     protected ElectionClient client;
-    protected ProcessId leader;
+    protected TransportId leader;
     protected long leaderTimestamp;
 
     /**
@@ -70,7 +70,7 @@ public class Election  {
      * @return the current leader; <code>null</code> if no leader is elected
      *         yet.
      */
-    public ProcessId getLeader() {
+    public TransportId getLeader() {
         return leader;
     }
 
@@ -81,7 +81,7 @@ public class Election  {
      * @throws TreplicaSerializationException if a serialization error occurs.
      * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processMessage(ProcessId sender)
+    public void processMessage(TransportId sender)
             throws TreplicaIOException, TreplicaSerializationException {
         if ((leader == null && sender.compareTo(secretary.getId()) > 0)
                 || (leader != null && sender.compareTo(leader) > 0)) {

@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -106,7 +106,7 @@ public class Coordinator {
      * @param message the message received.
      * @param sender the message sender.
      */
-    public void processMessage(PaxosMessage message, ProcessId sender) {
+    public void processMessage(PaxosMessage message, TransportId sender) {
         if (state == ACTIVE) {
             switch (message.getType()) {
             case PaxosMessage.PASS:
@@ -217,7 +217,7 @@ public class Coordinator {
      * @param message the message received.
      * @param sender the message sender.
      */
-    private void processLastVote(PaxosMessage message, ProcessId sender) {
+    private void processLastVote(PaxosMessage message, TransportId sender) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
@@ -247,7 +247,7 @@ public class Coordinator {
      * @param message the message received.
      * @param sender the message sender.
      */
-    private void processLastVoteInactive(PaxosMessage message, ProcessId sender) {
+    private void processLastVoteInactive(PaxosMessage message, TransportId sender) {
         Ledger ledger = secretary.getLedger();
         BallotNumber ballotNumber = ledger.getInactiveLastTried();
         if (ballotNumber.equals(message.getBallotNumber())) {
@@ -273,7 +273,7 @@ public class Coordinator {
         long lastUsedDecree = Ledger.FIRST_COUNTER - 1;
         for (Iterator i = activationAnswers.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry entry = (Entry) i.next();
-            ProcessId sender = (ProcessId) entry.getKey();
+            TransportId sender = (TransportId) entry.getKey();
             List messages = (List) ((PaxosMessage) entry.getValue()).
                 getExtraData().get(PaxosMessage.EXTRA_MESSAGES);
             for (Iterator j = messages.iterator(); j.hasNext(); ) {

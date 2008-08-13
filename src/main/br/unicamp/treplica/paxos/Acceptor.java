@@ -24,7 +24,7 @@ package br.unicamp.treplica.paxos;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -54,7 +54,7 @@ public class Acceptor {
      * @param message the message received.
      * @param sender the message sender.
      */
-    public void processMessage(PaxosMessage message, ProcessId sender) {
+    public void processMessage(PaxosMessage message, TransportId sender) {
         switch (message.getType()) {
         case PaxosMessage.NEXT_BALLOT:
             processNextBallot(message, sender);
@@ -75,7 +75,7 @@ public class Acceptor {
      * @param message the message received.
      * @param sender the message sender.
      */
-    private void processNextBallot(PaxosMessage message, ProcessId sender) {
+    private void processNextBallot(PaxosMessage message, TransportId sender) {
         PaxosMessage reply = 
             replyNextBallot(message.getDecreeNumber(), message.getBallotNumber());
         if (reply != null) {
@@ -119,7 +119,7 @@ public class Acceptor {
      * @param message the message received.
      * @param sender the message sender.
      */
-    private void processNextBallotInactive(PaxosMessage message, ProcessId sender) {
+    private void processNextBallotInactive(PaxosMessage message, TransportId sender) {
         Ledger ledger = secretary.getLedger();
         long firstDecree = message.getDecreeNumber();
         BallotNumber nextBallotInactive = ledger.getInactiveNextBallot(); 
@@ -162,7 +162,7 @@ public class Acceptor {
      * @param message the message received.
      * @param sender the message sender.
      */
-    private void processBeginBallot(PaxosMessage message, ProcessId sender) {
+    private void processBeginBallot(PaxosMessage message, TransportId sender) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballot = message.getBallotNumber();

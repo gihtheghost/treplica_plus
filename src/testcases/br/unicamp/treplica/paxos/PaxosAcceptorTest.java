@@ -25,10 +25,10 @@ import java.util.List;
 import java.util.Map;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
-import br.unicamp.treplica.common.TestProcessId;
+import br.unicamp.treplica.common.TransportId;
+import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
@@ -78,7 +78,7 @@ public class PaxosAcceptorTest extends TestCase {
         s.synchronousFlush();
         assertNull(t.popMemory());
         
-        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[][] {{69}});
+        Proposal p = new Proposal(new TestTransportId(2), 1, new byte[][] {{69}});
         Vote v = new Vote(b2, p);
         l.setPrevVote(0, v);
         
@@ -103,8 +103,8 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testNextBallotLargerBallot() throws TreplicaException {
         Acceptor acceptor = new Acceptor(s);
-        ProcessId p1 = new TestProcessId(1);
-        ProcessId p2 = new TestProcessId(2);
+        TransportId p1 = new TestTransportId(1);
+        TransportId p2 = new TestTransportId(2);
         BallotNumber b1 = new BallotNumber(p1, 5);
         BallotNumber b2 = new BallotNumber(p2, 23);
 
@@ -147,8 +147,8 @@ public class PaxosAcceptorTest extends TestCase {
         BallotNumber b5 = l.generateNextFastBallotNumber();
         BallotNumber b6 = l.generateNextFastBallotNumber();
         BallotNumber b7 = l.generateNextClassicBallotNumber();
-        Proposal p1 = new Proposal(new TestProcessId(1), 1, new byte[][] {{69}});
-        Proposal p2 = new Proposal(new TestProcessId(1), 2, new byte[][] {{42}});
+        Proposal p1 = new Proposal(new TestTransportId(1), 1, new byte[][] {{69}});
+        Proposal p2 = new Proposal(new TestTransportId(1), 2, new byte[][] {{42}});
         Vote v = new Vote(b1, p2);
         l.write(0, p1);
         l.setNextBallot(2, b1);
@@ -256,8 +256,8 @@ public class PaxosAcceptorTest extends TestCase {
      * response.
      */
     public void testNextBallotInactiveLargerBallot() throws TreplicaException {
-        ProcessId p1 = new TestProcessId(1);
-        ProcessId p2 = new TestProcessId(2);
+        TransportId p1 = new TestTransportId(1);
+        TransportId p2 = new TestTransportId(2);
         BallotNumber b1 = new BallotNumber(p1, 5, true);
         BallotNumber b2 = new BallotNumber(p2, 23, true);
         BallotNumber b3 = new BallotNumber(p1, 42, true);
@@ -314,12 +314,12 @@ public class PaxosAcceptorTest extends TestCase {
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         l.setInactiveNextBallot(b1);
         Acceptor acceptor = new Acceptor(s);
-        Proposal p1 = new Proposal(new TestProcessId(2), 1, new byte[][] {{69}});
-        Proposal p2 = new Proposal(new TestProcessId(3), 1, new byte[][] {{42}});
+        Proposal p1 = new Proposal(new TestTransportId(2), 1, new byte[][] {{69}});
+        Proposal p2 = new Proposal(new TestTransportId(3), 1, new byte[][] {{42}});
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b1,
                                           null, p1);
-        acceptor.processMessage(m, new TestProcessId(2));
+        acceptor.processMessage(m, new TestTransportId(2));
         s.synchronousFlush();
         Message reply = t.popMemory();
         assertEquals(t.getId(), reply.getSender());
@@ -331,7 +331,7 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(p1, m.getProposal());
 
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b1, null, p2);
-        acceptor.processMessage(m, new TestProcessId(3));
+        acceptor.processMessage(m, new TestTransportId(3));
         s.synchronousFlush();
         assertNull(t.popMemory());
         assertEquals(b1, l.getNextBallot(0));
@@ -339,7 +339,7 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(p1, l.getPrevVote(0).getProposal());
         
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b2, null, p1);
-        acceptor.processMessage(m, new TestProcessId(4));
+        acceptor.processMessage(m, new TestTransportId(4));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.VOTED, m.getType());
@@ -352,7 +352,7 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(p1, l.getPrevVote(0).getProposal());
         
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 1, b2, null, p2);
-        acceptor.processMessage(m, new TestProcessId(4));
+        acceptor.processMessage(m, new TestTransportId(4));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.VOTED, m.getType());
@@ -362,7 +362,7 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(p2, m.getProposal());
         
         m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 1, b1, null, p1);
-        acceptor.processMessage(m, new TestProcessId(5));
+        acceptor.processMessage(m, new TestTransportId(5));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
@@ -382,11 +382,11 @@ public class PaxosAcceptorTest extends TestCase {
     public void testBeginBallotNullNextBallot() throws TreplicaException {
         BallotNumber b = l.generateNextFastBallotNumber();
         Acceptor acceptor = new Acceptor(s);
-        Proposal p = new Proposal(new TestProcessId(2), 1, new byte[][] {{69}});
+        Proposal p = new Proposal(new TestTransportId(2), 1, new byte[][] {{69}});
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b,
                                           null, p);
-        acceptor.processMessage(m, new TestProcessId(2));
+        acceptor.processMessage(m, new TestTransportId(2));
         s.synchronousFlush();
         Message reply = t.popMemory();
         assertEquals(t.getId(), reply.getSender());

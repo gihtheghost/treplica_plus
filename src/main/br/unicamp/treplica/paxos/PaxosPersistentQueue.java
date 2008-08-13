@@ -26,12 +26,12 @@ import java.util.LinkedList;
 
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.StateManager;
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.Marshall;
 import br.unicamp.treplica.common.Message;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.common.Transport;
 
 /**
@@ -125,7 +125,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     /* (non-Javadoc)
      * @see ElectionClient#leaderChange(ProcessId)
      */
-    public void leaderChange(ProcessId newLeader)
+    public void leaderChange(TransportId newLeader)
             throws TreplicaIOException, TreplicaSerializationException {
         if (transport.getId().equals(newLeader)) {
             coordinator.activate();
@@ -174,7 +174,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
         private void processMessage(Message message)
                 throws TreplicaIOException, TreplicaSerializationException {
-            ProcessId sender = message.getSender();
+            TransportId sender = message.getSender();
             PaxosMessage payload = (PaxosMessage) message.getPayload();
             if (payload.getType() != PaxosMessage.LEADER) {
                 System.out.println("Received message: " + payload + " From: " + sender);

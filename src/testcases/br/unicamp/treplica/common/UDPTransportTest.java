@@ -22,7 +22,6 @@
 package br.unicamp.treplica.common;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 
@@ -31,18 +30,18 @@ public class UDPTransportTest extends TestCase {
     protected void setUp() {
     }
 
-    public void testProcessId() {
+    public void testTransportId() {
         byte[] address1 = {127, 0, 0, 1};
         byte[] address2 = {127, 0, 1, 0};
         
-        UDPProcessId id1
-            = new UDPProcessId(address1, 23);
-        UDPProcessId id2
-            = new UDPProcessId(address1, 5);
-        UDPProcessId id3
-            = new UDPProcessId(address2, 23);
-        UDPProcessId id4
-            = new UDPProcessId(address1, 23);
+        UDPTransportId id1
+            = new UDPTransportId(address1, 23);
+        UDPTransportId id2
+            = new UDPTransportId(address1, 5);
+        UDPTransportId id3
+            = new UDPTransportId(address2, 23);
+        UDPTransportId id4
+            = new UDPTransportId(address1, 23);
         
         assertEquals(address1, id1.getAddress());
         assertEquals(23, id1.getPort());
@@ -61,8 +60,8 @@ public class UDPTransportTest extends TestCase {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         
-        ProcessId id1 = t1.getId();
-        ProcessId id2 = t2.getId();
+        TransportId id1 = t1.getId();
+        TransportId id2 = t2.getId();
         assertFalse(id1.equals(id2));
         
         t1.sendMessage(new Integer(1), id2);
@@ -76,8 +75,8 @@ public class UDPTransportTest extends TestCase {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         UDPTransport t3 = new UDPTransport();
-        ProcessId id1 = t1.getId();
-        ProcessId id2 = t2.getId();
+        TransportId id1 = t1.getId();
+        TransportId id2 = t2.getId();
 
         t1.sendMessage(new Integer(2));
         Message m = t2.receiveMessage();

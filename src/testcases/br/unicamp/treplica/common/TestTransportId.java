@@ -21,19 +21,18 @@
 
 package br.unicamp.treplica.common;
 
-import br.unicamp.treplica.ProcessId;
 
 /**
- * This class implements a test process id. <p>
+ * This class implements a test transport id. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public class TestProcessId implements ProcessId {
+public class TestTransportId implements TransportId {
     private static final long serialVersionUID = -4244260791468811295L;
     
     private int id;
     
-    public TestProcessId(int id) {
+    public TestTransportId(int id) {
         this.id = id;
     }
 
@@ -41,7 +40,7 @@ public class TestProcessId implements ProcessId {
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
-        if (o instanceof TestProcessId) {
+        if (o instanceof TestTransportId) {
             return compareTo(o) == 0;
         }
         return false;
@@ -58,9 +57,9 @@ public class TestProcessId implements ProcessId {
      * @see java.lang.Comparable#compareTo(java.lang.Object)
      */
     public int compareTo(Object o) {
-        if (id > ((TestProcessId) o).id) {
+        if (id > ((TestTransportId) o).id) {
             return 1;
-        } else if (id < ((TestProcessId) o).id) {
+        } else if (id < ((TestTransportId) o).id) {
             return -1;
         }
         return 0;

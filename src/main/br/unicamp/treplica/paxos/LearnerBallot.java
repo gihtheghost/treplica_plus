@@ -24,7 +24,7 @@ package br.unicamp.treplica.paxos;
 import java.util.HashMap;
 import java.util.HashSet;
 
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.common.TransportId;
 
 /**
  * This class holds the volatile data about a ballot, from the point of view
@@ -57,7 +57,7 @@ public class LearnerBallot {
      * @param process the process who voted.
      * @param proposal the proposal it voted for.
      */
-    public void registerVoted(ProcessId process, Proposal proposal) {
+    public void registerVoted(TransportId process, Proposal proposal) {
         HashSet quorum = (HashSet) votes.get(proposal);
         if (quorum == null) {
             quorum = new HashSet();

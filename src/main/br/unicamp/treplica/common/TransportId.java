@@ -19,15 +19,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package br.unicamp.treplica;
+package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 
 /**
- * This interface represents a generic process id. Any concrete implementation
- * of process id has to be comparable (consistent with equals) to establish
- * a total order among the processes and it must be serializable so it can be
- * send inside messages. <p>
+ * This interface represents a transport id, used to identify an endpoint
+ * of a transport. Any concrete implementation of transport id has to be
+ * comparable (consistent with equals) to establish a total order among the
+ * endpoints and it must be serializable so it can be send inside messages. <p>
  * 
  * To create a comparable class fully consistent with equals it is necessary
  * to provide implementations for the <code>compareTo</code>,
@@ -35,6 +35,6 @@ import java.io.Serializable;
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public interface ProcessId extends Serializable, Comparable {
+public interface TransportId extends Serializable, Comparable {
 
 }
