@@ -27,23 +27,29 @@ import java.io.Serializable;
  * This class implements a message of the state machine. <p>
  */
 public class SMMessage implements Serializable {
-    private static final long serialVersionUID = 5522223923387427327L;
+    private static final long serialVersionUID = -1713433435326657753L;
     
+    private int id;
     private Action action;
-    private ProcessId id;
-    private int counter;
     
     /**
      * Creates a new state machine message. <p>
      * 
+     * @param id the id of this message.
      * @param action the action carried by this message.
-     * @param id the process id identifying this message.
-     * @param counter the sequential counter identifying this message.
      */
-    public SMMessage(Action action, ProcessId id, int counter) {
-        this.action = action;
+    public SMMessage(int id, Action action) {
         this.id = id;
-        this.counter = counter;
+        this.action = action;
+    }
+
+    /**
+     * Returns the id of this message. <p>
+     * 
+     * @return the id of this message.
+     */
+    public int getId() {
+        return id;
     }
 
     /**
@@ -53,24 +59,6 @@ public class SMMessage implements Serializable {
      */
     public Action getAction() {
         return action;
-    }
-
-    /**
-     * Returns the process id identifying this message. <p>
-     * 
-     * @return the process id identifying this message.
-     */
-    public ProcessId getId() {
-        return id;
-    }
-    
-    /**
-     * Returns the sequential counter identifying this message. <p>
-     * 
-     * @return the sequential counter identifying this message.
-     */
-    public int getCounter() {
-        return counter;
     }
 
 }

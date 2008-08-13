@@ -24,8 +24,6 @@ package br.unicamp.treplica;
 import java.io.Serializable;
 import java.util.LinkedList;
 
-import br.unicamp.treplica.common.TestProcessId;
-
 import junit.framework.TestCase;
 
 public class StateMachineTest extends TestCase {
@@ -47,8 +45,8 @@ public class StateMachineTest extends TestCase {
     public void testRecovery() throws TreplicaException {
         StringBuilder oldState = new StringBuilder("ab");
         LinkedList messages = new LinkedList();
-        messages.addLast(new SMMessage(new AppendAction("c"), new TestProcessId(23), 200));
-        messages.addLast(new SMMessage(new AppendAction("d"), new TestProcessId(23), 201));
+        messages.addLast(new SMMessage(200, new AppendAction("c")));
+        messages.addLast(new SMMessage(201, new AppendAction("d")));
         TestPersistentQueue queue = new TestPersistentQueue(oldState, messages);
         StateMachine sm = new StateMachine(new StringBuilder("a"), queue);
         sm.execute(new AppendAction("e"));

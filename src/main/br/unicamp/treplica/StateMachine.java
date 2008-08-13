@@ -23,6 +23,7 @@ package br.unicamp.treplica;
 
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.Random;
 
 import br.unicamp.treplica.common.UDPTransport;
 import br.unicamp.treplica.paxos.PaxosPersistentQueue;
@@ -40,7 +41,7 @@ public class StateMachine implements Runnable, StateManager {
 
     private PersistentQueue queue;
     private Serializable state;
-    private int lastMessage;
+    private Random random;
     private HashMap waiting;
     
     /**
@@ -61,7 +62,7 @@ public class StateMachine implements Runnable, StateManager {
         this.queue = queue;
         this.state = state;
         this.state = this.queue.bind(this);
-        lastMessage = 0;
+        random = new Random();
         waiting = new HashMap();
         Thread receiver = 
             new Thread(this, "StateMachine Receiver Thread");
@@ -96,13 +97,13 @@ public class StateMachine implements Runnable, StateManager {
      */
     public void execute(Action action)
             throws TreplicaIOException, TreplicaSerializationException {
-        int counter;
+        int id;
         Object monitor;
         synchronized (this) {
-            counter = lastMessage++;
-            monitor = createMonitor(counter);
+            id = random.nextInt();
+            monitor = createMonitor(id);
         }
-        SMMessage message = new SMMessage(action, queue.getId(), counter);
+        SMMessage message = new SMMessage(id, action);
         synchronized (monitor) {
             queue.enqueue(message);
             try {
@@ -141,15 +142,13 @@ public class StateMachine implements Runnable, StateManager {
             while (true) {
                 SMMessage message = (SMMessage) queue.dequeue();
                 executeOrdered(message.getAction());
-                if (queue.getId().equals(message.getId())) {
-                    Object monitor;
-                    synchronized (this) {
-                        monitor = destroyMonitor(message.getCounter());
-                    }
-                    if (monitor != null) {
-                        synchronized (monitor) {
-                            monitor.notify();
-                        }
+                Object monitor;
+                synchronized (this) {
+                    monitor = destroyMonitor(message.getId());
+                }
+                if (monitor != null) {
+                    synchronized (monitor) {
+                        monitor.notify();
                     }
                 }
             }
