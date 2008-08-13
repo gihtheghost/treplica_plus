@@ -78,7 +78,7 @@ public class PaxosAcceptorTest extends TestCase {
         s.synchronousFlush();
         assertNull(t.popMemory());
         
-        Proposal p = new Proposal(new TestTransportId(2), 1, new byte[][] {{69}});
+        Proposal p = new Proposal(1, new byte[][] {{69}});
         Vote v = new Vote(b2, p);
         l.setPrevVote(0, v);
         
@@ -147,8 +147,8 @@ public class PaxosAcceptorTest extends TestCase {
         BallotNumber b5 = l.generateNextFastBallotNumber();
         BallotNumber b6 = l.generateNextFastBallotNumber();
         BallotNumber b7 = l.generateNextClassicBallotNumber();
-        Proposal p1 = new Proposal(new TestTransportId(1), 1, new byte[][] {{69}});
-        Proposal p2 = new Proposal(new TestTransportId(1), 2, new byte[][] {{42}});
+        Proposal p1 = new Proposal(1, new byte[][] {{69}});
+        Proposal p2 = new Proposal(2, new byte[][] {{42}});
         Vote v = new Vote(b1, p2);
         l.write(0, p1);
         l.setNextBallot(2, b1);
@@ -314,8 +314,8 @@ public class PaxosAcceptorTest extends TestCase {
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         l.setInactiveNextBallot(b1);
         Acceptor acceptor = new Acceptor(s);
-        Proposal p1 = new Proposal(new TestTransportId(2), 1, new byte[][] {{69}});
-        Proposal p2 = new Proposal(new TestTransportId(3), 1, new byte[][] {{42}});
+        Proposal p1 = new Proposal(1, new byte[][] {{69}});
+        Proposal p2 = new Proposal(2, new byte[][] {{42}});
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b1,
                                           null, p1);
@@ -382,7 +382,7 @@ public class PaxosAcceptorTest extends TestCase {
     public void testBeginBallotNullNextBallot() throws TreplicaException {
         BallotNumber b = l.generateNextFastBallotNumber();
         Acceptor acceptor = new Acceptor(s);
-        Proposal p = new Proposal(new TestTransportId(2), 1, new byte[][] {{69}});
+        Proposal p = new Proposal(1, new byte[][] {{69}});
         
         PaxosMessage m = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, 0, b,
                                           null, p);

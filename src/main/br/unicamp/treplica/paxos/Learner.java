@@ -54,6 +54,7 @@ public class Learner {
     private HashMap pendingProposals;
     private int proposalWindowSize;
     private int proposalMaxSize;
+    private Random random;
     private HashMap pendingBallots;
     private LRUHashMap knownProposals;
     private int knownProposalsMaxSize;
@@ -86,6 +87,7 @@ public class Learner {
         pendingProposals = new HashMap();
         proposalWindowSize = 2;
         proposalMaxSize = 10000;
+        random = new Random();
         pendingBallots = new HashMap();
         knownProposalsMaxSize = proposalWindowSize * fastMajority * 2;
         knownProposals = new LRUHashMap(knownProposalsMaxSize);
@@ -277,8 +279,7 @@ public class Learner {
             for (int i = 0; i < messagesInProposal; i++) {
                 messages[i] = (byte[]) pendingMessages.removeFirst();
             }
-            Proposal proposal = new Proposal(secretary.getId(),
-                    new Random().nextLong(), messages);
+            Proposal proposal = new Proposal(random.nextInt(), messages);
             addPending(proposal, nextDecree);
             nextDecree = findNextDecree();
         }

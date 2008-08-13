@@ -23,56 +23,37 @@ package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.common.TransportId;
-
 /**
  * This class represents a proposal for some decree. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Proposal implements Serializable {
-    private static final long serialVersionUID = 1081065065845304412L;
-    
-    private TransportId id;
-    private long counter;
+    private static final long serialVersionUID = -5327313710584384472L;
+
+    private int id;
     private byte[][] messages;
 
     /**
-     * Creates a new proposal. A proposal is uniquely identified by the id
-     * of the proposing process and a serial counter. A proposal carries
-     * a list of application level messages that were locally ordered in
-     * the order they appear in the list. <p>
+     * Creates a new proposal. A proposal is uniquely identified by an 
+     * integer. A proposal carries a list of application level messages
+     * that were locally ordered in the order they appear in the list. <p>
      * 
-     * @param id the id of the proposing process.
-     * @param counter the counter of this proposal.
+     * @param id the id of the proposal.
      * @param messages the messages of this proposal.
-     * @throws NullPointerException if the process id is <code>null</code>. 
      */
-    public Proposal(TransportId id, long counter, byte[][] messages) {
-        if (id == null) {
-            throw new NullPointerException();
-        }
+    public Proposal(int id, byte[][] messages) {
         this.id = id;
-        this.counter = counter;
         this.messages = messages;
     }
 
     /**
-     * Returns the id of the proposing process. <p>
+     * Returns the id of the proposal. <p>
      * 
-     * @return the id of the proposing process.
+     * @return the id of the proposal.
      */
-    public TransportId getId() {
+    public int getId() {
         return id;
-    }
-
-    /**
-     * Returns the counter of this proposal. <p>
-     * 
-     * @return the counter of this proposal.
-     */
-    public long getCounter() {
-        return counter;
     }
 
     /**
@@ -90,7 +71,7 @@ public class Proposal implements Serializable {
     public boolean equals(Object o) {
         if (o instanceof Proposal) {
             Proposal proposal = (Proposal) o;
-            return counter == proposal.counter && id.equals(proposal.id);
+            return id == proposal.id;
         }
         return false;
     }
@@ -99,7 +80,7 @@ public class Proposal implements Serializable {
      * @see Object#hashCode()
      */
     public int hashCode() {
-        return (id.hashCode() << 16) + (int) counter;
+        return id;
     }
 
     /* (non-Javadoc)

@@ -96,54 +96,40 @@ public class PaxosDataStructuresTest extends TestCase {
     }
 
     public void testProposalEqualsHashCode() {
-        TransportId pid1 = new TestTransportId(1);
-        TransportId pid2 = new TestTransportId(2);
-        
-        Proposal p1 = new Proposal(pid1, 0, new byte[][] {{5}});
-        Proposal p2 = new Proposal(pid1, 1, new byte[][] {{23}});
-        Proposal p3 = new Proposal(pid2, 0, new byte[][] {{5}});
-        Proposal p4 = new Proposal(pid1, 0, new byte[][] {{23}});
-        Proposal p5 = new Proposal(pid1, 0, null);
+        Proposal p1 = new Proposal(0, new byte[][] {{5}});
+        Proposal p2 = new Proposal(1, new byte[][] {{5}});
+        Proposal p3 = new Proposal(0, new byte[][] {{5}});
+        Proposal p4 = new Proposal(0, null);
 
+        assertTrue(p1.equals(p3));
+        assertTrue(p3.equals(p1));
+        assertTrue(p1.hashCode() == p3.hashCode());
+        assertFalse(p1.equals(p2));
+        assertFalse(p1.hashCode() == p2.hashCode());
         assertTrue(p1.equals(p4));
         assertTrue(p4.equals(p1));
         assertTrue(p1.hashCode() == p4.hashCode());
-        assertFalse(p1.equals(p2));
-        assertFalse(p1.hashCode() == p2.hashCode());
-        assertFalse(p1.equals(p3));
-        assertFalse(p1.hashCode() == p3.hashCode());
-        assertTrue(p1.equals(p5));
-        assertTrue(p5.equals(p1));
-        assertTrue(p1.hashCode() == p5.hashCode());
     }
     
     public void testProposalNullArguments() {
         try {
-            new Proposal(new TestTransportId(1), 0, null);
+            new Proposal(0, null);
         } catch (NullPointerException e) {
             fail();
         }
-        try {
-            new Proposal(null, 0, null);
-        } catch (NullPointerException e) {
-            return;
-        }
-        fail();
     }
     
     public void testProposalToString() {
-        TransportId pid = new TestTransportId(1);
-        
-        new Proposal(pid, 0, new byte[][] {{23}}).toString();
-        new Proposal(pid, 0, null).toString();
+        assertEquals("0", new Proposal(0, new byte[][] {{23}}).toString());
+        assertEquals("0", new Proposal(0, null).toString());
     }
 
     public void testVoteEqualsHashCode() {
         TransportId pid = new TestTransportId(1);
         BallotNumber b1 = new BallotNumber(pid, 2);
         BallotNumber b2 = new BallotNumber(pid, 3);
-        Proposal p1 = new Proposal(pid, 0, new byte[][] {{5}});
-        Proposal p2 = new Proposal(pid, 1, new byte[][] {{23}});
+        Proposal p1 = new Proposal(1, new byte[][] {{5}});
+        Proposal p2 = new Proposal(2, new byte[][] {{23}});
 
         Vote v1 = new Vote(b1, p1);
         Vote v2 = new Vote(b1, p2);
@@ -181,14 +167,14 @@ public class PaxosDataStructuresTest extends TestCase {
         TransportId pid = new TestTransportId(1);
         
         new Vote(new BallotNumber(pid, 23),
-                 new Proposal(pid, 0, new byte[][] {{23}})).toString();
+                 new Proposal(0, new byte[][] {{23}})).toString();
         new Vote(new BallotNumber(pid, 23), null).toString();
     }
 
     public void testPaxosMessageToString() {
         TransportId pid = new TestTransportId(1);
         BallotNumber b = new BallotNumber(pid, 2);
-        Proposal p = new Proposal(pid, 0, new byte[][] {{5}});
+        Proposal p = new Proposal(0, new byte[][] {{5}});
         Vote v = new Vote(b, p);
         
         new PaxosMessage(PaxosMessage.ANY, 0, b, v, p).toString();

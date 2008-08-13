@@ -176,8 +176,7 @@ public class Acceptor {
             }
             ledger.setPrevVote(decreeNumber, vote);
             Proposal proposalReference = 
-                new Proposal(message.getProposal().getId(), 
-                             message.getProposal().getCounter(), null);
+                new Proposal(message.getProposal().getId(), null);
             PaxosMessage reply = new PaxosMessage(PaxosMessage.VOTED,
                     decreeNumber, ballot, null, proposalReference);
             secretary.queueMessage(reply);

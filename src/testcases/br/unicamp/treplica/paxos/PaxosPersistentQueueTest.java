@@ -85,9 +85,9 @@ public class PaxosPersistentQueueTest extends TestCase {
         TestTransport t = new TestTransport();
         Scribe scribe = new DiskScribe(new TestTransportId(10), testDir);
         Ledger ledger = scribe.getLedger();
-        ledger.write(0, new Proposal(t.getId(), 0, 
+        ledger.write(0, new Proposal(0, 
                 new byte[][] { Marshall.marshall("hello1") }));
-        ledger.write(1, new Proposal(t.getId(), 1, 
+        ledger.write(1, new Proposal(1, 
                 new byte[][] { Marshall.marshall("hello2") }));
         scribe.writeChanges(scribe.flushChanges());
         PersistentQueue paxos = 
