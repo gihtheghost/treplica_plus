@@ -196,13 +196,13 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                     acceptor.processMessage(payload, sender);
                     break;
                 case PaxosMessage.BEGIN_BALLOT:
-                    learner.processMessage(payload, sender);
+                    learner.processMessage(payload);
                     acceptor.processMessage(payload, sender);
                     break;
                 case PaxosMessage.ANY:
                 case PaxosMessage.VOTED:
                 case PaxosMessage.SUCCESS:
-                    learner.processMessage(payload, sender);
+                    learner.processMessage(payload);
                     break;
                 }
                 secretary.flush();

@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.Random;
 
 import br.unicamp.treplica.common.LRUHashMap;
-import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -104,9 +103,8 @@ public class Learner {
      * Processes a learner message received by the protocol. <p>
      * 
      * @param message the message received.
-     * @param sender the message sender.
      */
-    public void processMessage(PaxosMessage message, TransportId sender) {
+    public void processMessage(PaxosMessage message) {
         switch (message.getType()) {
         case PaxosMessage.ANY:
             processAny(message);
@@ -115,7 +113,7 @@ public class Learner {
             processBeginBallot(message);
             break;
         case PaxosMessage.VOTED:
-            processVoted(message, sender);
+            processVoted(message);
             break;
         case PaxosMessage.SUCCESS:
             processSuccess(message);
@@ -157,9 +155,8 @@ public class Learner {
      * learner. <p>
      * 
      * @param message the message received.
-     * @param sender the message sender.
      */
-    private void processVoted(PaxosMessage message, TransportId sender) {
+    private void processVoted(PaxosMessage message) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
@@ -180,7 +177,7 @@ public class Learner {
                 ballot = new LearnerBallot();
                 pendingBallotsForDecree.put(ballotNumber, ballot);
             }
-            ballot.registerVoted(sender, proposal);
+            ballot.registerVoted(message.getSender(), proposal);
             if ((ballotNumber.isFast() 
                  && ballot.getWinningQuorum() >= fastMajority)
                 || (! ballotNumber.isFast() 
