@@ -24,8 +24,6 @@ package br.unicamp.treplica.paxos;
 import java.util.HashMap;
 import java.util.HashSet;
 
-import br.unicamp.treplica.common.TransportId;
-
 /**
  * This class holds the volatile data about a ballot, from the point of view
  * of a coordinator. Specifically, it counts the LAST_VOTE messages received
@@ -131,8 +129,8 @@ public class CoordinatorBallot {
      * @param process the process who cast the last vote.
      * @param vote the last vote.
      */
-    public void registerLastVote(TransportId process, Vote vote) {
-        if (lastVoteQuorum.add(process)) {
+    public void registerLastVote(int process, Vote vote) {
+        if (lastVoteQuorum.add(new Integer(process))) {
             if (vote != null 
                 && (winningBallot == null 
                     || winningBallot.compareTo(vote.getBallotNumber()) < 0)) {
@@ -146,7 +144,7 @@ public class CoordinatorBallot {
                     quorum = new HashSet();
                     votes.put(vote.getProposal(), quorum);
                 }
-                quorum.add(process);
+                quorum.add(new Integer(process));
                 if (quorum.size() > winningBallotMostVoted) {
                     winningBallotMostVoted = quorum.size();
                     winningProposal = vote.getProposal();
