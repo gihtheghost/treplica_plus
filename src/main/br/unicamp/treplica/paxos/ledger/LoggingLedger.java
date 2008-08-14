@@ -75,6 +75,13 @@ public class LoggingLedger implements Ledger {
     }
     
     /* (non-Javadoc)
+     * @see Ledger#getPaxosId()
+     */
+    public int getPaxosId() {
+        return ledger.getPaxosId();
+    }
+
+    /* (non-Javadoc)
      * @see Ledger#getLastTried(long)
      */
     public BallotNumber getLastTried(long decreeNumber) {

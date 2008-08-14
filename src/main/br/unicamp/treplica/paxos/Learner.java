@@ -192,9 +192,8 @@ public class Learner {
                      pendingProposals.containsKey(new Long(decreeNumber))) {
                     Proposal pending =
                         (Proposal) pendingProposals.get(new Long(decreeNumber));
-                    PaxosMessage reply = 
-                        new PaxosMessage(PaxosMessage.PASS, decreeNumber,
-                                         null, null, pending);
+                    PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
+                            PaxosMessage.PASS, decreeNumber, null, null, pending);
                     secretary.queueMessage(reply);
                 }
             }
@@ -317,11 +316,12 @@ public class Learner {
         if (any != null && (any.getDecreeNumber() <= nextDecree) &&
             (inactiveNextBallot == null ||
              ! (any.getBallotNumber().compareTo(inactiveNextBallot) < 0))) {
-            request = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, nextDecree,
-                                       any.getBallotNumber(), null, proposal);
+            request = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.BEGIN_BALLOT, nextDecree,
+                    any.getBallotNumber(), null, proposal);
         } else {
-            request = new PaxosMessage(PaxosMessage.PASS, nextDecree, null,
-                                       null, proposal);
+            request = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.PASS, nextDecree, null, null, proposal);
         }
         secretary.queueMessage(request);
     }
@@ -386,8 +386,8 @@ public class Learner {
         for (long i = nextToDeliver; i < ledger.lastDecidedDecree(); i++) {
             if (!ledger.isDecided(i) && 
                 !pendingProposals.containsKey(new Long(i))) {
-                PaxosMessage message = 
-                    new PaxosMessage(PaxosMessage.PASS, i, null, null, null);
+                PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
+                        PaxosMessage.PASS, i, null, null, null);
                 secretary.queueMessage(message);
             }
         }
@@ -402,9 +402,8 @@ public class Learner {
             Map.Entry entry = (Map.Entry) i.next();
             long decreeNumber = ((Long) entry.getKey()).longValue();
             Proposal proposal = (Proposal) entry.getValue();
-            PaxosMessage message =
-                new PaxosMessage(PaxosMessage.PASS, decreeNumber, null, 
-                                 null, proposal);
+            PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.PASS, decreeNumber, null, null, proposal);
             secretary.queueMessage(message);
         }
     }

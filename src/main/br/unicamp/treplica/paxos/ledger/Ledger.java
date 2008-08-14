@@ -36,6 +36,13 @@ public interface Ledger {
     public static final long FIRST_COUNTER = 0;
 
     /**
+     * Returns the unique Paxos id of this ledger. <p>
+     * 
+     * @return the unique Paxos id of this ledger.
+     */
+    int getPaxosId();
+
+    /**
      * Returns the last ballot the owner of this ledger has initiated for a
      * specified decree. If the decree isn't active, this method should
      * return the same ballot as the <code>getInactiveLastTried()</code>
@@ -45,7 +52,7 @@ public interface Ledger {
      * @return the last ballot number the owner of this ledger has initiated.
      * @see Ledger#getInactiveLastTried()
      */
-    public abstract BallotNumber getLastTried(long decreeNumber);
+    BallotNumber getLastTried(long decreeNumber);
 
     /**
      * Registers the last ballot the owner of this ledger has initiated for a
@@ -54,7 +61,7 @@ public interface Ledger {
      * @param decreeNumber the decree number.
      * @param ballot the ballot number.
      */
-    public abstract void setLastTried(long decreeNumber, BallotNumber ballot);
+    void setLastTried(long decreeNumber, BallotNumber ballot);
 
     /**
      * Returns the last ballot the owner of this ledger has initiated for
@@ -62,7 +69,7 @@ public interface Ledger {
      * 
      * @return the last ballot number the owner of this ledger has initiated.
      */
-    public abstract BallotNumber getInactiveLastTried();
+    BallotNumber getInactiveLastTried();
 
     /**
      * Registers the last ballot the owner of this ledger has initiated for
@@ -70,7 +77,7 @@ public interface Ledger {
      * 
      * @param ballot the ballot number.
      */
-    public abstract void setInactiveLastTried(BallotNumber ballot);
+    void setInactiveLastTried(BallotNumber ballot);
 
     /**
      * Returns the current ballot the owner of this ledger has promised to vote,
@@ -82,7 +89,7 @@ public interface Ledger {
      * @return the ballot number the owner of this ledger has promised to vote.
      * @see Ledger#getInactiveNextBallot()
      */
-    public abstract BallotNumber getNextBallot(long decreeNumber);
+    BallotNumber getNextBallot(long decreeNumber);
 
     /**
      * Registers the current ballot the owner of this ledger has promised to vote,
@@ -91,7 +98,7 @@ public interface Ledger {
      * @param decreeNumber the decree number.
      * @param ballot the ballot number.
      */
-    public abstract void setNextBallot(long decreeNumber, BallotNumber ballot);
+    void setNextBallot(long decreeNumber, BallotNumber ballot);
 
     /**
      * Returns the current ballot the owner of this ledger has promised to vote,
@@ -99,7 +106,7 @@ public interface Ledger {
      * 
      * @return the current ballot number the owner of this ledger has promised to vote.
      */
-    public abstract BallotNumber getInactiveNextBallot();
+    BallotNumber getInactiveNextBallot();
 
     /**
      * Registers the current ballot the owner of this ledger has promised to vote,
@@ -107,7 +114,7 @@ public interface Ledger {
      * 
      * @param ballot the ballot number.
      */
-    public abstract void setInactiveNextBallot(BallotNumber ballot);
+    void setInactiveNextBallot(BallotNumber ballot);
 
     /**
      * Returns the last vote the owner of this ledger has cast for a
@@ -118,7 +125,7 @@ public interface Ledger {
      *         <code>null</code> if no vote was cast or if the decree
      *         is inactive.
      */
-    public abstract Vote getPrevVote(long decreeNumber);
+    Vote getPrevVote(long decreeNumber);
 
     /**
      * Registers the last vote the owner of this ledger has cast for a
@@ -127,7 +134,7 @@ public interface Ledger {
      * @param decreeNumber the decree number.
      * @param vote the vote.
      */
-    public abstract void setPrevVote(long decreeNumber, Vote vote);
+    void setPrevVote(long decreeNumber, Vote vote);
 
     /**
      * Returns the winning proposal for a decree. This method returns 
@@ -142,7 +149,7 @@ public interface Ledger {
      *         is inactive or if the <code>null</code> proposal was decided.
      * @see Ledger#isDecided(long)
      */
-    public abstract Proposal read(long decreeNumber);
+    Proposal read(long decreeNumber);
 
     /**
      * Registers the winning vote for a decree. If the decree isn't active,
@@ -151,7 +158,7 @@ public interface Ledger {
      * @param decreeNumber the decree number.
      * @param proposal the winning proposal.
      */
-    public abstract void write(long decreeNumber, Proposal proposal);
+    void write(long decreeNumber, Proposal proposal);
 
     /**
      * Generates a unique classic ballot number higher than all ballots created
@@ -159,7 +166,7 @@ public interface Ledger {
      * 
      * @return a unique classic ballot number.
      */
-    public abstract BallotNumber generateNextClassicBallotNumber();
+    BallotNumber generateNextClassicBallotNumber();
 
     /**
      * Generates a unique fast ballot number higher than all ballots created
@@ -167,7 +174,7 @@ public interface Ledger {
      * 
      * @return a unique fast ballot number.
      */
-    public abstract BallotNumber generateNextFastBallotNumber();
+    BallotNumber generateNextFastBallotNumber();
 
     /**
      * Ensures that the next ballot number generated will be higher than all
@@ -175,28 +182,28 @@ public interface Ledger {
      * 
      * @param ballot the reference ballot. 
      */
-    public abstract void ensureHigherBallotNumber(BallotNumber ballot);
+    void ensureHigherBallotNumber(BallotNumber ballot);
 
     /**
      * Returns the number of the active decree with the highest number. <p>
      *  
      * @return the number of the active decree with the highest number.
      */
-    public abstract long lastActiveDecree();
+    long lastActiveDecree();
 
     /**
      * Returns the number of the undecided decree with the lowest number. <p>
      * 
      * @return the number of the undecided decree with the lowest number.
      */
-    public abstract long firstUndecidedDecree();
+    long firstUndecidedDecree();
 
     /**
      * Returns the number of the decided decree with the highest number. <p>
      * 
      * @return the number of the decided decree with the highest number.
      */
-    public abstract long lastDecidedDecree();
+    long lastDecidedDecree();
 
     /**
      * Indicates if a decree is active. <p>
@@ -205,7 +212,7 @@ public interface Ledger {
      * @return <code>true</code> if the decree is active;
      *         <code>false</code> otherwise.
      */
-    public abstract boolean isActive(long decreeNumber);
+    boolean isActive(long decreeNumber);
 
     /**
      * Indicates if a decree is decided. <p>
@@ -214,6 +221,6 @@ public interface Ledger {
      * @return <code>true</code> if the decree is decided;
      *         <code>false</code> otherwise.
      */
-    public abstract boolean isDecided(long decreeNumber);
+    boolean isDecided(long decreeNumber);
 
 }

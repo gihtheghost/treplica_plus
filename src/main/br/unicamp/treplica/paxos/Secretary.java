@@ -95,12 +95,12 @@ public class Secretary  {
     }
     
     /**
-     * Returns the unique id of the transport used by this secretary. <p>
+     * Returns the unique Paxos id of the ledger used by this secretary. <p>
      * 
-     * @return the unique id of the transport.
+     * @return the unique Paxos id of the ledger.
      */
-    public TransportId getId() {
-        return transport.getId();
+    public int getPaxosId() {
+        return getLedger().getPaxosId();
     }
     
     /**

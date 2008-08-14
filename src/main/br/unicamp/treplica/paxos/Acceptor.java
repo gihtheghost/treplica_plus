@@ -100,11 +100,12 @@ public class Acceptor {
         PaxosMessage reply = null;
         if (nextBallot == null || nextBallot.compareTo(ballot) < 0) {
             ledger.setNextBallot(decree, ballot);
-            reply = new PaxosMessage(PaxosMessage.LAST_VOTE, decree, ballot,
+            reply = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.LAST_VOTE, decree, ballot, 
                     ledger.getPrevVote(decree), null);
         } else if (nextBallot.getPaxosId() != ballot.getPaxosId()) {
-            reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
-                    decree, nextBallot, null, null);
+            reply = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.LARGER_BALLOT, decree, nextBallot, null, null);
         }
         return reply;
     }
@@ -130,8 +131,9 @@ public class Acceptor {
             for (long i = firstDecree; i <= ledger.lastActiveDecree(); i++) {
                 if (ledger.isDecided(i)) {
                     PaxosMessage reply =
-                        new PaxosMessage(PaxosMessage.SUCCESS, i, null, null,
-                                         ledger.read(i));
+                        new PaxosMessage(secretary.getPaxosId(),
+                                PaxosMessage.SUCCESS, i, null, null, 
+                                ledger.read(i));
                     messages.add(reply);
                 } else if (ledger.isActive(i)) {
                     PaxosMessage reply =
@@ -143,14 +145,15 @@ public class Acceptor {
             }
             HashMap extraData = new HashMap();
             extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
-            PaxosMessage reply = new PaxosMessage(PaxosMessage.LAST_VOTE_INACTIVE,
-                    Ledger.NULL_COUNTER, message.getBallotNumber(), null,
-                    null, extraData);
+            PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.LAST_VOTE_INACTIVE, Ledger.NULL_COUNTER,
+                    message.getBallotNumber(), null, null, extraData);
             secretary.queueMessage(reply, sender);
         } else if (nextBallotInactive.getPaxosId() != 
                    message.getBallotNumber().getPaxosId()) {
-            PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
-                Ledger.NULL_COUNTER, nextBallotInactive, null, null);
+            PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+                    nextBallotInactive, null, null);
             secretary.queueMessage(reply, sender);
         }
     }
@@ -178,12 +181,14 @@ public class Acceptor {
             ledger.setPrevVote(decreeNumber, vote);
             Proposal proposalReference = 
                 new Proposal(message.getProposal().getId(), null);
-            PaxosMessage reply = new PaxosMessage(PaxosMessage.VOTED,
-                    decreeNumber, ballot, null, proposalReference);
+            PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.VOTED, decreeNumber, ballot, null,
+                    proposalReference);
             secretary.queueMessage(reply);
         } else if (nextBallot != null && nextBallot.compareTo(ballot) > 0) {
-            PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
-                    decreeNumber, nextBallot, null, null);
+            PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.LARGER_BALLOT, decreeNumber, nextBallot, null,
+                    null);
             secretary.queueMessage(reply, sender);
         }
     }

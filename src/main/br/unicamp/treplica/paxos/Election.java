@@ -23,7 +23,6 @@ package br.unicamp.treplica.paxos;
 
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -45,7 +44,8 @@ public class Election  {
     protected Secretary secretary;
     protected int delta;
     protected ElectionClient client;
-    protected TransportId leader;
+    protected int leader;
+    protected boolean knowsLeader;
     protected long leaderTimestamp;
 
     /**
@@ -60,35 +60,50 @@ public class Election  {
         this.secretary = secretary;
         this.delta = delta;
         this.client = client;
-        leader = null;
+        leader = 0;
+        knowsLeader = false;
         leaderTimestamp = System.currentTimeMillis();
     }
     
     /**
-     * Returns the current leader. <p>
+     * Returns the current leader. However, this instance of the election
+     * service might not know of any leader yet, so it is necessary to check
+     * if a leader has been elected by calling <code>knowsLeader()</code>. <p>
      * 
-     * @return the current leader; <code>null</code> if no leader is elected
-     *         yet.
+     * @return the current leader.
+     * @see Election#knowsLeader()
      */
-    public TransportId getLeader() {
+    public int getLeader() {
         return leader;
     }
+    
+    /**
+     * Indicates if this instance knows a leader. <p>
+     * 
+     * @return <code>true</code> if this instance knows a leader;
+     *         <code>false</code> otherwise.
+     */
+    public boolean knowsLeader() {
+        return knowsLeader;
+    }
+    
 
     /**
      * Processes a leader election message received by the protocol. <p>
      * 
-     * @param sender the sender.
+     * @param message the message received.
      * @throws TreplicaSerializationException if a serialization error occurs.
      * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processMessage(TransportId sender)
+    public void processMessage(PaxosMessage message)
             throws TreplicaIOException, TreplicaSerializationException {
-        if ((leader == null && sender.compareTo(secretary.getId()) > 0)
-                || (leader != null && sender.compareTo(leader) > 0)) {
-            leader = sender;
+        if ((!knowsLeader && message.getSender() > secretary.getPaxosId())
+                || (knowsLeader && message.getSender() > leader)) {
+            leader = message.getSender();
+            knowsLeader = true;
             client.leaderChange(leader);
         }
-        if (sender.equals(leader)) {
+        if (message.getSender() == leader) {
             leaderTimestamp = System.currentTimeMillis();
         }
     }
@@ -103,13 +118,14 @@ public class Election  {
      */
     public void processTick()
             throws TreplicaIOException, TreplicaSerializationException {
-        if (secretary.getId().equals(leader)) {
+        if (secretary.getPaxosId() == leader) {
             PaxosMessage message =
-                new PaxosMessage(PaxosMessage.LEADER, Ledger.NULL_COUNTER,
-                                 null, null, null);
+                new PaxosMessage(secretary.getPaxosId(), PaxosMessage.LEADER,
+                        Ledger.NULL_COUNTER, null, null, null);
             secretary.queueMessage(message);
         } else if ((System.currentTimeMillis() - leaderTimestamp) > delta) {
-            leader = secretary.getId();
+            leader = secretary.getPaxosId();
+            knowsLeader = true;
             client.leaderChange(leader);
         }
     }

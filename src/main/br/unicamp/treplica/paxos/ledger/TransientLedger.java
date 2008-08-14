@@ -59,6 +59,14 @@ public class TransientLedger implements Ledger {
         lastDecidedDecree = NULL_COUNTER;
     }
 
+    
+    /* (non-Javadoc)
+     * @see Ledger#getPaxosId()
+     */
+    public int getPaxosId() {
+        return paxosId;
+    }
+
     /* (non-Javadoc)
      * @see Ledger#getLastTried(long)
      */

@@ -126,9 +126,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     /* (non-Javadoc)
      * @see ElectionClient#leaderChange(ProcessId)
      */
-    public void leaderChange(TransportId newLeader)
+    public void leaderChange(int newLeader)
             throws TreplicaIOException, TreplicaSerializationException {
-        if (transport.getId().equals(newLeader)) {
+        if (secretary.getPaxosId() == newLeader) {
             coordinator.activate();
         } else {
             coordinator.deactivate();
@@ -183,7 +183,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             synchronized (secretary) {
                 switch (payload.getType()) {
                 case PaxosMessage.LEADER:
-                    election.processMessage(sender);
+                    election.processMessage(payload);
                     break;
                 case PaxosMessage.PASS:
                 case PaxosMessage.LAST_VOTE:
