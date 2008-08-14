@@ -37,7 +37,7 @@ public class PaxosElectionTest extends TestCase {
     
     protected void setUp() {
         t = new TestTransport();
-        s = new Secretary(new TestScribe(t.getId()), t, null);
+        s = new Secretary(new TestScribe(10), t, null);
         ec = new Client();
         e = new Election(s, 10, ec);
     }

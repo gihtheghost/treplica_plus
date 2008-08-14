@@ -102,7 +102,7 @@ public class Acceptor {
             ledger.setNextBallot(decree, ballot);
             reply = new PaxosMessage(PaxosMessage.LAST_VOTE, decree, ballot,
                     ledger.getPrevVote(decree), null);
-        } else if (! nextBallot.getId().equals(ballot.getId())) {
+        } else if (nextBallot.getPaxosId() != ballot.getPaxosId()) {
             reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
                     decree, nextBallot, null, null);
         }
@@ -147,7 +147,8 @@ public class Acceptor {
                     Ledger.NULL_COUNTER, message.getBallotNumber(), null,
                     null, extraData);
             secretary.queueMessage(reply, sender);
-        } else if (! nextBallotInactive.getId().equals(message.getBallotNumber().getId())) {
+        } else if (nextBallotInactive.getPaxosId() != 
+                   message.getBallotNumber().getPaxosId()) {
             PaxosMessage reply = new PaxosMessage(PaxosMessage.LARGER_BALLOT,
                 Ledger.NULL_COUNTER, nextBallotInactive, null, null);
             secretary.queueMessage(reply, sender);

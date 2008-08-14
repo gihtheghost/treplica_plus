@@ -24,7 +24,6 @@ package br.unicamp.treplica.paxos.ledger;
 import java.util.LinkedList;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
 import br.unicamp.treplica.paxos.Vote;
@@ -34,11 +33,11 @@ public class PaxosLoggingLedgerTest extends TestCase {
     LoggingLedger l;
     
     protected void setUp() {
-        l = new LoggingLedger(new TestTransportId(1));
+        l = new LoggingLedger(1);
     }
 
     public void testFlushLog() {
-        BallotNumber b = new BallotNumber(new TestTransportId(1), 23);
+        BallotNumber b = new BallotNumber(1, 23);
         
         LinkedList log = l.flushLog();
         assertEquals(0, log.size());
@@ -51,12 +50,12 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
 
     public void testReplayLog() {
-        BallotNumber b = new BallotNumber(new TestTransportId(1), 23);
+        BallotNumber b = new BallotNumber(1, 23);
         l.setInactiveLastTried(b);
         l.setLastTried(0, b);
         LinkedList log = l.flushLog();
         
-        LoggingLedger copy = new LoggingLedger(new TestTransportId(1));
+        LoggingLedger copy = new LoggingLedger(1);
         copy.replayLog(log);
         assertEquals(b, copy.getInactiveLastTried());
         assertEquals(b, copy.getLastTried(0));
@@ -81,8 +80,8 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
     
     public void testGenerateBallotWithReference() {
-        BallotNumber b1 = new BallotNumber(new TestTransportId(3), 7);
-        BallotNumber b2 = new BallotNumber(new TestTransportId(2), 23);
+        BallotNumber b1 = new BallotNumber(1, 7);
+        BallotNumber b2 = new BallotNumber(2, 23);
         
         l.ensureHigherBallotNumber(b1);
         assertTrue(b1.compareTo(l.generateNextClassicBallotNumber()) < 0);
@@ -98,8 +97,8 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
 
     public void testLastTried() {
-        BallotNumber b1 = new BallotNumber(new TestTransportId(1), 23);
-        BallotNumber b2 = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b1 = new BallotNumber(1, 23);
+        BallotNumber b2 = new BallotNumber(1, 42);
         
         l.setLastTried(1, b1);
         assertEquals(b1, l.getLastTried(1));
@@ -114,8 +113,8 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
     
     public void testInactiveLastTried() {
-        BallotNumber b1 = new BallotNumber(new TestTransportId(1), 23);
-        BallotNumber b2 = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b1 = new BallotNumber(1, 23);
+        BallotNumber b2 = new BallotNumber(1, 42);
 
         l.setInactiveLastTried(b1);
         assertEquals(b1, l.getInactiveLastTried());
@@ -136,8 +135,8 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
     
     public void testNextBallot() {
-        BallotNumber b1 = new BallotNumber(new TestTransportId(1), 23);
-        BallotNumber b2 = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b1 = new BallotNumber(1, 23);
+        BallotNumber b2 = new BallotNumber(1, 42);
         
         l.setNextBallot(1, b1);
         assertEquals(b1, l.getNextBallot(1));
@@ -152,8 +151,8 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
     
     public void testInactiveNextBallot() {
-        BallotNumber b1 = new BallotNumber(new TestTransportId(1), 23);
-        BallotNumber b2 = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b1 = new BallotNumber(1, 23);
+        BallotNumber b2 = new BallotNumber(1, 42);
 
         l.setInactiveNextBallot(b1);
         assertEquals(b1, l.getInactiveNextBallot());
@@ -174,7 +173,7 @@ public class PaxosLoggingLedgerTest extends TestCase {
     }
 
     public void testPrevVote() {
-        BallotNumber b = new BallotNumber(new TestTransportId(1), 23);
+        BallotNumber b = new BallotNumber(1, 23);
         Vote v1 = new Vote(b, new Proposal(1, new byte[][] {{69}}));
         Vote v2 = new Vote(b, new Proposal(2, new byte[][] {{42}}));
 

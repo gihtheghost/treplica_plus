@@ -45,15 +45,15 @@ public class PaxosCoordinatorTest extends TestCase {
     
     protected void setUp() {
         t = new TestTransport();
-        s = new Secretary(new TestScribe(t.getId()), t, null);
+        s = new Secretary(new TestScribe(10), t, null);
         l = s.getLedger();
     }
 
     public void testLastVoteCountingClassic() throws InterruptedException {
         CoordinatorBallot b = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, null);
-        BallotNumber b1 = new BallotNumber(new TestTransportId(1), 23);
-        BallotNumber b2 = new BallotNumber(new TestTransportId(1), 5);
-        BallotNumber b3 = new BallotNumber(new TestTransportId(2), 23);
+        BallotNumber b1 = new BallotNumber(1, 23);
+        BallotNumber b2 = new BallotNumber(1, 5);
+        BallotNumber b3 = new BallotNumber(2, 23);
         Proposal p1 = new Proposal(1, APP_MESSAGES_1);
         Proposal p2 = new Proposal(2, APP_MESSAGES_2);
         Proposal p3 = new Proposal(3, APP_MESSAGES_3);
@@ -86,8 +86,8 @@ public class PaxosCoordinatorTest extends TestCase {
     
     public void testLastVoteCountingClassicWithNullProposal() {
         CoordinatorBallot b = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, null);
-        BallotNumber b1 = new BallotNumber(new TestTransportId(1), 5);
-        BallotNumber b2 = new BallotNumber(new TestTransportId(1), 23);
+        BallotNumber b1 = new BallotNumber(1, 5);
+        BallotNumber b2 = new BallotNumber(1, 23);
         Proposal p1 = new Proposal(1, APP_MESSAGES_1);
         Vote v1 = new Vote(b1, p1);
         Vote v2 = new Vote(b2, null);
@@ -104,8 +104,8 @@ public class PaxosCoordinatorTest extends TestCase {
     
     public void testLastVoteCountingFast() {
         CoordinatorBallot b = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, null);
-        BallotNumber b1 = new BallotNumber(new TestTransportId(1), 5);
-        BallotNumber b2 = new BallotNumber(new TestTransportId(2), 23, true);
+        BallotNumber b1 = new BallotNumber(1, 5);
+        BallotNumber b2 = new BallotNumber(2, 23, true);
         Proposal p1 = new Proposal(1, APP_MESSAGES_1);
         Proposal p2 = new Proposal(2, APP_MESSAGES_2);
         Proposal p3 = new Proposal(3, APP_MESSAGES_3);
@@ -135,7 +135,7 @@ public class PaxosCoordinatorTest extends TestCase {
     
     public void testLastVoteCountingFastWithNullProposal() {
         CoordinatorBallot b = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, null);
-        BallotNumber bn = new BallotNumber(new TestTransportId(2), 23, true);
+        BallotNumber bn = new BallotNumber(2, 23, true);
         Proposal p = new Proposal(1, APP_MESSAGES_1);
         Vote v1 = new Vote(bn, p);
         Vote v2 = new Vote(bn, null);
@@ -726,7 +726,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLargerBallotClassic1()
             throws TreplicaException, InterruptedException {
-        BallotNumber b = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b = new BallotNumber(1, 42);
         Coordinator coordinator = new Coordinator(s, 2, 3, 10, false);
         coordinator.activate();
         s.synchronousFlush();
@@ -769,7 +769,7 @@ public class PaxosCoordinatorTest extends TestCase {
      */
     public void testActivationLargerBallotFast1()
             throws TreplicaException, InterruptedException {
-        BallotNumber b = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b = new BallotNumber(1, 42);
         Coordinator coordinator = new Coordinator(s, 2, 3, 10, true);
         coordinator.activate();
         s.synchronousFlush();
@@ -816,7 +816,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * ballot message is received, the activation processes is restarted.
      */
     public void testActivationLargerBallotClassic2() throws TreplicaException {
-        BallotNumber b = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b = new BallotNumber(1, 42);
         Coordinator coordinator = new Coordinator(s, 2, 3, 1000, false);
         coordinator.activate();
         s.synchronousFlush();
@@ -850,7 +850,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * ballot message is received, the activation processes is restarted.
      */
     public void testActivationLargerBallotFast2() throws TreplicaException {
-        BallotNumber b = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b = new BallotNumber(1, 42);
         Coordinator coordinator = new Coordinator(s, 2, 3, 1000, true);
         coordinator.activate();
         s.synchronousFlush();
@@ -1219,7 +1219,7 @@ public class PaxosCoordinatorTest extends TestCase {
      * (tested above) should re-start activation.
      */
     public void testLargerBallot() throws TreplicaException {
-        BallotNumber b = new BallotNumber(new TestTransportId(1), 42);
+        BallotNumber b = new BallotNumber(1, 42);
         Proposal p = new Proposal(1, APP_MESSAGES_1);
         Coordinator coordinator = activate(t, s, 2, 3, 1000, true);
         

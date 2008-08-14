@@ -23,7 +23,6 @@ package br.unicamp.treplica.paxos.ledger;
 
 import java.util.ArrayList;
 
-import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
 import br.unicamp.treplica.paxos.Vote;
@@ -35,7 +34,7 @@ import br.unicamp.treplica.paxos.Vote;
  */
 public class TransientLedger implements Ledger {
 
-    private TransportId id;
+    private int paxosId;
     private long nextBallotCounter;
     private ArrayList decrees;
     private BallotNumber inactiveLastTried;
@@ -47,10 +46,10 @@ public class TransientLedger implements Ledger {
     /**
      * Creates a new ledger. <p>
      * 
-     * @param id this process id, used to create ballots.
+     * @param paxosId the id of this Paxos instance, used to create ballots.
      */
-    public TransientLedger(TransportId id) {
-        this.id = id;
+    public TransientLedger(int paxosId) {
+        this.paxosId = paxosId;
         nextBallotCounter = Ledger.FIRST_COUNTER;
         decrees = new ArrayList();
         inactiveLastTried = null;
@@ -182,14 +181,14 @@ public class TransientLedger implements Ledger {
      * @see Ledger#generateNextClassicBallotNumber()
      */
     public BallotNumber generateNextClassicBallotNumber() {
-        return new BallotNumber(id, nextBallotCounter++);
+        return new BallotNumber(paxosId, nextBallotCounter++);
     }
     
     /* (non-Javadoc)
      * @see Ledger#generateNextFastBallotNumber()
      */
     public BallotNumber generateNextFastBallotNumber() {
-        return new BallotNumber(id, nextBallotCounter++, true);
+        return new BallotNumber(paxosId, nextBallotCounter++, true);
     }
     
     /* (non-Javadoc)

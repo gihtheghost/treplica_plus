@@ -23,6 +23,7 @@ package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
 import java.util.LinkedList;
+import java.util.Random;
 
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.StateManager;
@@ -71,7 +72,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
         this.transport = transport;
-        DiskScribe scribe = new DiskScribe(transport.getId(), directory);
+        DiskScribe scribe = new DiskScribe(new Random().nextInt(), directory);
         secretary = new Secretary(scribe, transport, messageQueue);
         election = new Election(secretary, 2 * roundtrip, this);
         coordinator = new Coordinator(secretary, classicMajority, fastMajority,

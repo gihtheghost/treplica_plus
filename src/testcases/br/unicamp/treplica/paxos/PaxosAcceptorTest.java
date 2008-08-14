@@ -40,7 +40,7 @@ public class PaxosAcceptorTest extends TestCase {
     
     protected void setUp() {
         t = new TestTransport();
-        s = new Secretary(new TestScribe(t.getId()), t, null);
+        s = new Secretary(new TestScribe(10), t, null);
         l = s.getLedger();
     }
 
@@ -103,10 +103,9 @@ public class PaxosAcceptorTest extends TestCase {
      */
     public void testNextBallotLargerBallot() throws TreplicaException {
         Acceptor acceptor = new Acceptor(s);
-        TransportId p1 = new TestTransportId(1);
         TransportId p2 = new TestTransportId(2);
-        BallotNumber b1 = new BallotNumber(p1, 5);
-        BallotNumber b2 = new BallotNumber(p2, 23);
+        BallotNumber b1 = new BallotNumber(1, 5);
+        BallotNumber b2 = new BallotNumber(2, 23);
 
         PaxosMessage m = new PaxosMessage(PaxosMessage.NEXT_BALLOT, 0, b2,
                                           null, null);
@@ -256,11 +255,10 @@ public class PaxosAcceptorTest extends TestCase {
      * response.
      */
     public void testNextBallotInactiveLargerBallot() throws TreplicaException {
-        TransportId p1 = new TestTransportId(1);
         TransportId p2 = new TestTransportId(2);
-        BallotNumber b1 = new BallotNumber(p1, 5, true);
-        BallotNumber b2 = new BallotNumber(p2, 23, true);
-        BallotNumber b3 = new BallotNumber(p1, 42, true);
+        BallotNumber b1 = new BallotNumber(1, 5, true);
+        BallotNumber b2 = new BallotNumber(2, 23, true);
+        BallotNumber b3 = new BallotNumber(1, 42, true);
         l.setNextBallot(5, b3);
         Acceptor acceptor = new Acceptor(s);
 

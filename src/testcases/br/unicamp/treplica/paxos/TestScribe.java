@@ -25,7 +25,6 @@ import java.util.LinkedList;
 import java.util.List;
 
 import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 import br.unicamp.treplica.paxos.ledger.TransientLedger;
 
@@ -39,8 +38,8 @@ public class TestScribe implements Scribe {
 
     private Ledger ledger;
     
-    public TestScribe(TransportId id) {
-        ledger = new TransientLedger(id);
+    public TestScribe(int paxosId) {
+        ledger = new TransientLedger(paxosId);
     }
     
     /* (non-Javadoc)

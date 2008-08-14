@@ -23,34 +23,28 @@ package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.common.TransportId;
-
 /**
  * This class implements a Paxos ballot number. <p>
  * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class BallotNumber implements Serializable, Comparable {
-    private static final long serialVersionUID = -362042029001804396L;
-    
-    private TransportId id;
+    private static final long serialVersionUID = 538217829319657113L;
+
+    private int paxosId;
     private long counter;
     private boolean fast;
 
     /**
      * Creates a new ballot number. <p>
      * 
-     * @param id the id of this process.
+     * @param paxosId the id of this Paxos instance.
      * @param counter the local counter.
      * @param fast <code>true</code> if it is a fast ballot number;
      *             <code>false</code> if it is a classic ballot number.
-     * @throws NullPointerException if the process id is <code>null</code>. 
      */
-    public BallotNumber(TransportId id, long counter, boolean fast) {
-        if (id == null) {
-            throw new NullPointerException();
-        }
-        this.id = id;
+    public BallotNumber(int paxosId, long counter, boolean fast) {
+        this.paxosId = paxosId;
         this.counter = counter;
         this.fast = fast;
     }
@@ -58,14 +52,22 @@ public class BallotNumber implements Serializable, Comparable {
     /**
      * Creates a new classic ballot number. <p>
      * 
-     * @param id the id of this process.
+     * @param paxosId the id of this Paxos instance.
      * @param counter the local counter.
-     * @throws NullPointerException if the process id is <code>null</code>. 
      */
-    public BallotNumber(TransportId id, long counter) {
-        this(id, counter, false);
+    public BallotNumber(int paxosId, long counter) {
+        this(paxosId, counter, false);
     }
 
+    /**
+     * Returns the Paxos id of the owner of this ballot number. <p>
+     * 
+     * @return the Paxos id of the owner of this ballot number.
+     */
+    public int getPaxosId() {
+        return paxosId;
+    }
+    
     /**
      * Returns the local counter of this ballot number. <p>
      * 
@@ -75,15 +77,6 @@ public class BallotNumber implements Serializable, Comparable {
         return counter;
     }
 
-    /**
-     * Returns the id of the owner of this ballot number. <p>
-     * 
-     * @return the id of the owner of this ballot number.
-     */
-    public TransportId getId() {
-        return id;
-    }
-    
     /**
      * Indicates if this ballot number is fast. <p>
      * 
@@ -100,7 +93,7 @@ public class BallotNumber implements Serializable, Comparable {
     public boolean equals(Object o) {
         if (o instanceof BallotNumber) {
             BallotNumber ballot = (BallotNumber) o;
-            return counter == ballot.counter && id.equals(ballot.id) 
+            return  paxosId == ballot.paxosId && counter == ballot.counter 
                 && fast == ballot.fast;
         }
         return false;
@@ -110,7 +103,7 @@ public class BallotNumber implements Serializable, Comparable {
      * @see Object#hashCode()
      */
     public int hashCode() {
-        return (((id.hashCode() << 16) + (int) counter) << 1) + (fast ? 1 : 0);
+        return (((paxosId << 16) + (int) counter) << 1) + (fast ? 1 : 0);
     }
 
     /* (non-Javadoc)
@@ -123,9 +116,10 @@ public class BallotNumber implements Serializable, Comparable {
         } else if (counter < ballot.counter) {
             return -1;
         }
-        int compare = id.compareTo(ballot.id);
-        if (compare != 0) {
-            return compare;
+        if (paxosId > ballot.paxosId) {
+            return 1;
+        } else if (paxosId < ballot.paxosId) {
+            return -1;
         }
         if (! (fast ^ ballot.fast)) {
             return 0;
@@ -140,7 +134,7 @@ public class BallotNumber implements Serializable, Comparable {
      * @see Object#toString()
      */
     public String toString() {
-        return id + "|" + counter + "(" + (fast ? "f":"c") + ")";
+        return paxosId + "|" + counter + "(" + (fast ? "f":"c") + ")";
     }
     
 }

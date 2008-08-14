@@ -28,7 +28,6 @@ import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
 import br.unicamp.treplica.common.ChangeLog;
 import br.unicamp.treplica.common.TestChangeLogClient;
-import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.paxos.ledger.GenerateNextClassicBallotNumber;
 import br.unicamp.treplica.paxos.ledger.GenerateNextFastBallotNumber;
 import br.unicamp.treplica.paxos.ledger.Ledger;
@@ -50,7 +49,7 @@ public class PaxosDiskScribeTest extends TestCase {
     }
 
     public void testEmptyFlush() throws Exception {
-        Scribe scribe = new DiskScribe(new TestTransportId(10), testDir);
+        Scribe scribe = new DiskScribe(10, testDir);
         scribe.writeChanges(scribe.flushChanges());
         TestChangeLogClient client = new TestChangeLogClient();
         new ChangeLog(testDir, client);
@@ -59,7 +58,7 @@ public class PaxosDiskScribeTest extends TestCase {
     }
     
     public void testFlushChanges1() throws Exception {
-        Scribe scribe = new DiskScribe(new TestTransportId(10), testDir);
+        Scribe scribe = new DiskScribe(10, testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         
@@ -80,7 +79,7 @@ public class PaxosDiskScribeTest extends TestCase {
     }
     
     public void testFlushChanges2() throws Exception {
-        Scribe scribe = new DiskScribe(new TestTransportId(10), testDir);
+        Scribe scribe = new DiskScribe(10, testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         scribe.writeChanges(scribe.flushChanges());
@@ -102,7 +101,7 @@ public class PaxosDiskScribeTest extends TestCase {
     }
     
     public void testFlushChanges3() throws Exception {
-        Scribe scribe = new DiskScribe(new TestTransportId(10), testDir);
+        Scribe scribe = new DiskScribe(10, testDir);
         Ledger ledger = scribe.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         List changes = scribe.flushChanges();
@@ -123,7 +122,7 @@ public class PaxosDiskScribeTest extends TestCase {
     }
     
     public void testRecoveryChanges() throws Exception {
-        LoggingLedger loggingLedger = new LoggingLedger(new TestTransportId(10));
+        LoggingLedger loggingLedger = new LoggingLedger(10);
         BallotNumber ballot = loggingLedger.generateNextFastBallotNumber();
         loggingLedger.setInactiveLastTried(ballot);
         ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
@@ -131,7 +130,7 @@ public class PaxosDiskScribeTest extends TestCase {
         loggingLedger.setInactiveNextBallot(ballot);
         log.writeChange(loggingLedger.flushLog());
 
-        Scribe scribe = new DiskScribe(new TestTransportId(10), testDir);
+        Scribe scribe = new DiskScribe(10, testDir);
         Ledger ledger = scribe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());

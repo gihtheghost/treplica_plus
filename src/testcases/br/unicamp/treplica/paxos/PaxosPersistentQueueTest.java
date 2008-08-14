@@ -28,7 +28,6 @@ import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaTestUtil;
 import br.unicamp.treplica.common.Marshall;
-import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
@@ -83,7 +82,7 @@ public class PaxosPersistentQueueTest extends TestCase {
     
     public void testRecoveryNoCheckpoints() throws TreplicaException {
         TestTransport t = new TestTransport();
-        Scribe scribe = new DiskScribe(new TestTransportId(10), testDir);
+        Scribe scribe = new DiskScribe(10, testDir);
         Ledger ledger = scribe.getLedger();
         ledger.write(0, new Proposal(0, 
                 new byte[][] { Marshall.marshall("hello1") }));

@@ -29,7 +29,6 @@ import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.ChangeLog;
 import br.unicamp.treplica.common.ChangeLogClient;
-import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 
@@ -45,17 +44,17 @@ public class DiskScribe implements Scribe {
     
     /**
      * Creates a new disk scribe that manages a ledger identified by the
-     * provided process id and that uses the provided directory for
+     * provided Paxos id and that uses the provided directory for
      * persistence. <p>
      * 
-     * @param id the ledger process id.
+     * @param paxosId the id of this Paxos instance.
      * @param directory the directory where this scribe will persist the ledger.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public DiskScribe(TransportId id, String directory)
+    public DiskScribe(int paxosId, String directory)
             throws TreplicaIOException, TreplicaSerializationException {
-        ledger = new LoggingLedger(id);
+        ledger = new LoggingLedger(paxosId);
         log = new ChangeLog(directory, new ScribeChangeLogClient());
     }
     

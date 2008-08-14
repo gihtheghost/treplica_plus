@@ -41,7 +41,7 @@ public class PaxosSecretaryTest extends TestCase {
         q = new LinkedList();
         testDir = TreplicaTestUtil.createTestDirectory();
         assertNotNull(testDir);
-        s = new Secretary(new DiskScribe(new TestTransportId(10), testDir), t, q);
+        s = new Secretary(new DiskScribe(10, testDir), t, q);
     }
 
     protected void tearDown() {
@@ -77,12 +77,12 @@ public class PaxosSecretaryTest extends TestCase {
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         
-        Scribe probe = new DiskScribe(new TestTransportId(10), testDir);
+        Scribe probe = new DiskScribe(10, testDir);
         ledger = probe.getLedger();
         assertNull(ledger.getInactiveLastTried());
         s.flush();
         Thread.sleep(20);
-        probe = new DiskScribe(new TestTransportId(10), testDir);
+        probe = new DiskScribe(10, testDir);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertNull(t.popMemory());
@@ -96,14 +96,14 @@ public class PaxosSecretaryTest extends TestCase {
         s.queueMessage("send");
         s.queueDelivery("delivery");
         
-        Scribe probe = new DiskScribe(new TestTransportId(10), testDir);
+        Scribe probe = new DiskScribe(10, testDir);
         ledger = probe.getLedger();
         assertNull(ledger.getInactiveLastTried());
         assertNull(t.popMemory());
         assertNull(q.peekFirst());
         s.flush();
         Thread.sleep(20);
-        probe = new DiskScribe(new TestTransportId(10), testDir);
+        probe = new DiskScribe(10, testDir);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals("send", t.popMemory().getPayload());

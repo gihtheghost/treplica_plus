@@ -24,7 +24,6 @@ package br.unicamp.treplica.paxos.ledger;
 import java.util.Iterator;
 import java.util.LinkedList;
 
-import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
 import br.unicamp.treplica.paxos.Vote;
@@ -43,10 +42,10 @@ public class LoggingLedger implements Ledger {
     /**
      * Creates a new ledger. <p>
      * 
-     * @param id this process id, used to create ballots.
+     * @param paxosId the id of this Paxos instance, used to create ballots.
      */
-    public LoggingLedger(TransportId id) {
-        ledger = new TransientLedger(id);
+    public LoggingLedger(int paxosId) {
+        ledger = new TransientLedger(paxosId);
         log = new LinkedList();
     }
     

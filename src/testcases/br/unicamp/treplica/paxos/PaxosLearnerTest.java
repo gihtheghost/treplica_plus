@@ -50,7 +50,7 @@ public class PaxosLearnerTest extends TestCase {
     protected void setUp() {
         t = new TestTransport();
         q = new LinkedList();
-        s = new Secretary(new TestScribe(t.getId()), t, q);
+        s = new Secretary(new TestScribe(10), t, q);
         l = s.getLedger();
     }
 
