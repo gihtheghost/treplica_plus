@@ -612,7 +612,7 @@ public class PaxosLearnerTest extends TestCase {
      * fast ballot. Sends a success message and sees if the proposal is
      * delivered. Waits for a timeout and checks that nothing else happened.
      * 
-     * FIXME: This case can't happen in practice because an acceptor will
+     * This case can't happen in practice because an acceptor will
      * never send a SUCCESS message. 
      */
     public void testOrderSuccessFast()

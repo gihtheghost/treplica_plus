@@ -35,8 +35,6 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  * conducting all ballots. It also advertises the result of old ballots
  * to processes (double acting as distinct learner). <p>
  * 
- * FIXME: Revise message recipients.
- * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Coordinator {

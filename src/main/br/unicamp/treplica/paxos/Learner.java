@@ -38,12 +38,6 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  * local message proposals (retransmitting until it passes), doubling as
  * the proposer. <p>
  * 
- * FIXME: In rare circumstances it might be possible for the same process
- * to reincarnate with an used process id, generate a proposal with
- * the same counter of another proposal from this id and accept as passed
- * the later instead of the former. The solution to this is to make the
- * message id persistent and to associate the id to the persistent storage.
- * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Learner {
