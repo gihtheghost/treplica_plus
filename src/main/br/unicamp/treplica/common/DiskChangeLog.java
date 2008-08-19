@@ -39,52 +39,36 @@ import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 
 /**
- * This class implements a persistent log of changes to an object, with support
- * for checkpointing. Changes can be persistently stored in the log and the
- * object can be reconstructed by replaying these changes. Checkpointing
- * is used to improve the performance of reconstruction, and can also be
- * used to reset the state of the object. <p>
+ * This class implements a change log using the file system. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public class DiskChangeLog {
+public class DiskChangeLog implements ChangeLog {
     
     private static final String CHANGE_SUFFIX = "changes";
     private static final String CHECKPOINT_SUFFIX = "checkpoint";
     
+    private File directory;
     private long nextCheckpoint;
     private long nextChangeBlock;
-    private File directory;
     private FileDescriptor changesFileDescriptor;
     private ObjectOutputStream changesStream;
     
     /**
-     * Creates a new persistent log, that restores data from and saves data to
-     * the provided directory. <p> 
+     * Creates a new change log, that restores data from and saves data to
+     * the provided directory on the file system. <p> 
      * 
-     * Before returning, this constructor will recover the current state of the
-     * object by piping the most recent checkpoint and all subsequent changes
-     * to a change client provided as argument.  This constructor guarantees
-     * it will only call the <code>processCheckpoint()</code> method of the
-     * client once, and after all changes are replayed by calling
-     * <code>processChange()</code> on the client, no further calls will be
-     * made. <p>
-     * 
-     * Ordinary errors found during this process are ignored and necessary
-     * measures are taken to ensure deterministic behavior after new changes
-     * or checkpoints are added to the log, without necessarily correcting
-     * the error. Unexpected errors will abort the construction of the
-     * persistent log. <p>
-     * 
-     * @param directory the directory where this persistent log stores its
-     *                  data.
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     * @see ChangeLogClient
+     * @param directory the directory where this change log stores its data.
      */
-    public DiskChangeLog(String directory, ChangeLogClient client)
-            throws TreplicaIOException, TreplicaSerializationException {
+    public DiskChangeLog(String directory) {
         this.directory = new File(directory);
+    }
+    
+    /* (non-Javadoc)
+     * @see ChangeLog#open(ChangeLogClient)
+     */
+    public void open(ChangeLogClient client) throws TreplicaIOException,
+            TreplicaSerializationException {
         nextCheckpoint = 1;
         nextChangeBlock = 0;
         loadLastCheckpoint(client);
@@ -214,15 +198,8 @@ public class DiskChangeLog {
         }
     }
 
-    /**
-     * Writes a change to this change log. <p>
-     * 
-     * FIXME: What happens to this log in case of failure writing to disk?
-     * Ideally it should refuse to write anything else. Currently, this
-     * class does not tolerates failures simply signals its occurrence.
-     * 
-     * @param change the change to be written.
-     * @throws TreplicaIOException if an I/O error occurs.
+    /* (non-Javadoc)
+     * @see ChangeLog#writeChange(Serializable)
      */
     public void writeChange(Serializable change) throws TreplicaIOException {
         try {
@@ -234,14 +211,8 @@ public class DiskChangeLog {
         }
     }
     
-    /**
-     * Writes a checkpoint to this change log. <p>
-     * 
-     * FIXME: What happens to this log in case of failure writing to disk?
-     * Ideally it should refuse to write anything else. 
-     * 
-     * @param checkpoint the checkpoint to be written.
-     * @throws TreplicaIOException if an I/O error occurs.
+    /* (non-Javadoc)
+     * @see ChangeLog#writeCheckpoint(Serializable)
      */
     public void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException {
         try {

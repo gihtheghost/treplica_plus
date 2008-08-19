@@ -52,7 +52,7 @@ public class PaxosDiskScribeTest extends TestCase {
         Scribe scribe = new DiskScribe(10, testDir);
         scribe.writeChanges(scribe.flushChanges());
         TestChangeLogClient client = new TestChangeLogClient();
-        new DiskChangeLog(testDir, client);
+        new DiskChangeLog(testDir).open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
     }
@@ -63,13 +63,13 @@ public class PaxosDiskScribeTest extends TestCase {
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new DiskChangeLog(testDir, client);
+        new DiskChangeLog(testDir).open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
         
         scribe.writeChanges(scribe.flushChanges());
         client = new TestChangeLogClient();
-        new DiskChangeLog(testDir, client);
+        new DiskChangeLog(testDir).open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(1, client.changes.size());
         List changes = (List) client.changes.get(0);
@@ -87,7 +87,7 @@ public class PaxosDiskScribeTest extends TestCase {
         
         scribe.writeChanges(scribe.flushChanges());
         TestChangeLogClient client = new TestChangeLogClient();
-        new DiskChangeLog(testDir, client);
+        new DiskChangeLog(testDir).open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(2, client.changes.size());
         List changes = (List) client.changes.get(0);
@@ -110,7 +110,7 @@ public class PaxosDiskScribeTest extends TestCase {
         changes.addAll(scribe.flushChanges());
         scribe.writeChanges(changes);
         TestChangeLogClient client = new TestChangeLogClient();
-        new DiskChangeLog(testDir, client);
+        new DiskChangeLog(testDir).open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(1, client.changes.size());
         changes = (List) client.changes.get(0);
@@ -125,7 +125,8 @@ public class PaxosDiskScribeTest extends TestCase {
         LoggingLedger loggingLedger = new LoggingLedger(10);
         BallotNumber ballot = loggingLedger.generateNextFastBallotNumber();
         loggingLedger.setInactiveLastTried(ballot);
-        DiskChangeLog log = new DiskChangeLog(testDir, new TestChangeLogClient());
+        DiskChangeLog log = new DiskChangeLog(testDir);
+        log.open(new TestChangeLogClient());
         log.writeChange(loggingLedger.flushLog());
         loggingLedger.setInactiveNextBallot(ballot);
         log.writeChange(loggingLedger.flushLog());

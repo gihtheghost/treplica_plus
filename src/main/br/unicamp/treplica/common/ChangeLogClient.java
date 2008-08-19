@@ -24,8 +24,8 @@ package br.unicamp.treplica.common;
 import java.io.Serializable;
 
 /**
- * This interface represents a client of the change log. The client is invoked
- * only on change log initialization, to allow object reconstruction. <p>
+ * This interface represents a client of a change log. The client is invoked
+ * only on change log open, to allow object reconstruction. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */

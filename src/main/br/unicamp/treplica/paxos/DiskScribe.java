@@ -55,7 +55,8 @@ public class DiskScribe implements Scribe {
     public DiskScribe(int paxosId, String directory)
             throws TreplicaIOException, TreplicaSerializationException {
         ledger = new LoggingLedger(paxosId);
-        log = new DiskChangeLog(directory, new ScribeChangeLogClient());
+        log = new DiskChangeLog(directory);
+        log.open(new ScribeChangeLogClient());
     }
     
     /* (non-Javadoc)
