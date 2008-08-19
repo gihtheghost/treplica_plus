@@ -25,11 +25,10 @@ import java.util.LinkedList;
 import java.util.List;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.TreplicaTestUtil;
-import br.unicamp.treplica.common.DiskChangeLog;
+import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestChangeLogClient;
-import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.common.TestTransport;
+import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.paxos.ledger.GenerateNextClassicBallotNumber;
 import br.unicamp.treplica.paxos.ledger.GenerateNextFastBallotNumber;
 import br.unicamp.treplica.paxos.ledger.Ledger;
@@ -41,21 +40,16 @@ public class PaxosSecretaryTest extends TestCase {
 
     private TestTransport t;
     private LinkedList q;
+    private TestChangeLog log;
     private Secretary s;
-    private String testDir;
 
     protected void setUp() throws Exception {
         t = new TestTransport();
         q = new LinkedList();
-        testDir = TreplicaTestUtil.createTestDirectory();
-        assertNotNull(testDir);
-        s = new Secretary(10, new DiskChangeLog(testDir), t, q);
+        log = new TestChangeLog();
+        s = new Secretary(10, log, t, q);
     }
 
-    protected void tearDown() {
-        assertTrue(TreplicaTestUtil.removeDirectory(testDir));
-    }
-    
     public void testMessages() throws Exception {
         s.queueMessage("hello1");
         s.queueMessage("hello2", new TestTransportId(2));
@@ -85,7 +79,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals("hello1", t.popMemory().getPayload());
         assertEquals("hello2", q.removeFirst());
         TestChangeLogClient client = new TestChangeLogClient();
-        new DiskChangeLog(testDir).open(client);
+        log.copy().open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
     }
@@ -95,13 +89,13 @@ public class PaxosSecretaryTest extends TestCase {
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new DiskChangeLog(testDir).open(client);
+        log.copy().open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
         
         s.synchronousFlush();
         client = new TestChangeLogClient();
-        new DiskChangeLog(testDir).open(client);
+        log.copy().open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(1, client.changes.size());
         List changes = (List) client.changes.get(0);
@@ -118,7 +112,7 @@ public class PaxosSecretaryTest extends TestCase {
         
         s.synchronousFlush();
         TestChangeLogClient client = new TestChangeLogClient();
-        new DiskChangeLog(testDir).open(client);
+        log.copy().open(client);
         assertNull(client.lastCheckpoint);
         assertEquals(2, client.changes.size());
         List changes = (List) client.changes.get(0);
@@ -132,21 +126,16 @@ public class PaxosSecretaryTest extends TestCase {
     }
     
     public void testRecovery() throws Exception {
-        s = null;
-        assertTrue(TreplicaTestUtil.removeDirectory(testDir));
-        testDir = TreplicaTestUtil.createTestDirectory();
-        assertNotNull(testDir);
-        
         LoggingLedger loggingLedger = new LoggingLedger(10);
         BallotNumber ballot = loggingLedger.generateNextFastBallotNumber();
         loggingLedger.setInactiveLastTried(ballot);
-        DiskChangeLog log = new DiskChangeLog(testDir);
-        log.open(new TestChangeLogClient());
-        log.writeChange(loggingLedger.flushLog());
+        TestChangeLog newLog = new TestChangeLog();
+        newLog.open(new TestChangeLogClient());
+        newLog.writeChange(loggingLedger.flushLog());
         loggingLedger.setInactiveNextBallot(ballot);
-        log.writeChange(loggingLedger.flushLog());
+        newLog.writeChange(loggingLedger.flushLog());
 
-        s = new Secretary(10, new DiskChangeLog(testDir), t, q);
+        s = new Secretary(10, newLog.copy(), t, q);
         Ledger ledger = s.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());
@@ -181,12 +170,12 @@ public class PaxosSecretaryTest extends TestCase {
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         
-        Secretary probe = new Secretary(10, new DiskChangeLog(testDir), t, q);
+        Secretary probe = new Secretary(10, log.copy(), t, q);
         ledger = probe.getLedger();
         assertNull(ledger.getInactiveLastTried());
         s.flush();
         Thread.sleep(20);
-        probe = new Secretary(10, new DiskChangeLog(testDir), t, q);
+        probe = new Secretary(10, log.copy(), t, q);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertNull(t.popMemory());
@@ -200,14 +189,14 @@ public class PaxosSecretaryTest extends TestCase {
         s.queueMessage("send");
         s.queueDelivery("delivery");
         
-        Secretary probe = new Secretary(10, new DiskChangeLog(testDir), t, q);
+        Secretary probe = new Secretary(10, log.copy(), t, q);
         ledger = probe.getLedger();
         assertNull(ledger.getInactiveLastTried());
         assertNull(t.popMemory());
         assertNull(q.peekFirst());
         s.flush();
         Thread.sleep(20);
-        probe = new Secretary(10, new DiskChangeLog(testDir), t, q);
+        probe = new Secretary(10, log.copy(), t, q);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals("send", t.popMemory().getPayload());

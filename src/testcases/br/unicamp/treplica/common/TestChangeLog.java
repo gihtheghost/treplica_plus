@@ -22,6 +22,8 @@
 package br.unicamp.treplica.common;
 
 import java.io.Serializable;
+import java.util.Iterator;
+import java.util.LinkedList;
 
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
@@ -35,11 +37,27 @@ import br.unicamp.treplica.TreplicaSerializationException;
  */
 public class TestChangeLog implements ChangeLog {
     
+    private LinkedList state;
+    
+    public TestChangeLog() {
+        state = new LinkedList();
+        state.addLast(null);
+    }
+    
     /* (non-Javadoc)
      * @see ChangeLog#open(br.unicamp.treplica.common.ChangeLogClient)
      */
     public void open(ChangeLogClient client) throws TreplicaIOException,
             TreplicaSerializationException {
+        Iterator i = state.iterator();
+        Serializable checkpoint = (Serializable) i.next();
+        if (checkpoint != null) {
+            client.processCheckpoint(checkpoint);
+        }
+        while (i.hasNext()) {
+            Serializable change = (Serializable) i.next();
+            client.processChange(change);
+        }
     }
 
     /* (non-Javadoc)
@@ -59,6 +77,7 @@ public class TestChangeLog implements ChangeLog {
      * @see ChangeLog#writeChange(java.io.Serializable)
      */
     public void writeChange(Serializable change) throws TreplicaIOException {
+        state.addLast(change);
     }
 
     /* (non-Javadoc)
@@ -66,6 +85,14 @@ public class TestChangeLog implements ChangeLog {
      */
     public void writeCheckpoint(Serializable checkpoint)
         throws TreplicaIOException {
+        state = new LinkedList();
+        state.addLast(checkpoint);
     }
 
+    public TestChangeLog copy() {
+        TestChangeLog log = new TestChangeLog();
+        log.state = (LinkedList) state.clone();
+        return log;
+    }
+    
 }
