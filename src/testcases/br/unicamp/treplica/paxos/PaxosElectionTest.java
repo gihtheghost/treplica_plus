@@ -24,6 +24,7 @@ package br.unicamp.treplica.paxos;
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
+import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
@@ -34,9 +35,9 @@ public class PaxosElectionTest extends TestCase {
     private Client ec;
     private Election e;
     
-    protected void setUp() {
+    protected void setUp() throws TreplicaException {
         t = new TestTransport();
-        s = new Secretary(new TestScribe(10), t, null);
+        s = new Secretary(10, new TestChangeLog(), t, null);
         ec = new Client();
         e = new Election(s, 10, ec);
     }

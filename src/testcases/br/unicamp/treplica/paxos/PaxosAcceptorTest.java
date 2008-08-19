@@ -27,9 +27,10 @@ import java.util.Map;
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
-import br.unicamp.treplica.common.TransportId;
-import br.unicamp.treplica.common.TestTransportId;
+import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestTransport;
+import br.unicamp.treplica.common.TestTransportId;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 public class PaxosAcceptorTest extends TestCase {
@@ -38,9 +39,9 @@ public class PaxosAcceptorTest extends TestCase {
     private Secretary s;
     private Ledger l;
     
-    protected void setUp() {
+    protected void setUp() throws TreplicaException {
         t = new TestTransport();
-        s = new Secretary(new TestScribe(10), t, null);
+        s = new Secretary(10, new TestChangeLog(), t, null);
         l = s.getLedger();
     }
 

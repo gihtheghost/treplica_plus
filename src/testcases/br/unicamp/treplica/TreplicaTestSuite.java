@@ -29,7 +29,6 @@ import br.unicamp.treplica.common.UDPTransportTest;
 import br.unicamp.treplica.paxos.PaxosAcceptorTest;
 import br.unicamp.treplica.paxos.PaxosCoordinatorTest;
 import br.unicamp.treplica.paxos.PaxosDataStructuresTest;
-import br.unicamp.treplica.paxos.PaxosDiskScribeTest;
 import br.unicamp.treplica.paxos.PaxosElectionTest;
 import br.unicamp.treplica.paxos.PaxosLearnerTest;
 import br.unicamp.treplica.paxos.PaxosPersistentQueueTest;
@@ -57,7 +56,6 @@ public class TreplicaTestSuite extends TestCase {
         suite.addTest(new TestSuite(PaxosElectionTest.class));
         suite.addTest(new TestSuite(PaxosLedgerTest.class));
         suite.addTest(new TestSuite(PaxosLoggingLedgerTest.class));
-        suite.addTest(new TestSuite(PaxosDiskScribeTest.class));
         suite.addTest(new TestSuite(PaxosSecretaryTest.class));
         suite.addTest(new TestSuite(PaxosCoordinatorTest.class));
         suite.addTest(new TestSuite(PaxosAcceptorTest.class));

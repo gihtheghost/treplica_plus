@@ -19,47 +19,53 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package br.unicamp.treplica.paxos;
+package br.unicamp.treplica.common;
 
-import java.util.LinkedList;
-import java.util.List;
+import java.io.Serializable;
 
 import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.paxos.ledger.Ledger;
-import br.unicamp.treplica.paxos.ledger.TransientLedger;
+import br.unicamp.treplica.TreplicaSerializationException;
+
 
 /**
- * This class implements a test scribe, that won't try to make its changes
+ * This class implements a test change log, that won't try to make its changes
  * persistent.  <p>  
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class TestScribe implements Scribe {
-
-    private Ledger ledger;
-    
-    public TestScribe(int paxosId) {
-        ledger = new TransientLedger(paxosId);
-    }
+public class TestChangeLog implements ChangeLog {
     
     /* (non-Javadoc)
-     * @see Scribe#getLedger()
+     * @see ChangeLog#open(br.unicamp.treplica.common.ChangeLogClient)
      */
-    public Ledger getLedger() {
-        return ledger;
+    public void open(ChangeLogClient client) throws TreplicaIOException,
+            TreplicaSerializationException {
     }
 
     /* (non-Javadoc)
-     * @see Scribe#flushChanges()
+     * @see ChangeLog#close()
      */
-    public List flushChanges() {
-        return new LinkedList();
+    public void close() throws TreplicaIOException {
     }
 
     /* (non-Javadoc)
-     * @see Scribe#writeChanges(List)
+     * @see ChangeLog#isOpen()
      */
-    public void writeChanges(List changes) throws TreplicaIOException {
+    public boolean isOpen() {
+        return true;
+    }
+
+    /* (non-Javadoc)
+     * @see ChangeLog#writeChange(java.io.Serializable)
+     */
+    public void writeChange(Serializable change) throws TreplicaIOException {
+    }
+
+    /* (non-Javadoc)
+     * @see ChangeLog#writeCheckpoint(java.io.Serializable)
+     */
+    public void writeCheckpoint(Serializable checkpoint)
+        throws TreplicaIOException {
     }
 
 }

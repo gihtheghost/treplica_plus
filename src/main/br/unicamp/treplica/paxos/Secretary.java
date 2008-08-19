@@ -29,16 +29,19 @@ import java.util.List;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.common.TransportId;
+import br.unicamp.treplica.common.ChangeLog;
+import br.unicamp.treplica.common.ChangeLogClient;
 import br.unicamp.treplica.common.Transport;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
+import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 
 /**
  * The secretary implements an I/O helper object that concentrates and orders
  * I/O operations. The purpose of this class is to take costly I/O out
  * of the main synchronization block of the algorithm, allowing operation
  * grouping and operation parallelism. Specifically, it will flush ledger
- * changes (through the scribe), send protocol messages (through the
+ * changes (through the change log), send protocol messages (through the
  * transport) and deliver application messages (to a delivery queue). <p>
  * 
  * Ledger changes are the synchronization point of this class. They must be
@@ -54,27 +57,35 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  */
 public class Secretary  {
 
-    protected Scribe scribe;
+    private ChangeLog log;
     protected Transport transport;
     protected LinkedList deliveryQueue;
-    protected LinkedList actionQueue;
+    protected LoggingLedger ledger;
+    private LinkedList actionQueue;
     protected Object flushedQueuesMonitor;
     protected LinkedList flushedChangeQueue;
     protected LinkedList flushedActionQueue;
     
     /**
      * Creates a new secretary that handles ledger changes through the
-     * provided scribe, sends messages through the provided transport and
+     * provided change log, sends messages through the provided transport and
      * delivers application messages to the provided delivery queue. <p>
      * 
+     * @param paxosId the id of this Paxos instance.
      * @param scribe the scribe that handles ledger changes.
      * @param transport the transport to send protocol messages.
      * @param deliveryQueue the queue to deliver application messages. 
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public Secretary(Scribe scribe, Transport transport, LinkedList deliveryQueue) {
-        this.scribe = scribe;
+    public Secretary(int paxosId, ChangeLog log, Transport transport,
+            LinkedList deliveryQueue) throws TreplicaIOException,
+            TreplicaSerializationException {
+        this.log = log;
         this.transport = transport;
         this.deliveryQueue = deliveryQueue;
+        ledger = new LoggingLedger(paxosId);
+        log.open(new SecretaryChangeLogClient());
         actionQueue = new LinkedList();
         flushedQueuesMonitor = new Boolean(true);
         flushedChangeQueue = new LinkedList();
@@ -91,7 +102,7 @@ public class Secretary  {
      * @return the ledger currently held by this secretary.
      */
     public Ledger getLedger() {
-        return scribe.getLedger();
+        return ledger;
     }
     
     /**
@@ -145,7 +156,7 @@ public class Secretary  {
                 flushedActionQueue.addLast(i.next());
             }
             actionQueue = new LinkedList();
-            for (Iterator i = scribe.flushChanges().iterator(); i.hasNext(); ) {
+            for (Iterator i = ledger.flushLog().iterator(); i.hasNext(); ) {
                 flushedChangeQueue.addLast(i.next());
             }
             flushedQueuesMonitor.notify();
@@ -161,7 +172,7 @@ public class Secretary  {
      */
     public void synchronousFlush()
             throws TreplicaIOException, TreplicaSerializationException {
-        sync(scribe.flushChanges(), actionQueue);
+        sync(ledger.flushLog(), actionQueue);
     }
 
     /**
@@ -175,8 +186,8 @@ public class Secretary  {
      */
     protected void sync(List changes, LinkedList actions)
             throws TreplicaIOException, TreplicaSerializationException {
-        if (changes != null) {
-            scribe.writeChanges(changes);
+        if (changes != null && changes.size() > 0) {
+            log.writeChange((Serializable) changes);
         }
         if (actions != null) {
             while (actions.size() > 0) {
@@ -276,4 +287,26 @@ public class Secretary  {
         }
     }
 
+    /**
+     * This class acts as a client to the change log, to participate in
+     * recovery. <p>
+     * 
+     * @see ChangeLogClient
+     */
+    protected class SecretaryChangeLogClient implements ChangeLogClient {
+        
+        /* (non-Javadoc)
+         * @see ChangeLogClient#processChange(Serializable)
+         */
+        public void processChange(Serializable change) {
+            ledger.replayLog((LinkedList) change);
+        }
+
+        /* (non-Javadoc)
+         * @see ChangeLogClient#processCheckpoint(Serializable)
+         */
+        public void processCheckpoint(Serializable checkpoint) {
+        }
+    }
+    
 }

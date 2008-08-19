@@ -28,6 +28,7 @@ import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
+import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
@@ -45,10 +46,10 @@ public class PaxosLearnerTest extends TestCase {
     private Secretary s;
     private Ledger l;
     
-    protected void setUp() {
+    protected void setUp() throws TreplicaException {
         t = new TestTransport();
         q = new LinkedList();
-        s = new Secretary(new TestScribe(10), t, q);
+        s = new Secretary(10, new TestChangeLog(), t, q);
         l = s.getLedger();
     }
 
