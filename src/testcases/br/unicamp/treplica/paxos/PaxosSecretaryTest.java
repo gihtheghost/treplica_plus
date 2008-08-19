@@ -26,7 +26,7 @@ import java.util.List;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaTestUtil;
-import br.unicamp.treplica.common.ChangeLog;
+import br.unicamp.treplica.common.DiskChangeLog;
 import br.unicamp.treplica.common.TestChangeLogClient;
 import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.common.TestTransport;
@@ -85,7 +85,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals("hello1", t.popMemory().getPayload());
         assertEquals("hello2", q.removeFirst());
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        new DiskChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
     }
@@ -95,13 +95,13 @@ public class PaxosSecretaryTest extends TestCase {
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        new DiskChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(0, client.changes.size());
         
         s.synchronousFlush();
         client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        new DiskChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(1, client.changes.size());
         List changes = (List) client.changes.get(0);
@@ -118,7 +118,7 @@ public class PaxosSecretaryTest extends TestCase {
         
         s.synchronousFlush();
         TestChangeLogClient client = new TestChangeLogClient();
-        new ChangeLog(testDir, client);
+        new DiskChangeLog(testDir, client);
         assertNull(client.lastCheckpoint);
         assertEquals(2, client.changes.size());
         List changes = (List) client.changes.get(0);
@@ -140,7 +140,7 @@ public class PaxosSecretaryTest extends TestCase {
         LoggingLedger loggingLedger = new LoggingLedger(10);
         BallotNumber ballot = loggingLedger.generateNextFastBallotNumber();
         loggingLedger.setInactiveLastTried(ballot);
-        ChangeLog log = new ChangeLog(testDir, new TestChangeLogClient());
+        DiskChangeLog log = new DiskChangeLog(testDir, new TestChangeLogClient());
         log.writeChange(loggingLedger.flushLog());
         loggingLedger.setInactiveNextBallot(ballot);
         log.writeChange(loggingLedger.flushLog());

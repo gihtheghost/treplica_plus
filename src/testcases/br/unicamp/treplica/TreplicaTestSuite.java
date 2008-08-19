@@ -24,7 +24,7 @@ package br.unicamp.treplica;
 import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
-import br.unicamp.treplica.common.ChangeLogTest;
+import br.unicamp.treplica.common.DiskChangeLogTest;
 import br.unicamp.treplica.common.UDPTransportTest;
 import br.unicamp.treplica.paxos.PaxosAcceptorTest;
 import br.unicamp.treplica.paxos.PaxosCoordinatorTest;
@@ -52,7 +52,7 @@ public class TreplicaTestSuite extends TestCase {
     public static Test suite() {
         TestSuite suite = new TestSuite("Treplica Test Suite");
         suite.addTest(new TestSuite(UDPTransportTest.class));
-        suite.addTest(new TestSuite(ChangeLogTest.class));
+        suite.addTest(new TestSuite(DiskChangeLogTest.class));
         suite.addTest(new TestSuite(PaxosDataStructuresTest.class));
         suite.addTest(new TestSuite(PaxosElectionTest.class));
         suite.addTest(new TestSuite(PaxosLedgerTest.class));

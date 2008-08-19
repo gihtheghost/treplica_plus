@@ -27,7 +27,7 @@ import java.util.List;
 
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.common.ChangeLog;
+import br.unicamp.treplica.common.DiskChangeLog;
 import br.unicamp.treplica.common.ChangeLogClient;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 import br.unicamp.treplica.paxos.ledger.LoggingLedger;
@@ -40,7 +40,7 @@ import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 public class DiskScribe implements Scribe {
 
     protected LoggingLedger ledger;
-    private ChangeLog log;
+    private DiskChangeLog log;
     
     /**
      * Creates a new disk scribe that manages a ledger identified by the
@@ -55,7 +55,7 @@ public class DiskScribe implements Scribe {
     public DiskScribe(int paxosId, String directory)
             throws TreplicaIOException, TreplicaSerializationException {
         ledger = new LoggingLedger(paxosId);
-        log = new ChangeLog(directory, new ScribeChangeLogClient());
+        log = new DiskChangeLog(directory, new ScribeChangeLogClient());
     }
     
     /* (non-Javadoc)

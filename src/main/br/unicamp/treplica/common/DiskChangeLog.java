@@ -47,7 +47,7 @@ import br.unicamp.treplica.TreplicaSerializationException;
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public class ChangeLog {
+public class DiskChangeLog {
     
     private static final String CHANGE_SUFFIX = "changes";
     private static final String CHECKPOINT_SUFFIX = "checkpoint";
@@ -82,7 +82,7 @@ public class ChangeLog {
      * @throws TreplicaSerializationException if a serialization error occurs.
      * @see ChangeLogClient
      */
-    public ChangeLog(String directory, ChangeLogClient client)
+    public DiskChangeLog(String directory, ChangeLogClient client)
             throws TreplicaIOException, TreplicaSerializationException {
         this.directory = new File(directory);
         nextCheckpoint = 1;
