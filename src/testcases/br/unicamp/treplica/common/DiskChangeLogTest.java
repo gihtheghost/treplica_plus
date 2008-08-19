@@ -30,6 +30,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
 import junit.framework.TestCase;
+import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaTestUtil;
 
 public class DiskChangeLogTest extends TestCase {
@@ -305,6 +306,61 @@ public class DiskChangeLogTest extends TestCase {
             inStream.readObject();
             fail("Read extra object.");
         } catch (EOFException e) {}
+    }
+    
+    public void testOpenClose() throws Exception {
+        DiskChangeLog log = new DiskChangeLog(testDir);
+        try {
+            log.writeChange("change1");
+            fail("Write a change to a closed change log.");
+        } catch (IllegalStateException e) {}
+        try {
+            log.writeCheckpoint("change1|change2");
+            fail("Write a checkpoint to a closed change log.");
+        } catch (IllegalStateException e) {}
+        try {
+            log.close();
+            fail("Close a closed change log.");
+        } catch (IllegalStateException e) {}
+        log.open(null);
+        try {
+            log.open(null);
+            fail("Open a open change log.");
+        } catch (IllegalStateException e) {}
+        log.writeChange("change1");
+        log.writeChange("change2");
+        log.close();
+        try {
+            log.writeChange("change3");
+            fail("Write a change to a closed change log.");
+        } catch (IllegalStateException e) {}
+        try {
+            log.writeCheckpoint("change1|change2|change3");
+            fail("Write a checkpoint to a closed change log.");
+        } catch (IllegalStateException e) {}
+        try {
+            log.close();
+            fail("Close a closed change log.");
+        } catch (IllegalStateException e) {}
+        TestChangeLogClient client = new TestChangeLogClient();
+        log.open(client);
+        assertNull(client.lastCheckpoint);
+        assertEquals(2, client.changes.size());
+        assertEquals("change1", client.changes.get(0));
+        assertEquals("change2", client.changes.get(1));
+    }
+    
+    public void testError() throws Exception {
+        DiskChangeLog log = new DiskChangeLog(testDir);
+        log.open(null);
+        log.writeCheckpoint("change1|change2");
+        
+        assertTrue(TreplicaTestUtil.removeDirectory(testDir));
+        try {
+            log.writeCheckpoint("change1|change2|change3|change4");
+            fail("Undetected exception");
+        } catch (TreplicaIOException e) {}
+        assertFalse(log.isOpen());
     }
     
     private ObjectInputStream openInputStream(String dir, String name) throws IOException {

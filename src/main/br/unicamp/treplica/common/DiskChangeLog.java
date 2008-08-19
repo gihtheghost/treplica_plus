@@ -49,6 +49,7 @@ public class DiskChangeLog implements ChangeLog {
     private static final String CHECKPOINT_SUFFIX = "checkpoint";
     
     private File directory;
+    private boolean open;
     private long nextCheckpoint;
     private long nextChangeBlock;
     private FileDescriptor changesFileDescriptor;
@@ -62,6 +63,7 @@ public class DiskChangeLog implements ChangeLog {
      */
     public DiskChangeLog(String directory) {
         this.directory = new File(directory);
+        open = false;
     }
     
     /* (non-Javadoc)
@@ -69,6 +71,9 @@ public class DiskChangeLog implements ChangeLog {
      */
     public void open(ChangeLogClient client) throws TreplicaIOException,
             TreplicaSerializationException {
+        if (open) {
+            throw new IllegalStateException();
+        }
         nextCheckpoint = 1;
         nextChangeBlock = 0;
         loadLastCheckpoint(client);
@@ -81,6 +86,35 @@ public class DiskChangeLog implements ChangeLog {
         } catch (IOException e) {
             throw new TreplicaIOException(e);
         }
+        open = true;
+    }
+
+    /* (non-Javadoc)
+     * @see ChangeLog#close()
+     */
+    public void close() throws TreplicaIOException {
+        if (!open) {
+            throw new IllegalStateException();
+        }
+        open = false;
+        try {
+            changesStream.flush();
+            changesFileDescriptor.sync();
+            changesStream.close();
+        } catch (IOException e) {
+            throw new TreplicaIOException(e);
+        }
+        nextCheckpoint = 1;
+        nextChangeBlock = 0;
+        changesFileDescriptor = null;
+        changesStream = null;
+    }
+    
+    /* (non-Javadoc)
+     * @see ChangeLog#isOpen()
+     */
+    public boolean isOpen() {
+        return open;
     }
 
     /**
@@ -202,11 +236,15 @@ public class DiskChangeLog implements ChangeLog {
      * @see ChangeLog#writeChange(Serializable)
      */
     public void writeChange(Serializable change) throws TreplicaIOException {
+        if (!open) {
+            throw new IllegalStateException();
+        }
         try {
             changesStream.writeObject(change);
             changesStream.flush();
             changesFileDescriptor.sync();
         } catch (IOException e) {
+            close();
             throw new TreplicaIOException(e);
         }
     }
@@ -215,6 +253,9 @@ public class DiskChangeLog implements ChangeLog {
      * @see ChangeLog#writeCheckpoint(Serializable)
      */
     public void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException {
+        if (!open) {
+            throw new IllegalStateException();
+        }
         try {
             FileOutputStream fileStream = 
                 new FileOutputStream(generateCheckpointName(nextCheckpoint));
@@ -225,6 +266,7 @@ public class DiskChangeLog implements ChangeLog {
             fileStream.getFD().sync();
             checkpointStream.close();
         } catch (IOException e) {
+            close();
             throw new TreplicaIOException(e);
         }
         nextCheckpoint++;
@@ -238,6 +280,7 @@ public class DiskChangeLog implements ChangeLog {
             changesFileDescriptor = fileStream.getFD();
             changesStream = new ObjectOutputStream(fileStream);
         } catch (IOException e) {
+            close();
             throw new TreplicaIOException(e);
         }
     }
