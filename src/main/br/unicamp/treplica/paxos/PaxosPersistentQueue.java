@@ -91,9 +91,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     /* (non-Javadoc)
      * @see PersistentQueue#bind(StateManager)
      */
-    public Serializable bind(StateManager manager)
+    public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
-        return manager.takeCheckpoint();
     }
     
     /* (non-Javadoc)

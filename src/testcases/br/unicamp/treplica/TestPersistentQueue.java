@@ -59,13 +59,14 @@ public class TestPersistentQueue implements PersistentQueue {
     /* (non-Javadoc)
      * @see PersistentQueue#bind(StateManager)
      */
-    public Serializable bind(StateManager manager)
+    public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
         if (initialState == null && initialQueue.isEmpty()) {
             initialState = manager.takeCheckpoint();
+        } else {
+            manager.restoreCheckpoint(initialState);
         }
         queue = new LinkedList(initialQueue);
-        return initialState;
     }
     
     /* (non-Javadoc)

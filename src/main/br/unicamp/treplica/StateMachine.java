@@ -35,6 +35,10 @@ import br.unicamp.treplica.paxos.PaxosPersistentQueue;
  * stored state. It is the responsibility of the client to implement, with
  * the appropriate set of actions, meaningful states and transitions. <p>  
  *
+ * FIXME: The state management is probably thread unsafe, but we depend on the
+ * behavior of the persistent queue with respect to the state manager to
+ * sort it out.
+ *
  * @author Gustavo Maciel Dias Vieira
  */
 public class StateMachine implements Runnable, StateManager {
@@ -61,7 +65,7 @@ public class StateMachine implements Runnable, StateManager {
             throws TreplicaIOException, TreplicaSerializationException {
         this.queue = queue;
         this.state = state;
-        this.state = this.queue.bind(this);
+        this.queue.bind(this);
         random = new Random();
         waiting = new HashMap();
         Thread receiver = 
@@ -79,13 +83,18 @@ public class StateMachine implements Runnable, StateManager {
         return state;
     }
     
-    /**
-     * This implementation returns the local state. <p>
-     * 
+    /* (non-Javadoc)
      * @see StateManager#takeCheckpoint()
      */
     public Serializable takeCheckpoint() {
         return getState();
+    }
+    
+    /* (non-Javadoc)
+     * @see StateManager#restoreCheckpoint(Serializable)
+     */
+    public void restoreCheckpoint(Serializable checkpoint) {
+        state = checkpoint; 
     }
 
     /**
@@ -97,12 +106,8 @@ public class StateMachine implements Runnable, StateManager {
      */
     public void execute(Action action)
             throws TreplicaIOException, TreplicaSerializationException {
-        int id;
-        Object monitor;
-        synchronized (this) {
-            id = random.nextInt();
-            monitor = createMonitor(id);
-        }
+        int id = random.nextInt();
+        Object monitor = createMonitor(id);
         SMMessage message = new SMMessage(id, action);
         synchronized (monitor) {
             queue.enqueue(message);
@@ -142,10 +147,7 @@ public class StateMachine implements Runnable, StateManager {
             while (true) {
                 SMMessage message = (SMMessage) queue.dequeue();
                 executeOrdered(message.getAction());
-                Object monitor;
-                synchronized (this) {
-                    monitor = destroyMonitor(message.getId());
-                }
+                Object monitor = destroyMonitor(message.getId());
                 if (monitor != null) {
                     synchronized (monitor) {
                         monitor.notify();
@@ -167,7 +169,9 @@ public class StateMachine implements Runnable, StateManager {
      */
     private Object createMonitor(int counter) {
         Boolean monitor = new Boolean(true);
-        waiting.put(new Integer(counter), monitor);
+        synchronized (waiting) {
+            waiting.put(new Integer(counter), monitor);
+        }
         return monitor;
     }
 
@@ -179,7 +183,10 @@ public class StateMachine implements Runnable, StateManager {
      * @return the previously registered monitor.
      */
     private Object destroyMonitor(int counter) {
-        Object monitor = waiting.remove(new Integer(counter));
+        Object monitor = null;
+        synchronized (waiting) {
+            monitor = waiting.remove(new Integer(counter));
+        }
         return monitor;
     }
 
