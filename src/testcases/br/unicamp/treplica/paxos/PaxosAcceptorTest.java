@@ -41,7 +41,8 @@ public class PaxosAcceptorTest extends TestCase {
     
     protected void setUp() throws TreplicaException {
         t = new TestTransport();
-        s = new Secretary(10, new TestChangeLog(), t, null);
+        s = new Secretary(new TestChangeLog(), t, null);
+        s.bind(10);
         l = s.getLedger();
     }
 
@@ -51,7 +52,7 @@ public class PaxosAcceptorTest extends TestCase {
      * both are ignored. Finally b3 also triggers a last vote response,
      * but this time with a non null prev vote.
      */
-    public void testNextBallot() throws TreplicaException {
+    public void testNextBallot() {
         BallotNumber b1 = l.generateNextClassicBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         BallotNumber b3 = l.generateNextClassicBallotNumber();
@@ -102,7 +103,7 @@ public class PaxosAcceptorTest extends TestCase {
      * message. First b2 is sent, with a last vote response, then
      * b1 triggers a larger ballot response.
      */
-    public void testNextBallotLargerBallot() throws TreplicaException {
+    public void testNextBallotLargerBallot() {
         Acceptor acceptor = new Acceptor(s);
         TransportId p2 = new TestTransportId(2);
         BallotNumber b1 = new BallotNumber(1, 5);
@@ -140,7 +141,7 @@ public class PaxosAcceptorTest extends TestCase {
      * send two next ballot inactives to further check the promises not
      * to vote. 
      */
-    public void testNextBallotInactive() throws TreplicaException {
+    public void testNextBallotInactive() {
         BallotNumber b1 = l.generateNextFastBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         BallotNumber b3 = l.generateNextFastBallotNumber();
@@ -258,7 +259,7 @@ public class PaxosAcceptorTest extends TestCase {
      * response containing a larger ballot, then b1 triggers a larger ballot
      * response.
      */
-    public void testNextBallotInactiveLargerBallot() throws TreplicaException {
+    public void testNextBallotInactiveLargerBallot() {
         TransportId p2 = new TestTransportId(2);
         BallotNumber b1 = new BallotNumber(1, 5, true);
         BallotNumber b2 = new BallotNumber(2, 23, true);
@@ -312,7 +313,7 @@ public class PaxosAcceptorTest extends TestCase {
      * Finally a begin ballot message with a smaller ballot number is
      * sent and ignored. 
      */
-    public void testBeginBallot() throws TreplicaException {
+    public void testBeginBallot() {
         BallotNumber b1 = l.generateNextFastBallotNumber();
         BallotNumber b2 = l.generateNextClassicBallotNumber();
         l.setInactiveNextBallot(b1);
@@ -382,7 +383,7 @@ public class PaxosAcceptorTest extends TestCase {
      * This test sends a begin ballot message when no next ballot was
      * received.
      */
-    public void testBeginBallotNullNextBallot() throws TreplicaException {
+    public void testBeginBallotNullNextBallot() {
         BallotNumber b = l.generateNextFastBallotNumber();
         Acceptor acceptor = new Acceptor(s);
         Proposal p = new Proposal(1, new byte[][] {{69}});

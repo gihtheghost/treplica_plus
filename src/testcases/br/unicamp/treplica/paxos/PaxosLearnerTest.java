@@ -26,8 +26,6 @@ import java.util.LinkedList;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.TreplicaException;
-import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
@@ -49,7 +47,8 @@ public class PaxosLearnerTest extends TestCase {
     protected void setUp() throws TreplicaException {
         t = new TestTransport();
         q = new LinkedList();
-        s = new Secretary(10, new TestChangeLog(), t, q);
+        s = new Secretary(new TestChangeLog(), t, q);
+        s.bind(10);
         l = s.getLedger();
     }
 
@@ -138,7 +137,7 @@ public class PaxosLearnerTest extends TestCase {
      * ballots. The first for decree 0, then decrees 2 and 1, out of order.
      * Checks to see if the gaps are handled correctly. 
      */
-    public void testVotedClassic1() throws TreplicaException {
+    public void testVotedClassic1() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
@@ -196,7 +195,7 @@ public class PaxosLearnerTest extends TestCase {
      * ballots. The first for decree 0, then decrees 2 and 1, out of order.
      * Checks to see if the gaps are handled correctly. 
      */
-    public void testVotedFast1() throws TreplicaException {
+    public void testVotedFast1() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -262,7 +261,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tests if voted messages are kept track correctly for classic ballots.
      * Duplicated voted messages are sent and should be properly ignored.
      */
-    public void testVotedClassic2() throws TreplicaException {
+    public void testVotedClassic2() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
@@ -300,7 +299,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tests if voted messages are kept track correctly for fast ballots.
      * Duplicated voted messages are sent and should be properly ignored.
      */
-    public void testVotedFast2() throws TreplicaException {
+    public void testVotedFast2() {
         Learner learner = new Learner(s, 5, 3, 4, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -354,7 +353,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tracks voted messages with the null proposal, checks to see if the
      * ledger is updated and the message is ignored. 
      */
-    public void testVotedClassicNullProposal() throws TreplicaException {
+    public void testVotedClassicNullProposal() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         BallotNumber ballot = l.generateNextClassicBallotNumber();
@@ -373,7 +372,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tracks voted messages with the null proposal in a fast ballot, checks
      * to see if the ledger is updated and the message is ignored. 
      */
-    public void testVotedFastNullProposal() throws TreplicaException {
+    public void testVotedFastNullProposal() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -396,7 +395,7 @@ public class PaxosLearnerTest extends TestCase {
      * Counts voted messages and discovers a collision. Checks to see if 
      * nothing is done about it. 
      */
-    public void testVotedFastCollision() throws TreplicaException {
+    public void testVotedFastCollision() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -422,7 +421,7 @@ public class PaxosLearnerTest extends TestCase {
     /*
      * Processes voted messages for proposals this learner knows nothing about. 
      */
-    public void testVotedClassicUnknownProposal() throws TreplicaException {
+    public void testVotedClassicUnknownProposal() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         BallotNumber ballot = l.generateNextClassicBallotNumber();
@@ -458,7 +457,7 @@ public class PaxosLearnerTest extends TestCase {
      * Processes voted messages in a fast ballot for proposals this learner
      * knows nothing about. 
      */
-    public void testVotedFastUnknownProposal() throws TreplicaException {
+    public void testVotedFastUnknownProposal() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         BallotNumber ballot = l.generateNextFastBallotNumber();
@@ -499,7 +498,7 @@ public class PaxosLearnerTest extends TestCase {
      * 2 and 1, out of order. Checks to see if the gaps are handled
      * correctly and a repeated message is ignored. 
      */
-    public void testSuccess() throws TreplicaException {
+    public void testSuccess() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         Proposal p = new Proposal(1, APP_MESSAGES_1);
@@ -537,7 +536,7 @@ public class PaxosLearnerTest extends TestCase {
      * Sends a success with the null proposal, checks to see if the ledger is
      * updated and the message is ignored. 
      */
-    public void testSuccessNullProposal() throws TreplicaException {
+    public void testSuccessNullProposal() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         PaxosMessage m =
@@ -553,7 +552,7 @@ public class PaxosLearnerTest extends TestCase {
      * Sends a success message for decree 1, waits for a timeout and checks
      * if pass messages are sent for the gaps. 
      */
-    public void testGapTimeout() throws TreplicaException, InterruptedException {
+    public void testGapTimeout() throws InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         
         Proposal p = new Proposal(1, APP_MESSAGES_1);
@@ -580,8 +579,7 @@ public class PaxosLearnerTest extends TestCase {
      * classic ballot. Sends a success message and sees if the proposal is
      * delivered. Waits for a timeout and checks that nothing else happened.
      */
-    public void testOrderSuccessClassic()
-            throws TreplicaException, InterruptedException {
+    public void testOrderSuccessClassic() throws InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(APP_MESSAGE_1);
@@ -616,8 +614,7 @@ public class PaxosLearnerTest extends TestCase {
      * This case can't happen in practice because an acceptor will
      * never send a SUCCESS message. 
      */
-    public void testOrderSuccessFast()
-            throws TreplicaException, InterruptedException {
+    public void testOrderSuccessFast() throws InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -655,8 +652,7 @@ public class PaxosLearnerTest extends TestCase {
      * if the proposal is delivered. Waits for a timeout and checks that
      * nothing else happened.
      */
-    public void testOrderClassicBallot()
-            throws TreplicaException, InterruptedException {
+    public void testOrderClassicBallot() throws InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(APP_MESSAGE_1);
@@ -698,8 +694,7 @@ public class PaxosLearnerTest extends TestCase {
      * proposal is delivered. Waits for a timeout and checks that nothing
      * else happened.
      */
-    public void testOrderFastBallot() 
-            throws TreplicaException, InterruptedException {
+    public void testOrderFastBallot() throws InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -746,7 +741,7 @@ public class PaxosLearnerTest extends TestCase {
      * correct choice of classic or fast ballots. In this case no
      * ANY message was received.
      */
-    public void testOrderFastOrClassic1() throws TreplicaException {
+    public void testOrderFastOrClassic1() {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(APP_MESSAGE_1);
@@ -764,7 +759,7 @@ public class PaxosLearnerTest extends TestCase {
      * correct choice of classic or fast ballots. In this case an appropriate
      * ANY message was received.
      */
-    public void testOrderFastOrClassic2() throws TreplicaException {
+    public void testOrderFastOrClassic2() {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -787,7 +782,7 @@ public class PaxosLearnerTest extends TestCase {
      * correct choice of classic or fast ballots. In this case an ANY message
      * was received but only to a future decree.
      */
-    public void testOrderFastOrClassic3() throws TreplicaException {
+    public void testOrderFastOrClassic3() {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -810,7 +805,7 @@ public class PaxosLearnerTest extends TestCase {
      * correct choice of classic or fast ballots. In this case the ANY message
      * received contains a smaller ballot that the next ballot inactive.
      */
-    public void testOrderFastOrClassic4() throws TreplicaException {
+    public void testOrderFastOrClassic4() {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         l.setInactiveNextBallot(l.generateNextFastBallotNumber());
@@ -835,7 +830,7 @@ public class PaxosLearnerTest extends TestCase {
      * messages are received, only the one with the larger ballot should
      * count.
      */
-    public void testOrderFastOrClassic5() throws TreplicaException {
+    public void testOrderFastOrClassic5() {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot1 = l.generateNextFastBallotNumber();
         BallotNumber ballot2 = l.generateNextFastBallotNumber();
@@ -861,8 +856,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order two proposals before any of the two is delivered for a
      * classic ballot.
      */
-    public void testDoubleOrderClassic()
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void testDoubleOrderClassic() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         learner.order(APP_MESSAGE_1);
@@ -882,8 +876,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order two proposals before any of the two is delivered for a
      * fast ballot.
      */
-    public void testDoubleOrderFast()
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void testDoubleOrderFast() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -908,8 +901,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal in a classic ballot, waits for a timeout
      * and checks if the messages are sent again.
      */
-    public void testOrderTimeoutClassic() 
-            throws TreplicaException, InterruptedException {
+    public void testOrderTimeoutClassic() throws InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(APP_MESSAGE_1);
@@ -934,8 +926,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal in a fast ballot, waits for a timeout
      * and checks if a PASS message is sent.
      */
-    public void testOrderTimeoutFast() 
-            throws TreplicaException, InterruptedException {
+    public void testOrderTimeoutFast() throws InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -965,7 +956,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal in a classic ballot, checks if nothing
      * happens before the timeout.
      */
-    public void testOrderEarlyTimeoutClassic() throws TreplicaException {
+    public void testOrderEarlyTimeoutClassic() {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         
         learner.order(APP_MESSAGE_1);
@@ -982,7 +973,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal in a fast ballot, checks if nothing
      * happens before the timeout.
      */
-    public void testOrderEarlyTimeoutFast() throws TreplicaException {
+    public void testOrderEarlyTimeoutFast() {
         Learner learner = new Learner(s, 3, 2, 3, 10);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -1005,7 +996,7 @@ public class PaxosLearnerTest extends TestCase {
      * success message for decree 1, waits for a timeout and checks if only
      * the gap timeout fires. 
      */
-    public void testOrderAndGapTimeout() throws TreplicaException, InterruptedException {
+    public void testOrderAndGapTimeout() throws InterruptedException {
         Learner learner = new Learner(s, 3, 2, 3, 10);
 
         learner.order(APP_MESSAGE_1);
@@ -1040,7 +1031,7 @@ public class PaxosLearnerTest extends TestCase {
      * deciding 1, checks if a new message is sent requesting a new decree
      * number (3).
      */
-    public void testOrderDecreeTakenClassic1() throws TreplicaException {
+    public void testOrderDecreeTakenClassic1() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         learner.order(APP_MESSAGE_1);
@@ -1080,7 +1071,7 @@ public class PaxosLearnerTest extends TestCase {
      * deciding 1, checks if a new message is sent requesting a new decree
      * number (3).
      */
-    public void testOrderDecreeTakenFast1() throws TreplicaException {
+    public void testOrderDecreeTakenFast1() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -1140,7 +1131,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal at 0, decides the null proposal for decree 0,
      * checks if a new message is sent requesting a new decree number (1).
      */
-    public void testOrderDecreeTakenClassic2() throws TreplicaException {
+    public void testOrderDecreeTakenClassic2() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         
         learner.order(APP_MESSAGE_1);
@@ -1165,7 +1156,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tries to order a proposal at 0, decides the null proposal for decree 0,
      * checks if a new message is sent requesting a new decree number (1).
      */
-    public void testOrderDecreeTakenFast2() throws TreplicaException {
+    public void testOrderDecreeTakenFast2() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -1200,7 +1191,7 @@ public class PaxosLearnerTest extends TestCase {
      * for a proposal it created. A collision can only happen in a fast
      * ballot.
      */
-    public void testOrderCollisionFast() throws TreplicaException {
+    public void testOrderCollisionFast() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -1253,7 +1244,7 @@ public class PaxosLearnerTest extends TestCase {
      * Creates a ledger with two decided decrees (0 and 2) and a hole (1).
      * Checks if the timed deliver and resend are working.
      */
-    public void testRestoredLedger() throws TreplicaException, InterruptedException {
+    public void testRestoredLedger() throws InterruptedException {
         Proposal p1 = new Proposal(1, APP_MESSAGES_1);
         Proposal p2 = new Proposal(2, APP_MESSAGES_2);
         l.write(0, p1);
@@ -1279,8 +1270,7 @@ public class PaxosLearnerTest extends TestCase {
      * classic ballot. The 3rd message should wait until any of the
      * 2 first is delivered to start.
      */
-    public void testCongestionClassic()
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void testCongestionClassic() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         learner.order(new byte[] {0});
@@ -1323,8 +1313,7 @@ public class PaxosLearnerTest extends TestCase {
      * fast ballot. The 3rd message should wait until any of the
      * 2 first is delivered to start.
      */
-    public void testCongestionFast()
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void testCongestionFast() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
@@ -1389,8 +1378,7 @@ public class PaxosLearnerTest extends TestCase {
      * classic ballot. The 3rd and 4th messages should be combined in the
      * same proposal.
      */
-    public void testSegmentClassic()
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void testSegmentClassic() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
 
         learner.order(new byte[] {0});
@@ -1426,8 +1414,7 @@ public class PaxosLearnerTest extends TestCase {
      * fast ballot. The 3rd and 4th messages should be combined in the
      * same proposal.
      */
-    public void testSegmentFast()
-            throws TreplicaIOException, TreplicaSerializationException {
+    public void testSegmentFast() {
         Learner learner = new Learner(s, 3, 2, 3, 1000);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         

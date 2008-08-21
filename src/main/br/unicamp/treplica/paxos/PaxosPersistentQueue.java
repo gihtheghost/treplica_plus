@@ -75,8 +75,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         messageQueue = new LinkedList();
         this.transport = transport;
         ChangeLog log = new DiskChangeLog(directory);
-        secretary = 
-            new Secretary(new Random().nextInt(), log, transport, messageQueue);
+        secretary = new Secretary(log, transport, messageQueue);
+        secretary.bind(new Random().nextInt());
         election = new Election(secretary, 2 * roundtrip, this);
         coordinator = new Coordinator(secretary, classicMajority, fastMajority,
                                       2 * roundtrip, fast);

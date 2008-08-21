@@ -72,22 +72,17 @@ public class Secretary  {
      * provided change log, sends messages through the provided transport and
      * delivers application messages to the provided delivery queue. <p>
      * 
-     * @param paxosId the id of this Paxos instance.
      * @param scribe the scribe that handles ledger changes.
      * @param transport the transport to send protocol messages.
      * @param deliveryQueue the queue to deliver application messages. 
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public Secretary(int paxosId, ChangeLog log, Transport transport,
-            LinkedList deliveryQueue) throws TreplicaIOException,
-            TreplicaSerializationException {
+    public Secretary(ChangeLog log, Transport transport, 
+            LinkedList deliveryQueue) {
         this.log = log;
         this.transport = transport;
         this.deliveryQueue = deliveryQueue;
-        ledger = new LoggingLedger(paxosId);
-        log.open(new SecretaryChangeLogClient());
-        actionQueue = new LinkedList();
+        ledger = null;
+        actionQueue = null;
         flushedQueuesMonitor = new Object();
         flushedChangeQueue = new LinkedList();
         flushedActionQueue = new LinkedList();
@@ -95,6 +90,24 @@ public class Secretary  {
         Thread writer = new Thread(new IOWriter(), "Paxos I/O Thread");
         writer.setDaemon(true);
         writer.start();
+    }
+    
+    /**
+     * 
+     * @param paxosId
+     * @return
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     */
+    public long bind(int paxosId/*, StateManager state*/)
+            throws TreplicaIOException, TreplicaSerializationException {
+        if (ledger != null) {
+            synchronousFlush();
+        }
+        ledger = new LoggingLedger(paxosId);
+        log.open(new SecretaryChangeLogClient());
+        actionQueue = new LinkedList();
+        return 0;/*client.getNextDecree()*/
     }
     
     /**

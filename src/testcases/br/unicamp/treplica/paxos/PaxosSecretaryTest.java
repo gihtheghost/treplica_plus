@@ -47,7 +47,8 @@ public class PaxosSecretaryTest extends TestCase {
         t = new TestTransport();
         q = new LinkedList();
         log = new TestChangeLog();
-        s = new Secretary(10, log, t, q);
+        s = new Secretary(log, t, q);
+        s.bind(10);
     }
 
     public void testMessages() throws Exception {
@@ -200,7 +201,8 @@ public class PaxosSecretaryTest extends TestCase {
         loggingLedger.setInactiveNextBallot(ballot);
         newLog.writeChange(loggingLedger.flushLog());
 
-        s = new Secretary(10, newLog.copy(), t, q);
+        s = new Secretary(newLog.copy(), t, q);
+        s.bind(10);
         Ledger ledger = s.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());
@@ -235,12 +237,14 @@ public class PaxosSecretaryTest extends TestCase {
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         
-        Secretary probe = new Secretary(10, log.copy(), t, q);
+        Secretary probe = new Secretary(log.copy(), t, q);
+        probe.bind(10);
         ledger = probe.getLedger();
         assertNull(ledger.getInactiveLastTried());
         s.flush();
         Thread.sleep(20);
-        probe = new Secretary(10, log.copy(), t, q);
+        probe = new Secretary(log.copy(), t, q);
+        probe.bind(10);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertNull(t.popMemory());
@@ -254,14 +258,16 @@ public class PaxosSecretaryTest extends TestCase {
         s.queueMessage("send");
         s.queueDelivery("delivery");
         
-        Secretary probe = new Secretary(10, log.copy(), t, q);
+        Secretary probe = new Secretary(log.copy(), t, q);
+        probe.bind(10);
         ledger = probe.getLedger();
         assertNull(ledger.getInactiveLastTried());
         assertNull(t.popMemory());
         assertNull(q.peekFirst());
         s.flush();
         Thread.sleep(20);
-        probe = new Secretary(10, log.copy(), t, q);
+        probe = new Secretary(log.copy(), t, q);
+        probe.bind(10);
         ledger = probe.getLedger();
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals("send", t.popMemory().getPayload());
