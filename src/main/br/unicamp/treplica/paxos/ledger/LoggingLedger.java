@@ -35,7 +35,8 @@ import br.unicamp.treplica.paxos.Vote;
  * @author Gustavo Maciel Dias Vieira
  */
 public class LoggingLedger implements Ledger {
-
+    private static final long serialVersionUID = 3518490027955837534L;
+    
     private TransientLedger ledger;
     private LinkedList log;
     

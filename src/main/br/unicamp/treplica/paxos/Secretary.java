@@ -117,7 +117,7 @@ public class Secretary  {
     }
     
     /**
-     * Queue a protocol message multicast send, to be performed when the
+     * Queues a protocol message multicast send, to be performed when the
      * secretary flushes the next batch of ledger changes. <p>
      * 
      * @param message the message to be sent.
@@ -127,7 +127,7 @@ public class Secretary  {
     }
     
     /**
-     * Queue a protocol message unicast send, to be performed when the
+     * Queues a protocol message unicast send, to be performed when the
      * secretary flushes the next batch of ledger changes. <p>
      * 
      * @param message the message to be sent.
@@ -138,13 +138,26 @@ public class Secretary  {
     }
     
     /**
-     * Queue a application message delivery, to be performed when the secretary
-     * flushes the next batch of ledger changes. <p>
+     * Queues an application message delivery, to be performed when the
+     * secretary flushes the next batch of ledger changes. <p>
      * 
      * @param message the message to be delivered.
      */
     public void queueDelivery(Serializable message) {
         actionQueue.addLast(new DeliverMessageAction(message));
+    }
+    
+    /**
+     * Queues a checkpoint, to be performed when the secretary flushes the
+     * next batch of ledger changes. The current state of the ledger
+     * will be saved also, and restored when appropriate. <p>
+     * 
+     * @param checkpoint the application level checkpoint to be saved. 
+     * @param nextDecree the next decree the application would receive.
+     */
+    public void queueCheckpoint(Serializable checkpoint, long nextDecree) {
+        actionQueue.addLast(
+                new CheckpointAction(ledger, checkpoint, nextDecree));
     }
     
     /**
@@ -301,6 +314,25 @@ public class Secretary  {
         }
     }
 
+    /**
+     * This class implements a checkpoint action. <p>
+     */
+    private class CheckpointAction implements Action {
+        
+        private PaxosCheckpoint checkpoint;
+        
+        protected CheckpointAction(Ledger ledger, Serializable application,
+                long nextDecree) {
+            checkpoint =
+                new PaxosCheckpoint(ledger, application, nextDecree);
+        }
+        
+        public void execute()
+                throws TreplicaIOException, TreplicaSerializationException {
+            log.writeCheckpoint(checkpoint);
+        }
+    }
+    
     /**
      * This class acts as a client to the change log, to participate in
      * recovery. <p>

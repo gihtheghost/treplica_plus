@@ -21,6 +21,8 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
+import java.io.Serializable;
+
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
 import br.unicamp.treplica.paxos.Vote;
@@ -30,7 +32,7 @@ import br.unicamp.treplica.paxos.Vote;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public interface Ledger {
+public interface Ledger extends Serializable {
 
     public static final long NULL_COUNTER = -1;
     public static final long FIRST_COUNTER = 0;

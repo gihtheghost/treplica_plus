@@ -33,7 +33,8 @@ import br.unicamp.treplica.paxos.Vote;
  * @author Gustavo Maciel Dias Vieira
  */
 public class TransientLedger implements Ledger {
-
+    private static final long serialVersionUID = -4696672903888980180L;
+    
     private int paxosId;
     private long nextBallotCounter;
     private ArrayList decrees;
