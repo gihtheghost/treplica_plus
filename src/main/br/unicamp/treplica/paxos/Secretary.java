@@ -57,7 +57,7 @@ import br.unicamp.treplica.paxos.ledger.LoggingLedger;
  */
 public class Secretary  {
 
-    private ChangeLog log;
+    protected ChangeLog log;
     protected Transport transport;
     protected LinkedList deliveryQueue;
     protected LoggingLedger ledger;
@@ -65,6 +65,7 @@ public class Secretary  {
     protected Object flushedQueuesMonitor;
     protected LinkedList flushedChangeQueue;
     protected LinkedList flushedActionQueue;
+    protected Object synchronousFlushMonitor;
     
     /**
      * Creates a new secretary that handles ledger changes through the
@@ -87,9 +88,10 @@ public class Secretary  {
         ledger = new LoggingLedger(paxosId);
         log.open(new SecretaryChangeLogClient());
         actionQueue = new LinkedList();
-        flushedQueuesMonitor = new Boolean(true);
+        flushedQueuesMonitor = new Object();
         flushedChangeQueue = new LinkedList();
         flushedActionQueue = new LinkedList();
+        synchronousFlushMonitor = new Object();
         Thread writer = new Thread(new IOWriter(), "Paxos I/O Thread");
         writer.setDaemon(true);
         writer.start();
@@ -166,37 +168,23 @@ public class Secretary  {
     /**
      * Synchronously flushes the changes made to the underlying ledger and
      * immediately dequeues and performs all actions queued up to now. <p>
-     * 
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public void synchronousFlush()
-            throws TreplicaIOException, TreplicaSerializationException {
-        sync(ledger.flushLog(), actionQueue);
-    }
-
-    /**
-     * Writes the provided changes through the scribe and executes
-     * the provided actions. <p>
-     * 
-     * @param changes the changes to be written.
-     * @param actions the actions to be performed.
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     */
-    protected void sync(List changes, LinkedList actions)
-            throws TreplicaIOException, TreplicaSerializationException {
-        if (changes != null && changes.size() > 0) {
-            log.writeChange((Serializable) changes);
-        }
-        if (actions != null) {
-            while (actions.size() > 0) {
-                Action action = (Action) actions.removeFirst();
-                action.execute();
+    public void synchronousFlush() {
+        synchronized (synchronousFlushMonitor) {
+            flush();
+            while (true) {
+                try {
+                    synchronousFlushMonitor.wait();
+                } catch (InterruptedException e) {
+                }
+                if (flushedChangeQueue.size() == 0 && 
+                    flushedActionQueue.size() == 0) {
+                    break;
+                }
             }
         }
     }
-    
+
     /**
      * This class implements the I/O flushing thread of this secretary.
      * It waits for some work on the flushed queues and writes the flushed
@@ -225,7 +213,10 @@ public class Secretary  {
                             flushedActionQueue = new LinkedList();
                         }
                     }
-                    sync(changes, actions);
+                    synchronized (synchronousFlushMonitor) {
+                        sync(changes, actions);
+                        synchronousFlushMonitor.notify();
+                    }
                 } catch (TreplicaException e) {
                     throw new RuntimeException(
                             "Exception in Secretary I/O thread. "
@@ -233,6 +224,29 @@ public class Secretary  {
                 }
             }
         }
+        
+        /**
+         * Writes the provided changes through the scribe and executes
+         * the provided actions. <p>
+         * 
+         * @param changes the changes to be written.
+         * @param actions the actions to be performed.
+         * @throws TreplicaIOException if an I/O error occurs.
+         * @throws TreplicaSerializationException if a serialization error occurs.
+         */
+        private void sync(List changes, LinkedList actions)
+                throws TreplicaIOException, TreplicaSerializationException {
+            if (changes != null && changes.size() > 0) {
+                log.writeChange((Serializable) changes);
+            }
+            if (actions != null) {
+                while (actions.size() > 0) {
+                    Action action = (Action) actions.removeFirst();
+                    action.execute();
+                }
+            }
+        }
+
     }
 
     /**
