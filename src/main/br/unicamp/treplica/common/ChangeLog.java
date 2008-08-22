@@ -58,8 +58,7 @@ public interface ChangeLog {
      * the error. Unexpected errors will abort the opening of the
      * persistent log. <p>
      * 
-     * @param directory the directory where this persistent log stores its
-     *                  data.
+     * @param client the client for dependent state recovery.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      * @throws IllegalStateException if this change log is already open.

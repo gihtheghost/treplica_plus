@@ -73,7 +73,7 @@ public class Secretary  {
      * provided change log, sends messages through the provided transport and
      * delivers application messages to the provided delivery queue. <p>
      * 
-     * @param scribe the scribe that handles ledger changes.
+     * @param log the change log that handles ledger changes.
      * @param transport the transport to send protocol messages.
      * @param deliveryQueue the queue to deliver application messages. 
      */
