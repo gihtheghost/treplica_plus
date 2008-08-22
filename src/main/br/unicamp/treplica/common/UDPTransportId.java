@@ -107,14 +107,15 @@ public class UDPTransportId implements TransportId {
     }
 
     public String toString() {
-        StringBuffer buffer = new StringBuffer();
+        StringBuilder builder = new StringBuilder();
         for (int i = 0; i < address.length; i++) {
             int unsigned = address[i] & 0xFF;
-            buffer.append(unsigned);
-            buffer.append(".");
+            builder.append(unsigned);
+            builder.append(".");
         }
-        buffer.setLength(buffer.length() - 1);
-        return buffer.toString();
+        builder.setLength(builder.length() - 1);
+        builder.append(":").append(port);
+        return builder.toString();
     }
 
 }

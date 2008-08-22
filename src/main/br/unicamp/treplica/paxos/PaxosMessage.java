@@ -163,8 +163,9 @@ public class PaxosMessage implements Serializable {
      * @see Object#toString()
      */
     public String toString() {
-        return sender + ":" + type + ":" + decreeNumber + ":" + ballotNumber 
-            + ":" + vote + ":" + proposal + ":" + extraData;
+        return Integer.toHexString(sender) + ":" + type + ":" + decreeNumber
+            + ":" + ballotNumber + ":" + vote + ":" + proposal + ":"
+            + extraData;
     }
 
 }

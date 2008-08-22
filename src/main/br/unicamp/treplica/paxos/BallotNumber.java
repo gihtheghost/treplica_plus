@@ -134,7 +134,8 @@ public class BallotNumber implements Serializable, Comparable {
      * @see Object#toString()
      */
     public String toString() {
-        return paxosId + "|" + counter + "(" + (fast ? "f":"c") + ")";
+        return Integer.toHexString(paxosId) + "|" + counter 
+            + "(" + (fast ? "f":"c") + ")";
     }
     
 }
