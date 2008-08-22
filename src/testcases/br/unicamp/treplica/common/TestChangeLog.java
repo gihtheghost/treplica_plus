@@ -45,18 +45,18 @@ public class TestChangeLog implements ChangeLog {
     }
     
     /* (non-Javadoc)
-     * @see ChangeLog#open(br.unicamp.treplica.common.ChangeLogClient)
+     * @see ChangeLog#open(ChangeLogClient)
      */
     public void open(ChangeLogClient client) throws TreplicaIOException,
             TreplicaSerializationException {
         Iterator i = state.iterator();
         Serializable checkpoint = (Serializable) i.next();
         if (checkpoint != null) {
-            client.processCheckpoint(checkpoint);
+            client.processCheckpoint(Marshall.unmarshall((byte[]) checkpoint));
         }
         while (i.hasNext()) {
             Serializable change = (Serializable) i.next();
-            client.processChange(change);
+            client.processChange(Marshall.unmarshall((byte[]) change));
         }
     }
 
@@ -74,19 +74,27 @@ public class TestChangeLog implements ChangeLog {
     }
 
     /* (non-Javadoc)
-     * @see ChangeLog#writeChange(java.io.Serializable)
+     * @see ChangeLog#writeChange(Serializable)
      */
     public void writeChange(Serializable change) throws TreplicaIOException {
-        state.addLast(change);
+        try {
+            state.addLast(Marshall.marshall(change));
+        } catch (TreplicaSerializationException e) {
+            e.printStackTrace();
+        }
     }
 
     /* (non-Javadoc)
-     * @see ChangeLog#writeCheckpoint(java.io.Serializable)
+     * @see ChangeLog#writeCheckpoint(Serializable)
      */
     public void writeCheckpoint(Serializable checkpoint)
         throws TreplicaIOException {
         state = new LinkedList();
-        state.addLast(checkpoint);
+        try {
+            state.addLast(Marshall.marshall(checkpoint));
+        } catch (TreplicaSerializationException e) {
+            e.printStackTrace();
+        }
     }
 
     public TestChangeLog copy() {
