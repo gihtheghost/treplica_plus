@@ -23,7 +23,7 @@ package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.paxos.ledger.Ledger;
+import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 
 /**
  * This class holds all data required to restore a Paxos persistent queue
@@ -34,7 +34,7 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
 public class PaxosCheckpoint implements Serializable {
     private static final long serialVersionUID = 1670117558796398344L;
     
-    private Ledger ledger;
+    private LoggingLedger ledger;
     private Serializable application;
     private long nextDecree;
     
@@ -42,7 +42,8 @@ public class PaxosCheckpoint implements Serializable {
      * Creates a checkpoint. <p>
      * 
      */
-    public PaxosCheckpoint(Ledger ledger, Serializable application, long nextDecree) {
+    public PaxosCheckpoint(LoggingLedger ledger, Serializable application,
+            long nextDecree) {
         this.ledger = ledger;
         this.application = application;
         this.nextDecree = nextDecree;
@@ -53,7 +54,7 @@ public class PaxosCheckpoint implements Serializable {
      * 
      * @return the ledger of this checkpoint.
      */
-    public Ledger getLedger() {
+    public LoggingLedger getLedger() {
         return ledger;
     }
 

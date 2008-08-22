@@ -34,8 +34,8 @@ import br.unicamp.treplica.common.ChangeLog;
 import br.unicamp.treplica.common.DiskChangeLog;
 import br.unicamp.treplica.common.Marshall;
 import br.unicamp.treplica.common.Message;
-import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.common.Transport;
+import br.unicamp.treplica.common.TransportId;
 
 /**
  * This class implements a persistent queue using the Paxos protocol. <p>
@@ -62,12 +62,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @param fast if this queue will use fast Paxos ballots.
      * @param transport the transport this queue will use to send messages.
      * @param directory the directory this queue will use for persistence.
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
      */
     public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast,
-                                Transport transport, String directory)
-            throws TreplicaIOException, TreplicaSerializationException {
+                                Transport transport, String directory) {
         this.roundtrip = roundtrip;
         int classicMajority = (maxProcesses / 2) + 1;
         int fastMajority = maxProcesses - (maxProcesses / 4);
@@ -76,7 +73,6 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         this.transport = transport;
         ChangeLog log = new DiskChangeLog(directory);
         secretary = new Secretary(log, transport, messageQueue);
-        secretary.bind(new Random().nextInt());
         election = new Election(secretary, 2 * roundtrip, this);
         coordinator = new Coordinator(secretary, classicMajority, fastMajority,
                                       2 * roundtrip, fast);
@@ -93,6 +89,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      */
     public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
+        secretary.bind(new Random().nextInt(), manager);
     }
     
     /* (non-Javadoc)

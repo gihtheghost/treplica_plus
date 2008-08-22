@@ -25,6 +25,7 @@ import java.io.IOException;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.PersistentQueue;
+import br.unicamp.treplica.TestStateManager;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaTestUtil;
 import br.unicamp.treplica.common.DiskChangeLog;
@@ -49,6 +50,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, false, t, testDir);
+        paxos.bind(new TestStateManager());
         paxos.enqueue("hello1");
         paxos.enqueue("hello2");
         assertEquals("hello1", paxos.dequeue());
@@ -63,6 +65,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, true, t, testDir);
+        paxos.bind(new TestStateManager());
         paxos.enqueue("hello1");
         paxos.enqueue("hello2");
         assertEquals("hello1", paxos.dequeue());
@@ -77,6 +80,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, true, t, testDir);
+        paxos.bind(new TestStateManager());
         paxos.enqueue(null);
         assertNull(paxos.dequeue());
     }
@@ -85,7 +89,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         TestTransport t = new TestTransport();
         Secretary secretary = new Secretary(new DiskChangeLog(testDir),
                 null, null);
-        secretary.bind(10);
+        secretary.bind(10, new TestStateManager());
         Ledger ledger = secretary.getLedger();
         ledger.write(0, new Proposal(0, 
                 new byte[][] { Marshall.marshall("hello1") }));
@@ -94,6 +98,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         secretary.synchronousFlush();
         PersistentQueue paxos = 
             new PaxosPersistentQueue(20, 1, true, t, testDir);
+        paxos.bind(new TestStateManager());
         paxos.enqueue("hello3");
         assertEquals("hello1", paxos.dequeue());
         assertEquals("hello2", paxos.dequeue());

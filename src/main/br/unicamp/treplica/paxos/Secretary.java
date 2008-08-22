@@ -26,6 +26,7 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
+import br.unicamp.treplica.StateManager;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
@@ -93,21 +94,29 @@ public class Secretary  {
     }
     
     /**
+     * Binds and synchronizes this secretary (including the ledger) and the
+     * application to the current state of the change log. <p>
      * 
-     * @param paxosId
-     * @return
+     * @param paxosId the id of this Paxos instance
+     * @param state the state manager for the application.
+     * @return the index of the next decree to be delivered to the application.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public long bind(int paxosId/*, StateManager state*/)
+    public long bind(int paxosId, StateManager state)
             throws TreplicaIOException, TreplicaSerializationException {
         if (ledger != null) {
             synchronousFlush();
         }
+        SecretaryChangeLogClient client = new SecretaryChangeLogClient(state);
         ledger = new LoggingLedger(paxosId);
-        log.open(new SecretaryChangeLogClient());
+        log.open(client);
         actionQueue = new LinkedList();
-        return 0;/*client.getNextDecree()*/
+        if (!client.checkpointRestored) {
+            queueCheckpoint(state.takeCheckpoint(), client.nextDecree);
+            synchronousFlush();
+        }
+        return client.nextDecree;
     }
     
     /**
@@ -334,8 +343,8 @@ public class Secretary  {
         
         private PaxosCheckpoint checkpoint;
         
-        protected CheckpointAction(Ledger ledger, Serializable application,
-                long nextDecree) {
+        protected CheckpointAction(LoggingLedger ledger, 
+                Serializable application, long nextDecree) {
             checkpoint =
                 new PaxosCheckpoint(ledger, application, nextDecree);
         }
@@ -354,6 +363,16 @@ public class Secretary  {
      */
     protected class SecretaryChangeLogClient implements ChangeLogClient {
         
+        private StateManager appState;
+        protected long nextDecree;
+        protected boolean checkpointRestored;
+        
+        public SecretaryChangeLogClient(StateManager state) {
+            appState = state;
+            nextDecree = Ledger.FIRST_COUNTER;
+            checkpointRestored = false;
+        }
+        
         /* (non-Javadoc)
          * @see ChangeLogClient#processChange(Serializable)
          */
@@ -365,6 +384,11 @@ public class Secretary  {
          * @see ChangeLogClient#processCheckpoint(Serializable)
          */
         public void processCheckpoint(Serializable checkpoint) {
+            PaxosCheckpoint paxosCkpt = (PaxosCheckpoint) checkpoint;
+            appState.restoreCheckpoint(paxosCkpt.getApplication());
+            ledger = paxosCkpt.getLedger();
+            nextDecree = paxosCkpt.getNextDecree();
+            checkpointRestored = true;
         }
     }
     

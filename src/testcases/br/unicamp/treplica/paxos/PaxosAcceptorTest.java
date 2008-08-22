@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 import junit.framework.TestCase;
+import br.unicamp.treplica.TestStateManager;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.TestChangeLog;
@@ -42,7 +43,7 @@ public class PaxosAcceptorTest extends TestCase {
     protected void setUp() throws TreplicaException {
         t = new TestTransport();
         s = new Secretary(new TestChangeLog(), t, null);
-        s.bind(10);
+        s.bind(10, new TestStateManager());
         l = s.getLedger();
     }
 

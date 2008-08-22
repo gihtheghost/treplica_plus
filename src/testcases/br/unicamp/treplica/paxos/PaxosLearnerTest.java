@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 
 import junit.framework.TestCase;
+import br.unicamp.treplica.TestStateManager;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestTransport;
@@ -48,7 +49,7 @@ public class PaxosLearnerTest extends TestCase {
         t = new TestTransport();
         q = new LinkedList();
         s = new Secretary(new TestChangeLog(), t, q);
-        s.bind(10);
+        s.bind(10, new TestStateManager());
         l = s.getLedger();
     }
 
