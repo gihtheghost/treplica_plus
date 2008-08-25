@@ -62,8 +62,9 @@ public class Learner {
     /**
      * Creates a learner that accesses the ledger, sends and delivers messages
      * through the provided secretary. A learner also needs to know the number
-     * of processes that establish a majority and how long it should wait for
-     * a decree to pass. <p>
+     * of processes that establish a majority, how long it should wait for
+     * a decree to pass and the next decree the application expects for
+     * delivery. <p>
      * 
      * @param secretary the secretary that handles I/O.
      * @param maxProcesses the maximum number of processes.
@@ -72,9 +73,11 @@ public class Learner {
      * @param fastMajority the number of processes that establish a fast
      *                     Paxos majority.
      * @param timeToPass the time to wait for a decree to pass.
+     * @param nextToDeliver the next decree to be delivered to the application
+     *                      when decided.
      */
     public Learner(Secretary secretary, int maxProcesses, int classicMajority,
-            int fastMajority, int timeToPass) {
+            int fastMajority, int timeToPass, int nextToDeliver) {
         this.secretary = secretary;
         pendingMessages = new LinkedList();
         pendingProposals = new HashMap();
@@ -84,7 +87,7 @@ public class Learner {
         pendingBallots = new HashMap();
         knownProposalsMaxSize = proposalWindowSize * fastMajority * 2;
         knownProposals = new LRUHashMap(knownProposalsMaxSize);
-        nextToDeliver = 0;
+        this.nextToDeliver = nextToDeliver;
         this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
         this.fastMajority =  fastMajority;

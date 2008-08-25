@@ -139,7 +139,7 @@ public class PaxosLearnerTest extends TestCase {
      * Checks to see if the gaps are handled correctly. 
      */
     public void testVotedClassic1() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(1, APP_MESSAGES_1);
@@ -197,7 +197,7 @@ public class PaxosLearnerTest extends TestCase {
      * Checks to see if the gaps are handled correctly. 
      */
     public void testVotedFast1() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p = new Proposal(1, APP_MESSAGES_1);
@@ -263,7 +263,7 @@ public class PaxosLearnerTest extends TestCase {
      * Duplicated voted messages are sent and should be properly ignored.
      */
     public void testVotedClassic2() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
 
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(1, APP_MESSAGES_1);
@@ -301,7 +301,7 @@ public class PaxosLearnerTest extends TestCase {
      * Duplicated voted messages are sent and should be properly ignored.
      */
     public void testVotedFast2() {
-        Learner learner = new Learner(s, 5, 3, 4, 1000);
+        Learner learner = new Learner(s, 5, 3, 4, 1000, 0);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p1 = new Proposal(1, APP_MESSAGES_1);
@@ -355,7 +355,7 @@ public class PaxosLearnerTest extends TestCase {
      * ledger is updated and the message is ignored. 
      */
     public void testVotedClassicNullProposal() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         PaxosMessage m = 
@@ -374,7 +374,7 @@ public class PaxosLearnerTest extends TestCase {
      * to see if the ledger is updated and the message is ignored. 
      */
     public void testVotedFastNullProposal() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         
         BallotNumber ballot = l.generateNextFastBallotNumber();
         PaxosMessage m = 
@@ -397,7 +397,7 @@ public class PaxosLearnerTest extends TestCase {
      * nothing is done about it. 
      */
     public void testVotedFastCollision() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
 
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p1 = new Proposal(1, APP_MESSAGES_1);
@@ -423,7 +423,7 @@ public class PaxosLearnerTest extends TestCase {
      * Processes voted messages for proposals this learner knows nothing about. 
      */
     public void testVotedClassicUnknownProposal() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         
         BallotNumber ballot = l.generateNextClassicBallotNumber();
         Proposal p = new Proposal(23, null);
@@ -459,7 +459,7 @@ public class PaxosLearnerTest extends TestCase {
      * knows nothing about. 
      */
     public void testVotedFastUnknownProposal() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         
         BallotNumber ballot = l.generateNextFastBallotNumber();
         Proposal p = new Proposal(23, null);
@@ -500,7 +500,7 @@ public class PaxosLearnerTest extends TestCase {
      * correctly and a repeated message is ignored. 
      */
     public void testSuccess() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         
         Proposal p = new Proposal(1, APP_MESSAGES_1);
         PaxosMessage m =
@@ -538,7 +538,7 @@ public class PaxosLearnerTest extends TestCase {
      * updated and the message is ignored. 
      */
     public void testSuccessNullProposal() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         
         PaxosMessage m =
             new PaxosMessage(1, PaxosMessage.SUCCESS, 0, null, null, null);
@@ -554,7 +554,7 @@ public class PaxosLearnerTest extends TestCase {
      * if pass messages are sent for the gaps. 
      */
     public void testGapTimeout() throws InterruptedException {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         
         Proposal p = new Proposal(1, APP_MESSAGES_1);
         PaxosMessage m =
@@ -581,7 +581,7 @@ public class PaxosLearnerTest extends TestCase {
      * delivered. Waits for a timeout and checks that nothing else happened.
      */
     public void testOrderSuccessClassic() throws InterruptedException {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -616,7 +616,7 @@ public class PaxosLearnerTest extends TestCase {
      * never send a SUCCESS message. 
      */
     public void testOrderSuccessFast() throws InterruptedException {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0, 
@@ -654,7 +654,7 @@ public class PaxosLearnerTest extends TestCase {
      * nothing else happened.
      */
     public void testOrderClassicBallot() throws InterruptedException {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -696,7 +696,7 @@ public class PaxosLearnerTest extends TestCase {
      * else happened.
      */
     public void testOrderFastBallot() throws InterruptedException {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -743,7 +743,7 @@ public class PaxosLearnerTest extends TestCase {
      * ANY message was received.
      */
     public void testOrderFastOrClassic1() {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -761,7 +761,7 @@ public class PaxosLearnerTest extends TestCase {
      * ANY message was received.
      */
     public void testOrderFastOrClassic2() {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -784,7 +784,7 @@ public class PaxosLearnerTest extends TestCase {
      * was received but only to a future decree.
      */
     public void testOrderFastOrClassic3() {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 10,
@@ -807,7 +807,7 @@ public class PaxosLearnerTest extends TestCase {
      * received contains a smaller ballot that the next ballot inactive.
      */
     public void testOrderFastOrClassic4() {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         l.setInactiveNextBallot(l.generateNextFastBallotNumber());
         
@@ -832,7 +832,7 @@ public class PaxosLearnerTest extends TestCase {
      * count.
      */
     public void testOrderFastOrClassic5() {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         BallotNumber ballot1 = l.generateNextFastBallotNumber();
         BallotNumber ballot2 = l.generateNextFastBallotNumber();
         
@@ -858,7 +858,7 @@ public class PaxosLearnerTest extends TestCase {
      * classic ballot.
      */
     public void testDoubleOrderClassic() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
 
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -878,7 +878,7 @@ public class PaxosLearnerTest extends TestCase {
      * fast ballot.
      */
     public void testDoubleOrderFast() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -903,7 +903,7 @@ public class PaxosLearnerTest extends TestCase {
      * and checks if the messages are sent again.
      */
     public void testOrderTimeoutClassic() throws InterruptedException {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -928,7 +928,7 @@ public class PaxosLearnerTest extends TestCase {
      * and checks if a PASS message is sent.
      */
     public void testOrderTimeoutFast() throws InterruptedException {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -958,7 +958,7 @@ public class PaxosLearnerTest extends TestCase {
      * happens before the timeout.
      */
     public void testOrderEarlyTimeoutClassic() {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -975,7 +975,7 @@ public class PaxosLearnerTest extends TestCase {
      * happens before the timeout.
      */
     public void testOrderEarlyTimeoutFast() {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -998,7 +998,7 @@ public class PaxosLearnerTest extends TestCase {
      * the gap timeout fires. 
      */
     public void testOrderAndGapTimeout() throws InterruptedException {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
 
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -1033,7 +1033,7 @@ public class PaxosLearnerTest extends TestCase {
      * number (3).
      */
     public void testOrderDecreeTakenClassic1() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -1073,7 +1073,7 @@ public class PaxosLearnerTest extends TestCase {
      * number (3).
      */
     public void testOrderDecreeTakenFast1() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -1133,7 +1133,7 @@ public class PaxosLearnerTest extends TestCase {
      * checks if a new message is sent requesting a new decree number (1).
      */
     public void testOrderDecreeTakenClassic2() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -1158,7 +1158,7 @@ public class PaxosLearnerTest extends TestCase {
      * checks if a new message is sent requesting a new decree number (1).
      */
     public void testOrderDecreeTakenFast2() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -1193,7 +1193,7 @@ public class PaxosLearnerTest extends TestCase {
      * ballot.
      */
     public void testOrderCollisionFast() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -1233,7 +1233,7 @@ public class PaxosLearnerTest extends TestCase {
      * Tests is an order call fails fast with NullPointerException. 
      */
     public void testOrderNull() {
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         try {
             learner.order(null);
             fail("NullPointerException expected");
@@ -1250,7 +1250,7 @@ public class PaxosLearnerTest extends TestCase {
         Proposal p2 = new Proposal(2, APP_MESSAGES_2);
         l.write(0, p1);
         l.write(2, p2);
-        Learner learner = new Learner(s, 3, 2, 3, 10);
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
         
         Thread.sleep(15);
         learner.processTick();
@@ -1267,12 +1267,50 @@ public class PaxosLearnerTest extends TestCase {
     }    
     
     /*
+     * Creates a ledger with three decided decrees (0, 1 and 2) and starts
+     * the learner with a specific next to deliver.
+     */
+    public void testRestoredLedgerNextToDeliver1() throws InterruptedException {
+        l.write(0, new Proposal(1, APP_MESSAGES_1));
+        l.write(1, new Proposal(2, APP_MESSAGES_2));
+        l.write(2, new Proposal(3, APP_MESSAGES_3));
+        Learner learner = new Learner(s, 3, 2, 3, 10, 1);
+        
+        Thread.sleep(15);
+        learner.processTick();
+        s.synchronousFlush();
+        assertEquals(2, q.size());
+        assertEquals(APP_MESSAGE_2[0], ((byte[]) q.removeFirst())[0]);
+        assertEquals(APP_MESSAGE_3[0], ((byte[]) q.removeFirst())[0]);
+        assertNull(t.popMemory());
+    }    
+    
+    /*
+     * Creates a ledger with three decided decrees (0, 1 and 2), where
+     * the decree 1 is a null proposal, and starts the learner with a specific
+     * next to deliver.
+     */
+    public void testRestoredLedgerNextToDeliver2() throws InterruptedException {
+        l.write(0, new Proposal(1, APP_MESSAGES_1));
+        l.write(1, null);
+        l.write(2, new Proposal(3, APP_MESSAGES_3));
+        Learner learner = new Learner(s, 3, 2, 3, 10, 1);
+        
+        Thread.sleep(15);
+        learner.processTick();
+        s.synchronousFlush();
+        assertEquals(1, q.size());
+        assertEquals(APP_MESSAGE_3[0], ((byte[]) q.removeFirst())[0]);
+        assertNull(t.popMemory());
+    }    
+    
+    /*
      * Tries to order 3 messages before any of them is delivered for a
      * classic ballot. The 3rd message should wait until any of the
      * 2 first is delivered to start.
      */
     public void testCongestionClassic() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
 
         learner.order(new byte[] {0});
         learner.order(new byte[] {1});
@@ -1315,7 +1353,7 @@ public class PaxosLearnerTest extends TestCase {
      * 2 first is delivered to start.
      */
     public void testCongestionFast() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
@@ -1380,7 +1418,7 @@ public class PaxosLearnerTest extends TestCase {
      * same proposal.
      */
     public void testSegmentClassic() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
 
         learner.order(new byte[] {0});
         learner.order(new byte[] {1});
@@ -1416,7 +1454,7 @@ public class PaxosLearnerTest extends TestCase {
      * same proposal.
      */
     public void testSegmentFast() {
-        Learner learner = new Learner(s, 3, 2, 3, 1000);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 0);
         BallotNumber ballot = l.generateNextFastBallotNumber();
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
