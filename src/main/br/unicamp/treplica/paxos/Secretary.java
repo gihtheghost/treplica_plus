@@ -163,10 +163,10 @@ public class Secretary  {
      * Queues an application message delivery, to be performed when the
      * secretary flushes the next batch of ledger changes. <p>
      * 
-     * @param message the message to be delivered.
+     * @param delivery the delivery object containing the message.
      */
-    public void queueDelivery(Serializable message) {
-        actionQueue.addLast(new DeliverMessageAction(message));
+    public void queueDelivery(Delivery delivery) {
+        actionQueue.addLast(new DeliverMessageAction(delivery));
     }
     
     /**
@@ -321,16 +321,16 @@ public class Secretary  {
      */
     private class DeliverMessageAction implements Action {
         
-        private Serializable message;
+        private Delivery delivery;
         
-        protected DeliverMessageAction(Serializable message) {
-            this.message = message;
+        protected DeliverMessageAction(Delivery delivery) {
+            this.delivery = delivery;
         }
         
         public void execute()
                 throws TreplicaIOException, TreplicaSerializationException {
             synchronized (deliveryQueue) {
-                deliveryQueue.addLast(message);
+                deliveryQueue.addLast(delivery);
                 deliveryQueue.notify();
             }
         }

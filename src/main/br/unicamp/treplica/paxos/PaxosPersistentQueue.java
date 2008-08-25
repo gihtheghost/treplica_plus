@@ -51,6 +51,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     protected Election election;
     protected Coordinator coordinator;
     protected Acceptor acceptor;
+    private long lastDelivered;
     protected Learner learner;
     
     /**
@@ -77,8 +78,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         coordinator = new Coordinator(secretary, classicMajority, fastMajority,
                                       2 * roundtrip, fast);
         acceptor = new Acceptor(secretary);
+        lastDelivered = -1;
         learner = new Learner(secretary, maxProcesses, classicMajority,
-                              fastMajority, 2 * roundtrip, 0);
+                              fastMajority, 2 * roundtrip, lastDelivered + 1);
         Thread main = new Thread(new MainLoop(), "Paxos Main Thread");
         main.setDaemon(true);
         main.start();
@@ -109,7 +111,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      */
     public Serializable dequeue() 
             throws TreplicaIOException, TreplicaSerializationException {
-	byte[] sMessage;
+        Delivery delivery;
         synchronized (messageQueue) {
             if (messageQueue.size() == 0) {
                 try {
@@ -117,9 +119,11 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 } catch (InterruptedException e) {
                 }
             }
-            sMessage = (byte[]) messageQueue.removeFirst();
+            
+            delivery = (Delivery) messageQueue.removeFirst();
         }
-        return Marshall.unmarshall(sMessage);
+        lastDelivered = delivery.getDecree();
+        return Marshall.unmarshall(delivery.getMessage());
     }
 
     /* (non-Javadoc)

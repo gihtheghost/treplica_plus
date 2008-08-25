@@ -77,22 +77,25 @@ public class PaxosSecretaryTest extends TestCase {
     }
 
     public void testDeliveries() throws Exception {
-        s.queueDelivery("hello1");
-        s.queueDelivery("hello2");
+        Delivery d1 = new Delivery(0, new byte[] {23});
+        Delivery d2 = new Delivery(1, new byte[] {42});
+        s.queueDelivery(d1);
+        s.queueDelivery(d2);
         assertNull(q.peekFirst());
         s.synchronousFlush();
-        assertEquals("hello1", q.removeFirst());
-        assertEquals("hello2", q.removeFirst());
+        assertEquals(d1, q.removeFirst());
+        assertEquals(d2, q.removeFirst());
         assertNull(q.peekFirst());
         assertNull(t.popMemory());
     }
     
     public void testUnchangedLedger() throws Exception {
+        Delivery d = new Delivery(0, new byte[] {23});
         s.queueMessage("hello1");
-        s.queueDelivery("hello2");
+        s.queueDelivery(d);
         s.synchronousFlush();
         assertEquals("hello1", t.popMemory().getPayload());
-        assertEquals("hello2", q.removeFirst());
+        assertEquals(d, q.removeFirst());
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
         assertEquals(10, ((PaxosCheckpoint) 
@@ -361,13 +364,15 @@ public class PaxosSecretaryTest extends TestCase {
     }
 
     public void testTimedDeliveries() throws Exception {
-        s.queueDelivery("hello1");
-        s.queueDelivery("hello2");
+        Delivery d1 = new Delivery(0, new byte[] {23});
+        Delivery d2 = new Delivery(1, new byte[] {42});
+        s.queueDelivery(d1);
+        s.queueDelivery(d2);
         assertNull(q.peekFirst());
         s.flush();
         Thread.sleep(20);
-        assertEquals("hello1", q.removeFirst());
-        assertEquals("hello2", q.removeFirst());
+        assertEquals(d1, q.removeFirst());
+        assertEquals(d2, q.removeFirst());
         assertNull(q.peekFirst());
         assertNull(t.popMemory());
     }
@@ -402,7 +407,8 @@ public class PaxosSecretaryTest extends TestCase {
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         s.queueMessage("send");
-        s.queueDelivery("delivery");
+        Delivery d = new Delivery(0, new byte[] {23});
+        s.queueDelivery(d);
         
         Secretary probe = new Secretary(log.copy(), t, q);
         TestStateManager state = new TestStateManager();
@@ -423,7 +429,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals("send", t.popMemory().getPayload());
-        assertEquals("delivery", q.removeFirst());
+        assertEquals(d, q.removeFirst());
     }
 
     public void testTimedLedgerAndCheckpoint() throws Exception {

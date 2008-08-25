@@ -77,7 +77,7 @@ public class Learner {
      *                      when decided.
      */
     public Learner(Secretary secretary, int maxProcesses, int classicMajority,
-            int fastMajority, int timeToPass, int nextToDeliver) {
+            int fastMajority, int timeToPass, long nextToDeliver) {
         this.secretary = secretary;
         pendingMessages = new LinkedList();
         pendingProposals = new HashMap();
@@ -363,7 +363,8 @@ public class Learner {
             if (proposal != null) {
                 byte[][] messages = proposal.getMessages();
                 for (int i = 0; i < messages.length; i++) {
-                    secretary.queueDelivery(messages[i]);
+                    secretary.queueDelivery(
+                            new Delivery(nextToDeliver, messages[i]));
                 }
             }
             removePending(nextToDeliver, proposal);

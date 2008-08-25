@@ -157,7 +157,9 @@ public class PaxosLearnerTest extends TestCase {
         s.synchronousFlush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         ballot = l.generateNextClassicBallotNumber();
         p = new Proposal(2, APP_MESSAGES_2);
@@ -187,8 +189,12 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
         assertEquals(2, q.size());
-        assertEquals(APP_MESSAGE_3[0], ((byte[]) q.removeFirst())[0]);
-        assertEquals(APP_MESSAGE_2[0], ((byte[]) q.removeFirst())[0]);
+        d = (Delivery) q.removeFirst();
+        assertEquals(1, d.getDecree());
+        assertEquals(APP_MESSAGE_3[0], d.getMessage()[0]);
+        d = (Delivery) q.removeFirst();
+        assertEquals(2, d.getDecree());
+        assertEquals(APP_MESSAGE_2[0], d.getMessage()[0]);
     }
     
     /*
@@ -218,7 +224,9 @@ public class PaxosLearnerTest extends TestCase {
         s.synchronousFlush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         ballot = l.generateNextFastBallotNumber();
         p = new Proposal(2, APP_MESSAGES_2);
@@ -254,8 +262,12 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
         assertEquals(2, q.size());
-        assertEquals(APP_MESSAGE_3[0], ((byte[]) q.removeFirst())[0]);
-        assertEquals(APP_MESSAGE_2[0], ((byte[]) q.removeFirst())[0]);
+        d = (Delivery) q.removeFirst();
+        assertEquals(1, d.getDecree());
+        assertEquals(APP_MESSAGE_3[0], d.getMessage()[0]);
+        d = (Delivery) q.removeFirst();
+        assertEquals(2, d.getDecree());
+        assertEquals(APP_MESSAGE_2[0], d.getMessage()[0]);
     }
     
     /*
@@ -288,7 +300,9 @@ public class PaxosLearnerTest extends TestCase {
         s.synchronousFlush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         learner.processMessage(new PaxosMessage(4, PaxosMessage.VOTED, 0,
                 l.generateNextClassicBallotNumber(), null, null));
@@ -342,7 +356,9 @@ public class PaxosLearnerTest extends TestCase {
         s.synchronousFlush();
         assertEquals(p1, l.read(0));
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         learner.processMessage(new PaxosMessage(4, PaxosMessage.VOTED, 0,
                 l.generateNextClassicBallotNumber(), null, null));
@@ -509,7 +525,9 @@ public class PaxosLearnerTest extends TestCase {
         s.synchronousFlush();
         assertEquals(p, l.read(0));
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         p = new Proposal(2, APP_MESSAGES_2);
         m = new PaxosMessage(1, PaxosMessage.SUCCESS, 2, null, null, p);
@@ -525,8 +543,12 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(p, l.read(1));
         assertNotNull(l.read(2));
         assertEquals(2, q.size());
-        assertEquals(APP_MESSAGE_3[0], ((byte[]) q.removeFirst())[0]);
-        assertEquals(APP_MESSAGE_2[0], ((byte[]) q.removeFirst())[0]);
+        d = (Delivery) q.removeFirst();
+        assertEquals(1, d.getDecree());
+        assertEquals(APP_MESSAGE_3[0], d.getMessage()[0]);
+        d = (Delivery) q.removeFirst();
+        assertEquals(2, d.getDecree());
+        assertEquals(APP_MESSAGE_2[0], d.getMessage()[0]);
         
         learner.processMessage(m);
         s.synchronousFlush();
@@ -598,7 +620,9 @@ public class PaxosLearnerTest extends TestCase {
         assertTrue(l.isDecided(0));
         assertEquals(APP_MESSAGE_1[0], l.read(0).getMessages()[0][0]);
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         Thread.sleep(15);
         learner.processTick();
@@ -638,7 +662,9 @@ public class PaxosLearnerTest extends TestCase {
         assertTrue(l.isDecided(0));
         assertEquals(APP_MESSAGE_1[0], l.read(0).getMessages()[0][0]);
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         Thread.sleep(15);
         learner.processTick();
@@ -680,7 +706,9 @@ public class PaxosLearnerTest extends TestCase {
         assertTrue(l.isDecided(0));
         assertEquals(APP_MESSAGE_1[0], l.read(0).getMessages()[0][0]);
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         Thread.sleep(15);
         learner.processTick();
@@ -728,7 +756,9 @@ public class PaxosLearnerTest extends TestCase {
         assertTrue(l.isDecided(0));
         assertEquals(APP_MESSAGE_1[0], l.read(0).getMessages()[0][0]);
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         Thread.sleep(15);
         learner.processTick();
@@ -1256,7 +1286,9 @@ public class PaxosLearnerTest extends TestCase {
         learner.processTick();
         s.synchronousFlush();
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_1[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(0, d.getDecree());
+        assertEquals(APP_MESSAGE_1[0], d.getMessage()[0]);
         
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
@@ -1280,8 +1312,12 @@ public class PaxosLearnerTest extends TestCase {
         learner.processTick();
         s.synchronousFlush();
         assertEquals(2, q.size());
-        assertEquals(APP_MESSAGE_2[0], ((byte[]) q.removeFirst())[0]);
-        assertEquals(APP_MESSAGE_3[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(1, d.getDecree());
+        assertEquals(APP_MESSAGE_2[0], d.getMessage()[0]);
+        d = (Delivery) q.removeFirst();
+        assertEquals(2, d.getDecree());
+        assertEquals(APP_MESSAGE_3[0], d.getMessage()[0]);
         assertNull(t.popMemory());
     }    
     
@@ -1300,7 +1336,9 @@ public class PaxosLearnerTest extends TestCase {
         learner.processTick();
         s.synchronousFlush();
         assertEquals(1, q.size());
-        assertEquals(APP_MESSAGE_3[0], ((byte[]) q.removeFirst())[0]);
+        Delivery d = (Delivery) q.removeFirst();
+        assertEquals(2, d.getDecree());
+        assertEquals(APP_MESSAGE_3[0], d.getMessage()[0]);
         assertNull(t.popMemory());
     }    
     
