@@ -332,6 +332,22 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(ballot, ledger.getInactiveNextBallot());
     }
     
+    public void testReBind() throws TreplicaException {
+        Ledger ledger = s.getLedger();
+        ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
+        s.queueCheckpoint("checkpoint", 2);
+        s.synchronousFlush();
+        BallotNumber ballot = ledger.generateNextFastBallotNumber();
+        ledger.setInactiveLastTried(ballot);
+        
+        TestStateManager state = new TestStateManager();
+        assertEquals(2, s.bind(20, state));
+        assertEquals("checkpoint", state.state);
+        ledger = s.getLedger();
+        assertEquals(10, ledger.getPaxosId());
+        assertEquals(ballot, ledger.getInactiveLastTried());
+    }
+    
     public void testTimedMessages() throws Exception {
         s.queueMessage("hello1");
         s.queueMessage("hello2", new TestTransportId(2));
