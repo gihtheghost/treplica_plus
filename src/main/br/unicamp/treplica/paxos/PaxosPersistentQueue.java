@@ -35,6 +35,7 @@ import br.unicamp.treplica.common.Marshall;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.Transport;
 import br.unicamp.treplica.common.TransportId;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements a persistent queue using the Paxos protocol. <p>
@@ -44,15 +45,18 @@ import br.unicamp.treplica.common.TransportId;
 public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
     protected int roundtrip;
-    private LinkedList messageQueue;
+    private int maxProcesses;
+    private boolean fast;
     protected Transport transport;
+    private StateManager applicationState;
+    private LinkedList messageQueue;
     protected Secretary secretary;
     protected Election election;
     protected Coordinator coordinator;
     protected Acceptor acceptor;
-    private long lastDelivered;
+    private long nextDecree;
     protected Learner learner;
-    private StateManager applicationState;
+    private Thread mainLoop;
     
     /**
      * Creates a new Paxos persistent queue. <p> 
@@ -67,22 +71,18 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast,
                                 Transport transport, ChangeLog log) {
         this.roundtrip = roundtrip;
-        int classicMajority = (maxProcesses / 2) + 1;
-        int fastMajority = maxProcesses - (maxProcesses / 4);
-        System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
-        messageQueue = new LinkedList();
+        this.maxProcesses = maxProcesses;
+        this.fast = fast;
         this.transport = transport;
+        applicationState = null;
+        messageQueue = new LinkedList();
         secretary = new Secretary(log, transport, messageQueue);
-        election = new Election(secretary, 2 * roundtrip, this);
-        coordinator = new Coordinator(secretary, classicMajority, fastMajority,
-                                      2 * roundtrip, fast);
-        acceptor = new Acceptor(secretary);
-        lastDelivered = -1;
-        learner = new Learner(secretary, maxProcesses, classicMajority,
-                              fastMajority, 2 * roundtrip, lastDelivered + 1);
-        Thread main = new Thread(new MainLoop(), "Paxos Main Thread");
-        main.setDaemon(true);
-        main.start();
+        election = null;
+        coordinator = null;
+        acceptor = null;
+        nextDecree = Ledger.FIRST_COUNTER;
+        learner = null;
+        mainLoop = null;
     }
     
     /* (non-Javadoc)
@@ -90,8 +90,27 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      */
     public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
-        applicationState = manager;
-        secretary.bind(new Random().nextInt(), applicationState);
+        synchronized (messageQueue) {
+            synchronized (secretary) {
+                applicationState = manager;
+                nextDecree = secretary.bind(new Random().nextInt(),
+                        applicationState);
+                messageQueue.clear();
+                int classicMajority = (maxProcesses / 2) + 1;
+                int fastMajority = maxProcesses - (maxProcesses / 4);
+                election = new Election(secretary, 2 * roundtrip, this);
+                coordinator = new Coordinator(secretary, classicMajority,
+                        fastMajority, 2 * roundtrip, fast);
+                acceptor = new Acceptor(secretary);
+                learner = new Learner(secretary, maxProcesses, classicMajority,
+                        fastMajority, 2 * roundtrip, nextDecree);
+                if (mainLoop == null) {
+                    mainLoop = new Thread(new MainLoop(), "Paxos Main Thread");
+                    mainLoop.setDaemon(true);
+                    mainLoop.start();
+                }
+            }   
+        }
     }
     
     /* (non-Javadoc)
@@ -122,7 +141,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             
             delivery = (Delivery) messageQueue.removeFirst();
         }
-        lastDelivered = delivery.getDecree();
+        nextDecree = delivery.getDecree() + 1;
         return Marshall.unmarshall(delivery.getMessage());
     }
 
@@ -145,7 +164,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         synchronized (messageQueue) {
             synchronized (secretary) {
                 secretary.queueCheckpoint(applicationState.takeCheckpoint(),
-                        lastDelivered + 1);
+                        nextDecree);
                 secretary.synchronousFlush();
             }
         }
