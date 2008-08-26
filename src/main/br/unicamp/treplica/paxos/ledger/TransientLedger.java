@@ -21,6 +21,7 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 
 import br.unicamp.treplica.paxos.BallotNumber;
@@ -288,7 +289,8 @@ public class TransientLedger implements Ledger {
     /**
      * This class holds the data for a decree. <p>
      */
-    protected class Decree {
+    protected class Decree implements Serializable {
+        private static final long serialVersionUID = -5274189340573380319L;
         protected BallotNumber lastTried;
         protected BallotNumber nextBallot;
         protected Vote prevVote;

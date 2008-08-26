@@ -24,9 +24,9 @@ package br.unicamp.treplica.paxos;
 import junit.framework.TestCase;
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.TestStateManager;
-import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Marshall;
 import br.unicamp.treplica.common.TestChangeLog;
+import br.unicamp.treplica.common.TestChangeLogClient;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
@@ -38,11 +38,12 @@ public class PaxosPersistentQueueTest extends TestCase {
     protected void tearDown() {
     }
 
-    public void testClassic() throws TreplicaException {
+    public void testClassic() throws Exception {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
-            new PaxosPersistentQueue(20, 1, false, t, new TestChangeLog());
+            new PaxosPersistentQueue(10, 1, false, t, new TestChangeLog());
         paxos.bind(new TestStateManager());
+        Thread.sleep(20);
         paxos.enqueue("hello1");
         paxos.enqueue("hello2");
         assertEquals("hello1", paxos.dequeue());
@@ -53,11 +54,12 @@ public class PaxosPersistentQueueTest extends TestCase {
         assertEquals("hello4", paxos.dequeue());
     }
 
-    public void testFast() throws TreplicaException {
+    public void testFast() throws Exception {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
-            new PaxosPersistentQueue(20, 1, true, t, new TestChangeLog());
+            new PaxosPersistentQueue(10, 1, true, t, new TestChangeLog());
         paxos.bind(new TestStateManager());
+        Thread.sleep(20);
         paxos.enqueue("hello1");
         paxos.enqueue("hello2");
         assertEquals("hello1", paxos.dequeue());
@@ -68,16 +70,55 @@ public class PaxosPersistentQueueTest extends TestCase {
         assertEquals("hello4", paxos.dequeue());
     }
     
-    public void testNull() throws TreplicaException {
+    public void testNull() throws Exception {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
-            new PaxosPersistentQueue(20, 1, true, t, new TestChangeLog());
+            new PaxosPersistentQueue(10, 1, true, t, new TestChangeLog());
         paxos.bind(new TestStateManager());
+        Thread.sleep(20);
         paxos.enqueue(null);
         assertNull(paxos.dequeue());
     }
     
-    public void testRecoveryNoCheckpoints() throws TreplicaException {
+    public void testCheckpoint() throws Exception {
+        TestTransport t = new TestTransport();
+        TestChangeLog l = new TestChangeLog();
+        PaxosPersistentQueue paxos = 
+            new PaxosPersistentQueue(10, 1, true, t, l);
+        paxos.bind(new TestStateManager());
+        Thread.sleep(20);
+        paxos.enqueue("hello1");
+        paxos.enqueue("hello2");
+        assertEquals("hello1", paxos.dequeue());
+        paxos.takeCheckpoint();
+        paxos.enqueue("hello3");
+        Thread.sleep(20);
+        
+        Secretary secretary = new Secretary(l.copy(), null, null);
+        assertEquals(1, secretary.bind(10, new TestStateManager()));
+        Ledger ledger = secretary.getLedger();
+        assertEquals(Marshall.unmarshall(ledger.read(0).getMessages()[0]), 
+                "hello1");
+        assertEquals(Marshall.unmarshall(ledger.read(1).getMessages()[0]), 
+                "hello2");
+        assertEquals(Marshall.unmarshall(ledger.read(2).getMessages()[0]), 
+                "hello3");
+        TestChangeLogClient client = new TestChangeLogClient();
+        l.copy().open(client);
+        assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
+                client.lastCheckpoint).getApplication());
+        assertEquals(1, ((PaxosCheckpoint) 
+                client.lastCheckpoint).getNextDecree());
+        ledger = ((PaxosCheckpoint) client.lastCheckpoint).getLedger();
+        assertEquals(Marshall.unmarshall(ledger.read(0).getMessages()[0]), 
+                "hello1");
+        assertEquals(Marshall.unmarshall(ledger.read(1).getMessages()[0]), 
+                "hello2");
+        assertNull(ledger.read(2));
+        assertEquals(2, client.changes.size());
+    }
+    
+    public void testRecoveryNoCheckpoints() throws Exception {
         TestTransport t = new TestTransport();
         TestChangeLog l = new TestChangeLog();
         Secretary secretary = new Secretary(l, null, null);
@@ -89,8 +130,9 @@ public class PaxosPersistentQueueTest extends TestCase {
                 new byte[][] { Marshall.marshall("hello2") }));
         secretary.synchronousFlush();
         PersistentQueue paxos = 
-            new PaxosPersistentQueue(20, 1, true, t, l);
+            new PaxosPersistentQueue(10, 1, true, t, l);
         paxos.bind(new TestStateManager());
+        Thread.sleep(20);
         paxos.enqueue("hello3");
         assertEquals("hello1", paxos.dequeue());
         assertEquals("hello2", paxos.dequeue());

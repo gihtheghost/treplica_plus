@@ -52,6 +52,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     protected Acceptor acceptor;
     private long lastDelivered;
     protected Learner learner;
+    private StateManager applicationState;
     
     /**
      * Creates a new Paxos persistent queue. <p> 
@@ -89,7 +90,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      */
     public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
-        secretary.bind(new Random().nextInt(), manager);
+        applicationState = manager;
+        secretary.bind(new Random().nextInt(), applicationState);
     }
     
     /* (non-Javadoc)
@@ -136,6 +138,19 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         }
     }
 
+    /**
+     * Takes a checkpoint of the application and of the Paxos ledger. <p>
+     */
+    protected void takeCheckpoint() {
+        synchronized (messageQueue) {
+            synchronized (secretary) {
+                secretary.queueCheckpoint(applicationState.takeCheckpoint(),
+                        lastDelivered + 1);
+                secretary.synchronousFlush();
+            }
+        }
+    }
+    
     /**
      * This class implements the main loop for this Paxos persistent
      * queue. It listens to messages, receives them, and forwards them to
