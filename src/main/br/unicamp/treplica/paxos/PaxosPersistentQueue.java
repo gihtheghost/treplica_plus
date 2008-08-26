@@ -31,7 +31,6 @@ import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 import br.unicamp.treplica.common.ChangeLog;
-import br.unicamp.treplica.common.DiskChangeLog;
 import br.unicamp.treplica.common.Marshall;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.Transport;
@@ -62,17 +61,16 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @param maxProcesses the maximum number of processes bound to this queue.
      * @param fast if this queue will use fast Paxos ballots.
      * @param transport the transport this queue will use to send messages.
-     * @param directory the directory this queue will use for persistence.
+     * @param log the change log this queue will use for persistence.
      */
     public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast,
-                                Transport transport, String directory) {
+                                Transport transport, ChangeLog log) {
         this.roundtrip = roundtrip;
         int classicMajority = (maxProcesses / 2) + 1;
         int fastMajority = maxProcesses - (maxProcesses / 4);
         System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
         messageQueue = new LinkedList();
         this.transport = transport;
-        ChangeLog log = new DiskChangeLog(directory);
         secretary = new Secretary(log, transport, messageQueue);
         election = new Election(secretary, 2 * roundtrip, this);
         coordinator = new Coordinator(secretary, classicMajority, fastMajority,

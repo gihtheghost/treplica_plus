@@ -21,35 +21,27 @@
 
 package br.unicamp.treplica.paxos;
 
-import java.io.IOException;
-
 import junit.framework.TestCase;
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.TestStateManager;
 import br.unicamp.treplica.TreplicaException;
-import br.unicamp.treplica.TreplicaTestUtil;
-import br.unicamp.treplica.common.DiskChangeLog;
 import br.unicamp.treplica.common.Marshall;
+import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestTransport;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 public class PaxosPersistentQueueTest extends TestCase {
 
-    private String testDir;
-    
-    protected void setUp() throws IOException {
-        testDir = TreplicaTestUtil.createTestDirectory();
-        assertNotNull(testDir);
+    protected void setUp() {
     }
     
     protected void tearDown() {
-        assertTrue(TreplicaTestUtil.removeDirectory(testDir));
     }
 
     public void testClassic() throws TreplicaException {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
-            new PaxosPersistentQueue(20, 1, false, t, testDir);
+            new PaxosPersistentQueue(20, 1, false, t, new TestChangeLog());
         paxos.bind(new TestStateManager());
         paxos.enqueue("hello1");
         paxos.enqueue("hello2");
@@ -64,7 +56,7 @@ public class PaxosPersistentQueueTest extends TestCase {
     public void testFast() throws TreplicaException {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
-            new PaxosPersistentQueue(20, 1, true, t, testDir);
+            new PaxosPersistentQueue(20, 1, true, t, new TestChangeLog());
         paxos.bind(new TestStateManager());
         paxos.enqueue("hello1");
         paxos.enqueue("hello2");
@@ -79,7 +71,7 @@ public class PaxosPersistentQueueTest extends TestCase {
     public void testNull() throws TreplicaException {
         TestTransport t = new TestTransport();
         PersistentQueue paxos = 
-            new PaxosPersistentQueue(20, 1, true, t, testDir);
+            new PaxosPersistentQueue(20, 1, true, t, new TestChangeLog());
         paxos.bind(new TestStateManager());
         paxos.enqueue(null);
         assertNull(paxos.dequeue());
@@ -87,8 +79,8 @@ public class PaxosPersistentQueueTest extends TestCase {
     
     public void testRecoveryNoCheckpoints() throws TreplicaException {
         TestTransport t = new TestTransport();
-        Secretary secretary = new Secretary(new DiskChangeLog(testDir),
-                null, null);
+        TestChangeLog l = new TestChangeLog();
+        Secretary secretary = new Secretary(l, null, null);
         secretary.bind(10, new TestStateManager());
         Ledger ledger = secretary.getLedger();
         ledger.write(0, new Proposal(0, 
@@ -97,7 +89,7 @@ public class PaxosPersistentQueueTest extends TestCase {
                 new byte[][] { Marshall.marshall("hello2") }));
         secretary.synchronousFlush();
         PersistentQueue paxos = 
-            new PaxosPersistentQueue(20, 1, true, t, testDir);
+            new PaxosPersistentQueue(20, 1, true, t, l);
         paxos.bind(new TestStateManager());
         paxos.enqueue("hello3");
         assertEquals("hello1", paxos.dequeue());

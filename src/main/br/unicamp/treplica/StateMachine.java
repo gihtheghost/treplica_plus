@@ -25,6 +25,7 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Random;
 
+import br.unicamp.treplica.common.DiskChangeLog;
 import br.unicamp.treplica.common.UDPTransport;
 import br.unicamp.treplica.paxos.PaxosPersistentQueue;
 
@@ -196,7 +197,6 @@ public class StateMachine implements Runnable, StateManager {
             throws TreplicaIOException, TreplicaSerializationException {
         return new StateMachine(stateMachine,
             new PaxosPersistentQueue(roundtrip, maxProcesses, fast,
-                                     new UDPTransport(), directory));
+                    new UDPTransport(), new DiskChangeLog(directory)));
     }
-
 }
