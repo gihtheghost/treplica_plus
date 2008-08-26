@@ -50,6 +50,13 @@ public interface PersistentQueue {
      * After these steps, the local state of the client will be consistent
      * with the next message received from the queue. <p>
      * 
+     * The consistency guarantee provided by this method is true even for
+     * multiple calls. For each call, the state is (possibly) updated to
+     * reflect any consistent point in the history of messages and the queue
+     * is reset to deliver the next logical message. Multiple calls however
+     * are not guaranteed to return to the <emph>same</emph> logical point in
+     * the message sequence. <p>
+     * 
      * @param stateManager the keeper of the deterministic state to be
      *        made persistent.
      * @throws TreplicaIOException if an I/O error occurs.
