@@ -1,7 +1,6 @@
 /*
  * Treplica - I/O Optimized Replication Middleware
  *
- * Copyright © 2008 Gustavo Maciel Dias Vieira
  * Copyright © 2008 Luiz Eduardo Buzato
  *
  * This file is part of Treplica.
@@ -47,7 +46,6 @@ import br.unicamp.treplica.NoSuchElementException;
  * and so forth
  * 
  * @author Luiz Eduardo Buzato
- * 
  */
 public class ChangesStore {
 
