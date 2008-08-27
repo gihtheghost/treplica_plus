@@ -21,7 +21,6 @@
 
 package br.unicamp.treplica.paxos;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 
@@ -40,7 +39,7 @@ public interface ElectionClient {
      * @throws TreplicaSerializationException if a serialization error occurs.
      * @throws TreplicaIOException if an I/O error occurs.
      */
-    void leaderChange(ProcessId newLeader) 
+    void leaderChange(int newLeader) 
         throws TreplicaIOException, TreplicaSerializationException;
     
 }

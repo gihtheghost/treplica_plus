@@ -23,7 +23,6 @@ package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.common.Message;
 
 /**
@@ -34,11 +33,11 @@ import br.unicamp.treplica.common.Message;
 public class TestMessage implements Message {
 
     private Serializable payload;
-    private ProcessId sender;
-    private ProcessId receiver;
+    private TransportId sender;
+    private TransportId receiver;
     
-    public TestMessage(Serializable payload, ProcessId sender,
-                       ProcessId receiver) {
+    public TestMessage(Serializable payload, TransportId sender,
+                       TransportId receiver) {
         this.payload = payload;
         this.sender = sender;
         this.receiver = receiver;
@@ -48,11 +47,11 @@ public class TestMessage implements Message {
         return payload;
     }
     
-    public ProcessId getSender() {
+    public TransportId getSender() {
         return sender;
     }
 
-    public ProcessId getReceiver() {
+    public TransportId getReceiver() {
         return receiver;
     }
     

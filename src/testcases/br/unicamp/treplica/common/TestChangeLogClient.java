@@ -37,28 +37,4 @@ public class TestChangeLogClient implements ChangeLogClient {
         lastCheckpoint = checkpoint;
     }
     
-    /*
-     * Make public the changes and checkpoints
-     * obtained as a result of executing loadLastCheckpoint and
-     * loadChangeBlocks on MemoryChangeLog.
-     * These methods are not necessary on DiskChangeLog because
-     * it has direct access to the file system.
-     */
-    
-    public Serializable readLastCheckpoint() {
-    	return lastCheckpoint;
-    }
-    
-    public void clearCheckpoint() {
-    	lastCheckpoint = null;
-    }
-    
-    public ArrayList<Serializable> readChanges() {
-    	return changes;
-    }
-    
-    public void clearChanges() {
-    	changes.clear();
-    }
-    
 }

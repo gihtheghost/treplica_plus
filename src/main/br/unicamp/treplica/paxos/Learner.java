@@ -27,7 +27,7 @@ import java.util.LinkedList;
 import java.util.Map;
 import java.util.Random;
 
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.common.LRUHashMap;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -38,12 +38,6 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  * local message proposals (retransmitting until it passes), doubling as
  * the proposer. <p>
  * 
- * FIXME: In rare circumstances it might be possible for the same process
- * to reincarnate with an used process id, generate a proposal with
- * the same counter of another proposal from this id and accept as passed
- * the later instead of the former. The solution to this is to make the
- * message id persistent and to associate the id to the persistent storage.
- * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Learner {
@@ -53,7 +47,10 @@ public class Learner {
     private HashMap pendingProposals;
     private int proposalWindowSize;
     private int proposalMaxSize;
+    private Random random;
     private HashMap pendingBallots;
+    private LRUHashMap knownProposals;
+    private int knownProposalsMaxSize;
     private long nextToDeliver;
     private int maxProcesses;
     private int classicMajority;
@@ -65,8 +62,9 @@ public class Learner {
     /**
      * Creates a learner that accesses the ledger, sends and delivers messages
      * through the provided secretary. A learner also needs to know the number
-     * of processes that establish a majority and how long it should wait for
-     * a decree to pass. <p>
+     * of processes that establish a majority, how long it should wait for
+     * a decree to pass and the next decree the application expects for
+     * delivery. <p>
      * 
      * @param secretary the secretary that handles I/O.
      * @param maxProcesses the maximum number of processes.
@@ -75,16 +73,21 @@ public class Learner {
      * @param fastMajority the number of processes that establish a fast
      *                     Paxos majority.
      * @param timeToPass the time to wait for a decree to pass.
+     * @param nextToDeliver the next decree to be delivered to the application
+     *                      when decided.
      */
     public Learner(Secretary secretary, int maxProcesses, int classicMajority,
-            int fastMajority, int timeToPass) {
+            int fastMajority, int timeToPass, long nextToDeliver) {
         this.secretary = secretary;
         pendingMessages = new LinkedList();
         pendingProposals = new HashMap();
         proposalWindowSize = 2;
         proposalMaxSize = 10000;
+        random = new Random();
         pendingBallots = new HashMap();
-        nextToDeliver = 0;
+        knownProposalsMaxSize = proposalWindowSize * fastMajority * 2;
+        knownProposals = new LRUHashMap(knownProposalsMaxSize);
+        this.nextToDeliver = nextToDeliver;
         this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
         this.fastMajority =  fastMajority;
@@ -97,15 +100,17 @@ public class Learner {
      * Processes a learner message received by the protocol. <p>
      * 
      * @param message the message received.
-     * @param sender the message sender.
      */
-    public void processMessage(PaxosMessage message, ProcessId sender) {
+    public void processMessage(PaxosMessage message) {
         switch (message.getType()) {
         case PaxosMessage.ANY:
             processAny(message);
             break;
+        case PaxosMessage.BEGIN_BALLOT:
+            processBeginBallot(message);
+            break;
         case PaxosMessage.VOTED:
-            processVoted(message, sender);
+            processVoted(message);
             break;
         case PaxosMessage.SUCCESS:
             processSuccess(message);
@@ -127,16 +132,35 @@ public class Learner {
     }
     
     /**
+     * Processes a <code>PaxosMessage.BEGIN_BALLOT</code> message received by
+     * the learner. <p>
+     * 
+     * The learner remembers all proposal presented for vote so the acceptors
+     * can vote with only a reference to the proposal. <p>
+     * 
+     * @param message the message received.
+     */
+    private void processBeginBallot(PaxosMessage message) {
+        if (message.getProposal() == null) {
+            return;
+        }
+        knownProposals.put(message.getProposal(), message.getProposal());
+    }
+    
+    /**
      * Processes a <code>PaxosMessage.VOTED</code> message received by the
      * learner. <p>
      * 
      * @param message the message received.
-     * @param sender the message sender.
      */
-    private void processVoted(PaxosMessage message, ProcessId sender) {
+    private void processVoted(PaxosMessage message) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         if (!ledger.isDecided(decreeNumber)) {
+            Proposal proposal = findProposal(message.getProposal());
+            if (message.getProposal() != null && proposal == null) {
+                return;
+            }
             HashMap pendingBallotsForDecree = 
                 (HashMap) pendingBallots.get(new Long(decreeNumber));
             if (pendingBallotsForDecree == null) {
@@ -150,7 +174,7 @@ public class Learner {
                 ballot = new LearnerBallot();
                 pendingBallotsForDecree.put(ballotNumber, ballot);
             }
-            ballot.registerVoted(sender, message.getProposal());
+            ballot.registerVoted(message.getSender(), proposal);
             if ((ballotNumber.isFast() 
                  && ballot.getWinningQuorum() >= fastMajority)
                 || (! ballotNumber.isFast() 
@@ -162,13 +186,27 @@ public class Learner {
                      pendingProposals.containsKey(new Long(decreeNumber))) {
                     Proposal pending =
                         (Proposal) pendingProposals.get(new Long(decreeNumber));
-                    PaxosMessage reply = 
-                        new PaxosMessage(PaxosMessage.PASS, decreeNumber,
-                                         null, null, pending);
+                    PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
+                            PaxosMessage.PASS, decreeNumber, null, null, pending);
                     secretary.queueMessage(reply);
                 }
             }
         }
+    }
+    
+    /**
+     * Discovers if this learner knows about the proposal identified by the
+     * provided reference. A proposal reference is a proposal equal to the
+     * full proposal, but that has a null message. <p>
+     *  
+     * @param reference the proposal reference.
+     * @return the full proposal if found, <code>null</code> otherwise.
+     */
+    private Proposal findProposal(Proposal reference) {
+        if (reference == null) {
+            return null;
+        }
+        return (Proposal) knownProposals.get(reference);
     }
 
     /**
@@ -234,8 +272,7 @@ public class Learner {
             for (int i = 0; i < messagesInProposal; i++) {
                 messages[i] = (byte[]) pendingMessages.removeFirst();
             }
-            Proposal proposal = new Proposal(secretary.getId(),
-                    new Random().nextLong(), messages);
+            Proposal proposal = new Proposal(random.nextInt(), messages);
             addPending(proposal, nextDecree);
             nextDecree = findNextDecree();
         }
@@ -273,11 +310,12 @@ public class Learner {
         if (any != null && (any.getDecreeNumber() <= nextDecree) &&
             (inactiveNextBallot == null ||
              ! (any.getBallotNumber().compareTo(inactiveNextBallot) < 0))) {
-            request = new PaxosMessage(PaxosMessage.BEGIN_BALLOT, nextDecree,
-                                       any.getBallotNumber(), null, proposal);
+            request = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.BEGIN_BALLOT, nextDecree,
+                    any.getBallotNumber(), null, proposal);
         } else {
-            request = new PaxosMessage(PaxosMessage.PASS, nextDecree, null,
-                                       null, proposal);
+            request = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.PASS, nextDecree, null, null, proposal);
         }
         secretary.queueMessage(request);
     }
@@ -325,7 +363,8 @@ public class Learner {
             if (proposal != null) {
                 byte[][] messages = proposal.getMessages();
                 for (int i = 0; i < messages.length; i++) {
-                    secretary.queueDelivery(messages[i]);
+                    secretary.queueDelivery(
+                            new Delivery(nextToDeliver, messages[i]));
                 }
             }
             removePending(nextToDeliver, proposal);
@@ -342,8 +381,8 @@ public class Learner {
         for (long i = nextToDeliver; i < ledger.lastDecidedDecree(); i++) {
             if (!ledger.isDecided(i) && 
                 !pendingProposals.containsKey(new Long(i))) {
-                PaxosMessage message = 
-                    new PaxosMessage(PaxosMessage.PASS, i, null, null, null);
+                PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
+                        PaxosMessage.PASS, i, null, null, null);
                 secretary.queueMessage(message);
             }
         }
@@ -358,9 +397,8 @@ public class Learner {
             Map.Entry entry = (Map.Entry) i.next();
             long decreeNumber = ((Long) entry.getKey()).longValue();
             Proposal proposal = (Proposal) entry.getValue();
-            PaxosMessage message =
-                new PaxosMessage(PaxosMessage.PASS, decreeNumber, null, 
-                                 null, proposal);
+            PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.PASS, decreeNumber, null, null, proposal);
             secretary.queueMessage(message);
         }
     }

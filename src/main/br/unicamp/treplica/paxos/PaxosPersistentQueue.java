@@ -23,16 +23,19 @@ package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
 import java.util.LinkedList;
+import java.util.Random;
 
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.StateManager;
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
+import br.unicamp.treplica.common.ChangeLog;
 import br.unicamp.treplica.common.Marshall;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.Transport;
+import br.unicamp.treplica.common.TransportId;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements a persistent queue using the Paxos protocol. <p>
@@ -42,13 +45,18 @@ import br.unicamp.treplica.common.Transport;
 public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
     protected int roundtrip;
-    private LinkedList messageQueue;
+    private int maxProcesses;
+    private boolean fast;
     protected Transport transport;
+    private StateManager applicationState;
+    private LinkedList messageQueue;
     protected Secretary secretary;
     protected Election election;
     protected Coordinator coordinator;
     protected Acceptor acceptor;
+    private long nextDecree;
     protected Learner learner;
+    private Thread mainLoop;
     
     /**
      * Creates a new Paxos persistent queue. <p> 
@@ -58,45 +66,51 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      * @param maxProcesses the maximum number of processes bound to this queue.
      * @param fast if this queue will use fast Paxos ballots.
      * @param transport the transport this queue will use to send messages.
-     * @param stableMedia the directory this queue will use for persistence.
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
+     * @param log the change log this queue will use for persistence.
      */
     public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast,
-                                Transport transport, String stableMedia)
-            throws TreplicaIOException, TreplicaSerializationException {
+                                Transport transport, ChangeLog log) {
         this.roundtrip = roundtrip;
-        int classicMajority = (maxProcesses / 2) + 1;
-        int fastMajority = maxProcesses - (maxProcesses / 4);
-        System.out.println("Classic: " + classicMajority + " Fast: " + fastMajority);
-        messageQueue = new LinkedList();
+        this.maxProcesses = maxProcesses;
+        this.fast = fast;
         this.transport = transport;
-        StableScribe scribe = new StableScribe(transport.getId(), stableMedia);
-        secretary = new Secretary(scribe, transport, messageQueue);
-        election = new Election(secretary, 2 * roundtrip, this);
-        coordinator = new Coordinator(secretary, classicMajority, fastMajority,
-                                      2 * roundtrip, fast);
-        acceptor = new Acceptor(secretary);
-        learner = new Learner(secretary, maxProcesses, classicMajority,
-                              fastMajority, 2 * roundtrip);
-        Thread main = new Thread(new MainLoop(), "Paxos Main Thread");
-        main.setDaemon(true);
-        main.start();
+        applicationState = null;
+        messageQueue = new LinkedList();
+        secretary = new Secretary(log, transport, messageQueue);
+        election = null;
+        coordinator = null;
+        acceptor = null;
+        nextDecree = Ledger.FIRST_COUNTER;
+        learner = null;
+        mainLoop = null;
     }
     
     /* (non-Javadoc)
      * @see PersistentQueue#bind(StateManager)
      */
-    public Serializable bind(StateManager manager)
+    public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
-        return manager.takeCheckpoint();
-    }
-    
-    /* (non-Javadoc)
-     * @see PersistentQueue#getId()
-     */
-    public ProcessId getId() {
-        return transport.getId(); 
+        synchronized (messageQueue) {
+            synchronized (secretary) {
+                applicationState = manager;
+                nextDecree = secretary.bind(new Random().nextInt(),
+                        applicationState);
+                messageQueue.clear();
+                int classicMajority = (maxProcesses / 2) + 1;
+                int fastMajority = maxProcesses - (maxProcesses / 4);
+                election = new Election(secretary, 2 * roundtrip, this);
+                coordinator = new Coordinator(secretary, classicMajority,
+                        fastMajority, 2 * roundtrip, fast);
+                acceptor = new Acceptor(secretary);
+                learner = new Learner(secretary, maxProcesses, classicMajority,
+                        fastMajority, 2 * roundtrip, nextDecree);
+                if (mainLoop == null) {
+                    mainLoop = new Thread(new MainLoop(), "Paxos Main Thread");
+                    mainLoop.setDaemon(true);
+                    mainLoop.start();
+                }
+            }   
+        }
     }
     
     /* (non-Javadoc)
@@ -116,7 +130,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      */
     public Serializable dequeue() 
             throws TreplicaIOException, TreplicaSerializationException {
-	byte[] sMessage;
+        Delivery delivery;
         synchronized (messageQueue) {
             if (messageQueue.size() == 0) {
                 try {
@@ -124,23 +138,38 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 } catch (InterruptedException e) {
                 }
             }
-            sMessage = (byte[]) messageQueue.removeFirst();
+            
+            delivery = (Delivery) messageQueue.removeFirst();
         }
-        return Marshall.unmarshall(sMessage, sMessage.length);
+        nextDecree = delivery.getDecree() + 1;
+        return Marshall.unmarshall(delivery.getMessage());
     }
 
     /* (non-Javadoc)
      * @see ElectionClient#leaderChange(ProcessId)
      */
-    public void leaderChange(ProcessId newLeader)
+    public void leaderChange(int newLeader)
             throws TreplicaIOException, TreplicaSerializationException {
-        if (transport.getId().equals(newLeader)) {
+        if (secretary.getPaxosId() == newLeader) {
             coordinator.activate();
         } else {
             coordinator.deactivate();
         }
     }
 
+    /**
+     * Takes a checkpoint of the application and of the Paxos ledger. <p>
+     */
+    protected void takeCheckpoint() {
+        synchronized (messageQueue) {
+            synchronized (secretary) {
+                secretary.queueCheckpoint(applicationState.takeCheckpoint(),
+                        nextDecree);
+                secretary.synchronousFlush();
+            }
+        }
+    }
+    
     /**
      * This class implements the main loop for this Paxos persistent
      * queue. It listens to messages, receives them, and forwards them to
@@ -181,31 +210,34 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
         private void processMessage(Message message)
                 throws TreplicaIOException, TreplicaSerializationException {
-            ProcessId sender = message.getSender();
+            TransportId sender = message.getSender();
             PaxosMessage payload = (PaxosMessage) message.getPayload();
+            if (payload.getType() != PaxosMessage.LEADER) {
+                System.out.println("Received message: " + payload + " From: " + sender);
+            }
             synchronized (secretary) {
                 switch (payload.getType()) {
                 case PaxosMessage.LEADER:
-                    election.processMessage(sender);
+                    election.processMessage(payload);
                     break;
                 case PaxosMessage.PASS:
                 case PaxosMessage.LAST_VOTE:
                 case PaxosMessage.LAST_VOTE_INACTIVE:
                 case PaxosMessage.LARGER_BALLOT:
-                    System.out.println("Received message: " + payload + " From: " + sender);
-                    coordinator.processMessage(payload, sender);
+                    coordinator.processMessage(payload);
                     break;
                 case PaxosMessage.NEXT_BALLOT:
                 case PaxosMessage.NEXT_BALLOT_INACTIVE:
+                    acceptor.processMessage(payload, sender);
+                    break;
                 case PaxosMessage.BEGIN_BALLOT:
-                    System.out.println("Received message: " + payload + " From: " + sender);
+                    learner.processMessage(payload);
                     acceptor.processMessage(payload, sender);
                     break;
                 case PaxosMessage.ANY:
                 case PaxosMessage.VOTED:
                 case PaxosMessage.SUCCESS:
-                    System.out.println("Received message: " + payload + " From: " + sender);
-                    learner.processMessage(payload, sender);
+                    learner.processMessage(payload);
                     break;
                 }
                 secretary.flush();

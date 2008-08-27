@@ -6,9 +6,7 @@ package br.unicamp.treplica.common;
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.LinkedList;
-import java.util.Set;
 
-import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.NoSuchElementException;
 
 /**

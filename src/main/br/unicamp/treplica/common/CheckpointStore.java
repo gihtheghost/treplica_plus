@@ -63,7 +63,7 @@ public class CheckpointStore {
 		  Serializable checkpoint = null;
 		  
 		  if (checkpoints.containsKey(checkpointId)) 
-			  checkpoint = (Serializable) checkpoints.get(checkpointId);
+			  checkpoint = checkpoints.get(checkpointId);
 		  
 		  return checkpoint;
 	  }
@@ -114,7 +114,7 @@ public class CheckpointStore {
 		  Long checkpointId = null;
 		  
 		  while (i.hasNext()) {
-			  checkpointId = (Long) i.next();
+			  checkpointId = i.next();
 			  if (checkpointId.longValue() > sentinelId) sentinelId = checkpointId.longValue(); 
 		  }
 
@@ -138,7 +138,7 @@ public class CheckpointStore {
 		  Long checkpointId = null;
 		  
 		  while (i.hasNext()) {
-			  checkpointId = (Long) i.next();
+			  checkpointId = i.next();
 			  if (checkpointId.longValue() > sentinelId)
 				  { sentinelId = checkpointId.longValue(); } 
 		  }

@@ -24,17 +24,29 @@ package br.unicamp.treplica;
 import java.io.Serializable;
 
 /**
- * This interface represents a generic process id. Any concrete implementation
- * of process id has to be comparable (consistent with equals) to establish
- * a total order among the processes and it must be serializable so it can be
- * send inside messages. <p>
+ * This class implements a test state manager, with a single string
+ * as state. <p>
  * 
- * To create a comparable class fully consistent with equals it is necessary
- * to provide implementations for the <code>compareTo</code>,
- * <code>equals</code> and <code>hashCode</code> methods.
- *
  * @author Gustavo Maciel Dias Vieira
  */
-public interface ProcessId extends Serializable, Comparable {
+public class TestStateManager implements StateManager {
 
+    public static final String INITIAL = "initial"; 
+    
+    public String state = INITIAL;
+    
+    /* (non-Javadoc)
+     * @see StateManager#takeCheckpoint()
+     */
+    public Serializable takeCheckpoint() {
+        return state;
+    }
+    
+    /* (non-Javadoc)
+     * @see StateManager#restoreCheckpoint(Serializable)
+     */
+    public void restoreCheckpoint(Serializable checkpoint) {
+        state = (String) checkpoint;
+    }
+    
 }

@@ -16,11 +16,11 @@ public class AutoMemoryChangeLogTest {
 	
 	public static void main(String args[]) throws Exception {
 		testChangeLogClient = new TestChangeLogClient();
-		log = new MemoryChangeLog();
+		log = new MemoryChangeLog(testServer);
 		
-		log.openChangeLog(testServer, testChangeLogClient);
+		log.open(testChangeLogClient);
 		
-		changes = testChangeLogClient.readChanges();
+		changes = testChangeLogClient.changes;
 		
 		if (changes.isEmpty()) {
 			System.out.println("openChangeLog ok.");
@@ -32,13 +32,13 @@ public class AutoMemoryChangeLogTest {
 
 		log.loadChangeBlocks(testChangeLogClient);
 		
-		changes = testChangeLogClient.readChanges();
+		changes = testChangeLogClient.changes;
 		
 		if (changes.size() == 3) {
 			System.out.println("writeChange ok.");
 		}
 		
-		log.closeChangeLog();
+		log.close();
 	}
 	
 	

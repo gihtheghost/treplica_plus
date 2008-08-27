@@ -21,9 +21,9 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
 import br.unicamp.treplica.paxos.Vote;
@@ -34,8 +34,9 @@ import br.unicamp.treplica.paxos.Vote;
  * @author Gustavo Maciel Dias Vieira
  */
 public class TransientLedger implements Ledger {
-
-    private ProcessId id;
+    private static final long serialVersionUID = -4696672903888980180L;
+    
+    private int paxosId;
     private long nextBallotCounter;
     private ArrayList decrees;
     private BallotNumber inactiveLastTried;
@@ -47,10 +48,10 @@ public class TransientLedger implements Ledger {
     /**
      * Creates a new ledger. <p>
      * 
-     * @param id this process id, used to create ballots.
+     * @param paxosId the id of this Paxos instance, used to create ballots.
      */
-    public TransientLedger(ProcessId id) {
-        this.id = id;
+    public TransientLedger(int paxosId) {
+        this.paxosId = paxosId;
         nextBallotCounter = Ledger.FIRST_COUNTER;
         decrees = new ArrayList();
         inactiveLastTried = null;
@@ -58,6 +59,14 @@ public class TransientLedger implements Ledger {
         lastActiveDecree = NULL_COUNTER;
         firstUndecidedDecree = Ledger.FIRST_COUNTER;
         lastDecidedDecree = NULL_COUNTER;
+    }
+
+    
+    /* (non-Javadoc)
+     * @see Ledger#getPaxosId()
+     */
+    public int getPaxosId() {
+        return paxosId;
     }
 
     /* (non-Javadoc)
@@ -182,14 +191,14 @@ public class TransientLedger implements Ledger {
      * @see Ledger#generateNextClassicBallotNumber()
      */
     public BallotNumber generateNextClassicBallotNumber() {
-        return new BallotNumber(id, nextBallotCounter++);
+        return new BallotNumber(paxosId, nextBallotCounter++);
     }
     
     /* (non-Javadoc)
      * @see Ledger#generateNextFastBallotNumber()
      */
     public BallotNumber generateNextFastBallotNumber() {
-        return new BallotNumber(id, nextBallotCounter++, true);
+        return new BallotNumber(paxosId, nextBallotCounter++, true);
     }
     
     /* (non-Javadoc)
@@ -280,7 +289,8 @@ public class TransientLedger implements Ledger {
     /**
      * This class holds the data for a decree. <p>
      */
-    protected class Decree {
+    protected class Decree implements Serializable {
+        private static final long serialVersionUID = -5274189340573380319L;
         protected BallotNumber lastTried;
         protected BallotNumber nextBallot;
         protected Vote prevVote;

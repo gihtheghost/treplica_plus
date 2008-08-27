@@ -33,12 +33,21 @@ public interface StateManager {
     
     /**
      * Takes a snapshot of the current state of the deterministic object
-     * held by this object. The serializable object returned must be
+     * held by this state manager. The serializable object returned must be
      * sufficient to reconstruct the state in another context. <p>
      * 
      * @return a serializable object containing the current state held by
-     *         this object. 
+     *         this object.
      */
     Serializable takeCheckpoint();
-    
+
+    /**
+     * Restores a checkpoint and uses it to replace the current state of the
+     * deterministic object held by this state manager. The serializable
+     * object provided is the same as some object returned to a previous
+     * call to <code>takeCheckpoint()</code>.
+     * 
+     * @param checkpoint the checkpoint to be restored.
+     */
+    void restoreCheckpoint(Serializable checkpoint);
 }

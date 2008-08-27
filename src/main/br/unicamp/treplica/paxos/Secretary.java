@@ -26,19 +26,23 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.StateManager;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
+import br.unicamp.treplica.common.ChangeLog;
+import br.unicamp.treplica.common.ChangeLogClient;
 import br.unicamp.treplica.common.Transport;
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
+import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 
 /**
  * The secretary implements an I/O helper object that concentrates and orders
  * I/O operations. The purpose of this class is to take costly I/O out
  * of the main synchronization block of the algorithm, allowing operation
  * grouping and operation parallelism. Specifically, it will flush ledger
- * changes (through the scribe), send protocol messages (through the
+ * changes (through the change log), send protocol messages (through the
  * transport) and deliver application messages (to a delivery queue). <p>
  * 
  * Ledger changes are the synchronization point of this class. They must be
@@ -54,34 +58,65 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  */
 public class Secretary  {
 
-    protected Scribe scribe;
+    protected ChangeLog log;
     protected Transport transport;
     protected LinkedList deliveryQueue;
-    protected LinkedList actionQueue;
+    protected LoggingLedger ledger;
+    private LinkedList actionQueue;
     protected Object flushedQueuesMonitor;
     protected LinkedList flushedChangeQueue;
     protected LinkedList flushedActionQueue;
+    protected Object synchronousFlushMonitor;
     
     /**
      * Creates a new secretary that handles ledger changes through the
-     * provided scribe, sends messages through the provided transport and
+     * provided change log, sends messages through the provided transport and
      * delivers application messages to the provided delivery queue. <p>
      * 
-     * @param scribe the scribe that handles ledger changes.
+     * @param log the change log that handles ledger changes.
      * @param transport the transport to send protocol messages.
      * @param deliveryQueue the queue to deliver application messages. 
      */
-    public Secretary(Scribe scribe, Transport transport, LinkedList deliveryQueue) {
-        this.scribe = scribe;
+    public Secretary(ChangeLog log, Transport transport, 
+            LinkedList deliveryQueue) {
+        this.log = log;
         this.transport = transport;
         this.deliveryQueue = deliveryQueue;
-        actionQueue = new LinkedList();
-        flushedQueuesMonitor = new Boolean(true);
+        ledger = null;
+        actionQueue = null;
+        flushedQueuesMonitor = new Object();
         flushedChangeQueue = new LinkedList();
         flushedActionQueue = new LinkedList();
+        synchronousFlushMonitor = new Object();
         Thread writer = new Thread(new IOWriter(), "Paxos I/O Thread");
         writer.setDaemon(true);
         writer.start();
+    }
+    
+    /**
+     * Binds and synchronizes this secretary (including the ledger) and the
+     * application to the current state of the change log. <p>
+     * 
+     * @param paxosId the id of this Paxos instance
+     * @param state the state manager for the application.
+     * @return the index of the next decree to be delivered to the application.
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     */
+    public long bind(int paxosId, StateManager state)
+            throws TreplicaIOException, TreplicaSerializationException {
+        if (ledger != null) {
+            synchronousFlush();
+        }
+        SecretaryChangeLogClient client = new SecretaryChangeLogClient(state);
+        ledger = new LoggingLedger(paxosId);
+        log.open(client);
+        actionQueue = new LinkedList();
+        if (!client.checkpointRestored) {
+            queueCheckpoint(state.takeCheckpoint(), client.nextDecree);
+            synchronousFlush();
+        }
+        return client.nextDecree;
     }
     
     /**
@@ -91,20 +126,20 @@ public class Secretary  {
      * @return the ledger currently held by this secretary.
      */
     public Ledger getLedger() {
-        return scribe.getLedger();
+        return ledger;
     }
     
     /**
-     * Returns the unique id of the transport used by this secretary. <p>
+     * Returns the unique Paxos id of the ledger used by this secretary. <p>
      * 
-     * @return the unique id of the transport.
+     * @return the unique Paxos id of the ledger.
      */
-    public ProcessId getId() {
-        return transport.getId();
+    public int getPaxosId() {
+        return getLedger().getPaxosId();
     }
     
     /**
-     * Queue a protocol message multicast send, to be performed when the
+     * Queues a protocol message multicast send, to be performed when the
      * secretary flushes the next batch of ledger changes. <p>
      * 
      * @param message the message to be sent.
@@ -114,24 +149,37 @@ public class Secretary  {
     }
     
     /**
-     * Queue a protocol message unicast send, to be performed when the
+     * Queues a protocol message unicast send, to be performed when the
      * secretary flushes the next batch of ledger changes. <p>
      * 
      * @param message the message to be sent.
      * @param destination the destination.
      */
-    public void queueMessage(Serializable message, ProcessId destination) {
+    public void queueMessage(Serializable message, TransportId destination) {
         actionQueue.addLast(new SendMessageAction(message, destination));
     }
     
     /**
-     * Queue a application message delivery, to be performed when the secretary
-     * flushes the next batch of ledger changes. <p>
+     * Queues an application message delivery, to be performed when the
+     * secretary flushes the next batch of ledger changes. <p>
      * 
-     * @param message the message to be delivered.
+     * @param delivery the delivery object containing the message.
      */
-    public void queueDelivery(Serializable message) {
-        actionQueue.addLast(new DeliverMessageAction(message));
+    public void queueDelivery(Delivery delivery) {
+        actionQueue.addLast(new DeliverMessageAction(delivery));
+    }
+    
+    /**
+     * Queues a checkpoint, to be performed when the secretary flushes the
+     * next batch of ledger changes. The current state of the ledger
+     * will be saved also, and restored when appropriate. <p>
+     * 
+     * @param checkpoint the application level checkpoint to be saved. 
+     * @param nextDecree the next decree the application would receive.
+     */
+    public void queueCheckpoint(Serializable checkpoint, long nextDecree) {
+        actionQueue.addLast(
+                new CheckpointAction(ledger, checkpoint, nextDecree));
     }
     
     /**
@@ -145,7 +193,7 @@ public class Secretary  {
                 flushedActionQueue.addLast(i.next());
             }
             actionQueue = new LinkedList();
-            for (Iterator i = scribe.flushChanges().iterator(); i.hasNext(); ) {
+            for (Iterator i = ledger.flushLog().iterator(); i.hasNext(); ) {
                 flushedChangeQueue.addLast(i.next());
             }
             flushedQueuesMonitor.notify();
@@ -155,37 +203,23 @@ public class Secretary  {
     /**
      * Synchronously flushes the changes made to the underlying ledger and
      * immediately dequeues and performs all actions queued up to now. <p>
-     * 
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public void synchronousFlush()
-            throws TreplicaIOException, TreplicaSerializationException {
-        sync(scribe.flushChanges(), actionQueue);
-    }
-
-    /**
-     * Writes the provided changes through the scribe and executes
-     * the provided actions. <p>
-     * 
-     * @param changes the changes to be written.
-     * @param actions the actions to be performed.
-     * @throws TreplicaIOException if an I/O error occurs.
-     * @throws TreplicaSerializationException if a serialization error occurs.
-     */
-    protected void sync(List changes, LinkedList actions)
-            throws TreplicaIOException, TreplicaSerializationException {
-        if (changes != null) {
-            scribe.writeChanges(changes);
-        }
-        if (actions != null) {
-            while (actions.size() > 0) {
-                Action action = (Action) actions.removeFirst();
-                action.execute();
+    public void synchronousFlush() {
+        synchronized (synchronousFlushMonitor) {
+            flush();
+            while (true) {
+                try {
+                    synchronousFlushMonitor.wait();
+                } catch (InterruptedException e) {
+                }
+                if (flushedChangeQueue.size() == 0 && 
+                    flushedActionQueue.size() == 0) {
+                    break;
+                }
             }
         }
     }
-    
+
     /**
      * This class implements the I/O flushing thread of this secretary.
      * It waits for some work on the flushed queues and writes the flushed
@@ -214,7 +248,10 @@ public class Secretary  {
                             flushedActionQueue = new LinkedList();
                         }
                     }
-                    sync(changes, actions);
+                    synchronized (synchronousFlushMonitor) {
+                        sync(changes, actions);
+                        synchronousFlushMonitor.notify();
+                    }
                 } catch (TreplicaException e) {
                     throw new RuntimeException(
                             "Exception in Secretary I/O thread. "
@@ -222,6 +259,29 @@ public class Secretary  {
                 }
             }
         }
+        
+        /**
+         * Writes the provided changes through the scribe and executes
+         * the provided actions. <p>
+         * 
+         * @param changes the changes to be written.
+         * @param actions the actions to be performed.
+         * @throws TreplicaIOException if an I/O error occurs.
+         * @throws TreplicaSerializationException if a serialization error occurs.
+         */
+        private void sync(List changes, LinkedList actions)
+                throws TreplicaIOException, TreplicaSerializationException {
+            if (changes != null && changes.size() > 0) {
+                log.writeChange((Serializable) changes);
+            }
+            if (actions != null) {
+                while (actions.size() > 0) {
+                    Action action = (Action) actions.removeFirst();
+                    action.execute();
+                }
+            }
+        }
+
     }
 
     /**
@@ -243,9 +303,9 @@ public class Secretary  {
     private class SendMessageAction implements Action {
         
         private Serializable message;
-        private ProcessId destination;
+        private TransportId destination;
         
-        protected SendMessageAction(Serializable message, ProcessId destination) {
+        protected SendMessageAction(Serializable message, TransportId destination) {
             this.message = message;
             this.destination = destination;
         }
@@ -261,19 +321,75 @@ public class Secretary  {
      */
     private class DeliverMessageAction implements Action {
         
-        private Serializable message;
+        private Delivery delivery;
         
-        protected DeliverMessageAction(Serializable message) {
-            this.message = message;
+        protected DeliverMessageAction(Delivery delivery) {
+            this.delivery = delivery;
         }
         
         public void execute()
                 throws TreplicaIOException, TreplicaSerializationException {
             synchronized (deliveryQueue) {
-                deliveryQueue.addLast(message);
+                deliveryQueue.addLast(delivery);
                 deliveryQueue.notify();
             }
         }
     }
 
+    /**
+     * This class implements a checkpoint action. <p>
+     */
+    private class CheckpointAction implements Action {
+        
+        private PaxosCheckpoint checkpoint;
+        
+        protected CheckpointAction(LoggingLedger ledger, 
+                Serializable application, long nextDecree) {
+            checkpoint =
+                new PaxosCheckpoint(ledger, application, nextDecree);
+        }
+        
+        public void execute()
+                throws TreplicaIOException, TreplicaSerializationException {
+            log.writeCheckpoint(checkpoint);
+        }
+    }
+    
+    /**
+     * This class acts as a client to the change log, to participate in
+     * recovery. <p>
+     * 
+     * @see ChangeLogClient
+     */
+    protected class SecretaryChangeLogClient implements ChangeLogClient {
+        
+        private StateManager appState;
+        protected long nextDecree;
+        protected boolean checkpointRestored;
+        
+        public SecretaryChangeLogClient(StateManager state) {
+            appState = state;
+            nextDecree = Ledger.FIRST_COUNTER;
+            checkpointRestored = false;
+        }
+        
+        /* (non-Javadoc)
+         * @see ChangeLogClient#processChange(Serializable)
+         */
+        public void processChange(Serializable change) {
+            ledger.replayLog((LinkedList) change);
+        }
+
+        /* (non-Javadoc)
+         * @see ChangeLogClient#processCheckpoint(Serializable)
+         */
+        public void processCheckpoint(Serializable checkpoint) {
+            PaxosCheckpoint paxosCkpt = (PaxosCheckpoint) checkpoint;
+            appState.restoreCheckpoint(paxosCkpt.getApplication());
+            ledger = paxosCkpt.getLedger();
+            nextDecree = paxosCkpt.getNextDecree();
+            checkpointRestored = true;
+        }
+    }
+    
 }

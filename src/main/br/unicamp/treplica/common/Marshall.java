@@ -60,15 +60,14 @@ public class Marshall {
      * Unmarshalls a serializable object from a byte array. <p>
      * 
      * @param buffer the byte array.
-     * @param length the number of bytes in the array to be unmarshalled.
      * @return the unmarshalled object. 
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    public static Serializable unmarshall(byte[] buffer, int length)
+    public static Serializable unmarshall(byte[] buffer)
             throws TreplicaSerializationException {
         try {
-            ObjectInputStream in =
-                new ObjectInputStream(new ByteArrayInputStream(buffer, 0, length));
+            ObjectInputStream in = new ObjectInputStream(
+                    new ByteArrayInputStream(buffer, 0, buffer.length));
             return (Serializable) in.readObject();
         } catch (ClassNotFoundException e) {
             throw new TreplicaSerializationException(e);

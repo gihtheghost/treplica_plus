@@ -41,30 +41,32 @@ public interface PersistentQueue {
      * state manager and must guarantee that:
      * <ul>
      *  <li>The state manager is able to take a meaningful checkpoint before
-     *      bind returns.</li>
-     *  <li>It will reset its state to the value returned by this method.</li>
+     *      bind returns (through a call to
+     *      <code>StateManager.takeCheckpoint()</code>), or</li>
+     *  <li>It is able to replace the state with a provided checkpoint before
+     *      bind returns (through a call to
+     *      <code>StateManager.restoreCheckpoint()</code>).</li>
      * </ul>
      * After these steps, the local state of the client will be consistent
      * with the next message received from the queue. <p>
      * 
+     * The consistency guarantee provided by this method is true even for
+     * multiple calls. For each call, the state is (possibly) updated to
+     * reflect any consistent point in the history of messages and the queue
+     * is reset to deliver the next logical message. Multiple calls however
+     * are not guaranteed to return to the <emph>same</emph> logical point in
+     * the message sequence. <p>
+     * 
      * @param stateManager the keeper of the deterministic state to be
      *        made persistent.
-     * @return the state consistent with the next message received from the
-     *         queue.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
+     * @see StateManager#takeCheckpoint()
+     * @see StateManager#restoreCheckpoint(Serializable)
      */
-    Serializable bind(StateManager stateManager)
+    void bind(StateManager stateManager)
         throws TreplicaIOException, TreplicaSerializationException;
     
-    /**
-     * Returns the unique identifier of this client. This method can only be
-     * called after the client is bound to this queue. <p>
-     * 
-     * @return the unique identifier of this client.
-     */
-    ProcessId getId();
-   
     /**
      * Enqueues a message in the asynchronous persistent queue. <p>
      * 

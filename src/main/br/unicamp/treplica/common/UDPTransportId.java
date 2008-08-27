@@ -23,36 +23,34 @@ package br.unicamp.treplica.common;
 
 import java.util.Arrays;
 
-import br.unicamp.treplica.ProcessId;
 
 /**
- * This class implements a process id that can also be used for
- * unicast addressing. <p>
+ * This class implements a transport id for the UDP transport. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public class UDPProcessId implements ProcessId {
+public class UDPTransportId implements TransportId {
     private static final long serialVersionUID = -4450891110647090858L;
     
     private byte[] address;
     private int port;
     
     /**
-     * Creates a new process id with the provided ip address and port. <p>
+     * Creates a new transport id with the provided ip address and port. <p>
      * 
-     * @param address the raw internet protocol address of the process in
+     * @param address the raw Internet protocol address of the transport in
      *                network byte order (highest order byte at index 0).
-     * @param port the port the process listens to.
+     * @param port the port the transport listens to.
      */
-    public UDPProcessId(byte[] address, int port) {
+    public UDPTransportId(byte[] address, int port) {
         this.address = address;
         this.port = port;
     }
     
     /**
-     * Returns the raw internet protocol address of the process. <p>
+     * Returns the raw Internet protocol address of the transport. <p>
      * 
-     * @return the raw internet protocol address of the process in
+     * @return the raw Internet protocol address of the transport in
      *         network byte order (highest order byte at index 0).
      */
     public byte[] getAddress() {
@@ -60,9 +58,9 @@ public class UDPProcessId implements ProcessId {
     }
     
     /**
-     * Returns the port the process listens to. <p>
+     * Returns the port the transport listens to. <p>
      * 
-     * @return the port the process listens to.
+     * @return the port the transport listens to.
      */
     public int getPort() {
         return port;
@@ -72,8 +70,8 @@ public class UDPProcessId implements ProcessId {
      * @see Object#equals(Object)
      */
     public boolean equals(Object o) {
-        if (o instanceof UDPProcessId) {
-            UDPProcessId id = (UDPProcessId) o;
+        if (o instanceof UDPTransportId) {
+            UDPTransportId id = (UDPTransportId) o;
             return Arrays.equals(address, id.address) && 
                    port == id.port;
         }
@@ -92,7 +90,7 @@ public class UDPProcessId implements ProcessId {
      */
     public int compareTo(Object o) {
         byte[] us = address;
-        byte[] them = ((UDPProcessId) o).address;
+        byte[] them = ((UDPTransportId) o).address;
         for (int i = 0; i < us.length; i++) {
             if (us[i] > them[i]) {
                 return 1;
@@ -100,23 +98,24 @@ public class UDPProcessId implements ProcessId {
                 return -1;
             }
         }
-        if (port > ((UDPProcessId) o).port) {
+        if (port > ((UDPTransportId) o).port) {
             return 1;
-        } else if (port < ((UDPProcessId) o).port) {
+        } else if (port < ((UDPTransportId) o).port) {
             return -1;
         }
         return 0;
     }
 
     public String toString() {
-        StringBuffer buffer = new StringBuffer();
+        StringBuilder builder = new StringBuilder();
         for (int i = 0; i < address.length; i++) {
             int unsigned = address[i] & 0xFF;
-            buffer.append(unsigned);
-            buffer.append(".");
+            builder.append(unsigned);
+            builder.append(".");
         }
-        buffer.setLength(buffer.length() - 1);
-        return buffer.toString();
+        builder.setLength(builder.length() - 1);
+        builder.append(":").append(port);
+        return builder.toString();
     }
 
 }

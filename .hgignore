@@ -2,5 +2,3 @@ syntax: glob
 build
 dist
 lib/*.jar
-.settings/*
-

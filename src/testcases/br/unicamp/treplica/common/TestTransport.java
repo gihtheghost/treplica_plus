@@ -26,7 +26,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-import br.unicamp.treplica.ProcessId;
 
 /**
  * This class implements a test transport. This transport supports only one
@@ -41,15 +40,15 @@ public class TestTransport implements Transport {
 
     LinkedList messages;
     LinkedList memory;
-    TestProcessId id;
+    TestTransportId id;
     
     public TestTransport() {
         messages = new LinkedList();
         memory = new LinkedList();
-        id = new TestProcessId(10);
+        id = new TestTransportId(10);
     }
 
-    public ProcessId getId() {
+    public TransportId getId() {
         return id;
     }
     
@@ -84,9 +83,9 @@ public class TestTransport implements Transport {
     }
     
     /**
-     * @see Transport#sendMessage(Serializable, ProcessId)
+     * @see Transport#sendMessage(Serializable, TransportId)
      */
-    public synchronized void sendMessage(Serializable message, ProcessId destination) {
+    public synchronized void sendMessage(Serializable message, TransportId destination) {
         Message m = new TestMessage(message, getId(), destination);
         if (destination == null || getId().equals(destination)) {
             messages.addLast(m);

@@ -1,28 +1,45 @@
+/*
+ * Treplica - I/O Optimized Replication Middleware
+ *
+ * Copyright © 2008 Luiz Eduardo Buzato
+ *
+ * This file is part of Treplica.
+ *
+ * Treplica is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 package br.unicamp.treplica.common;
 
-import java.lang.Thread;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-
-import java.util.HashMap;
-
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.io.EOFException;
+import java.util.HashMap;
 
-import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.common.ServerAction;
 import br.unicamp.treplica.NoSuchElementException;
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.TreplicaIOException;
 
 public class MemoryChangeLogServer extends Thread {
 
 	private static int DEFAULT_TCP_PORT = 6667;
 	private ServerSocket server;
 
-	private HashMap<ProcessId, LedgerHistory> ledgerHistories = new HashMap<ProcessId, LedgerHistory>();
+	private HashMap<Integer, LedgerHistory> ledgerHistories =
+	    new HashMap<Integer, LedgerHistory>();
 
 	public static void main(String[] args) throws IOException {
 
@@ -97,13 +114,13 @@ public class MemoryChangeLogServer extends Thread {
 		private long activeChangeBlock;
 
 		private ServerAction action;
-		private ProcessId processId;
+		private Integer processId;
 
 		public Persistor() {
 		}
 
 		public Persistor(Socket client,
-				HashMap<ProcessId, LedgerHistory> ledgerHistories) {
+				HashMap<Integer, LedgerHistory> ledgerHistories) {
 
 			this.client = client;
 
@@ -128,7 +145,6 @@ public class MemoryChangeLogServer extends Thread {
 				toClient.close();
 				fromClient.close();
 			} catch (IOException e) {
-				;
 			}
 		}
 
@@ -138,7 +154,7 @@ public class MemoryChangeLogServer extends Thread {
 
 				// begin: identification, action
 				try {
-					processId = (ProcessId) fromClient.readObject();
+					processId = (Integer) fromClient.readObject();
 				} catch (EOFException e0) {
 					if (client.isInputShutdown()) {
 						System.out.println("Client closed its output stream.");

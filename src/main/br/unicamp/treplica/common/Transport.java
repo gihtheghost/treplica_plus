@@ -23,14 +23,13 @@ package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 
 /**
  * This interface represents a generic multicast transport. It allows to send
  * and receive multicast and unicast messages. Unicast addressing is done using
- * the process id object returned by <code>getId()</code>. <p>
+ * the transport id object returned by <code>getId()</code>. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
@@ -42,7 +41,7 @@ public interface Transport {
      * 
      * @return the unique id of this transport.
      */
-    ProcessId getId();
+    TransportId getId();
     
     /**
      * Receives a message from this transport. This method behaves exactly
@@ -87,7 +86,7 @@ public interface Transport {
         throws TreplicaIOException, TreplicaSerializationException;
     
     /**
-     * Sends a unicast message to a transport identified by a process id.
+     * Sends a unicast message to a transport identified by a transport id.
      * Message delivery is best effort only, there is no guarantee the
      * message will reach the intended destination. <p>
      * 
@@ -96,7 +95,7 @@ public interface Transport {
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    void sendMessage(Serializable message, ProcessId destination)
+    void sendMessage(Serializable message, TransportId destination)
         throws TreplicaIOException, TreplicaSerializationException;
 
 }

@@ -23,7 +23,6 @@ package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.ProcessId;
 
 /**
  * This class implements a UDP message. <p>
@@ -33,8 +32,8 @@ import br.unicamp.treplica.ProcessId;
 public class UDPMessage implements Message {
 
     private Serializable payload;
-    private UDPProcessId sender;
-    private UDPProcessId receiver;
+    private UDPTransportId sender;
+    private UDPTransportId receiver;
     
     /**
      * Creates a new UDP message. <p>
@@ -43,8 +42,8 @@ public class UDPMessage implements Message {
      * @param sender the id of the socket sending this message.
      * @param receiver the id of the socket receiving this message. 
      */
-    public UDPMessage(Serializable payload, UDPProcessId sender,
-                      UDPProcessId receiver) {
+    public UDPMessage(Serializable payload, UDPTransportId sender,
+                      UDPTransportId receiver) {
         this.payload = payload;
         this.sender = sender;
         this.receiver = receiver;
@@ -60,14 +59,14 @@ public class UDPMessage implements Message {
     /* (non-Javadoc)
      * @see Message#getSender()
      */
-    public ProcessId getSender() {
+    public TransportId getSender() {
         return sender;
     }
 
     /* (non-Javadoc)
      * @see Message#getReceiver()
      */
-    public ProcessId getReceiver() {
+    public TransportId getReceiver() {
         return receiver;
     }
     

@@ -30,18 +30,18 @@ import java.net.MulticastSocket;
 import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.net.UnknownHostException;
+import java.nio.ByteBuffer;
 import java.util.Enumeration;
 import java.util.LinkedList;
 import java.util.Random;
 
-import br.unicamp.treplica.ProcessId;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 
 /**
  * This class implements a UDP multicast transport. It allows to send and
  * receive multicast and unicast messages. Unicast addressing is done using
- * the process id object returned by <code>getId()</code>. <p>
+ * the transport id object returned by <code>getId()</code>. <p>
  * 
  * This class needs a functional UDP multicast route to work. Multicast routing
  * is no different than unicast routing: packets are routed accordingly to the
@@ -55,9 +55,6 @@ import br.unicamp.treplica.TreplicaSerializationException;
  * command: <p>
  * <code>   route add -net 224.0.0.0/4 eth0</code> <p>
  * 
- * FIXME: Messages must be smaller than the size limit for UDP packets (64KB).
- *        Sender will fail with "IOException: Message too long" if this limit
- *        is reached. Implement message fragmentation. <p>
  * FIXME: Receive queue is unbounded. Establish a maximum size for the receive
  *        queue. <p>
  *
@@ -65,15 +62,16 @@ import br.unicamp.treplica.TreplicaSerializationException;
  */
 public class UDPTransport implements Transport {
 
-    protected static int MAX_UDP_SIZE = 65536;
-    private static String DEFAULT_MULT_IP = "225.0.0.0";
-    private static int DEFAULT_MULT_PORT = 6666;
+    protected static final int MAX_DATA_SIZE = 65507; /* 20 bytes IP, 8 bytes UDP */
+    protected static final int HEADER_SIZE = 6; 
+    private static final String DEFAULT_MULT_IP = "225.0.0.0";
+    private static final int DEFAULT_MULT_PORT = 6666;
     
     private String mIP;
     private int mPort;
     private DatagramSocket uSocket;
     private MulticastSocket mSocket;
-    private UDPProcessId id;
+    private UDPTransportId id;
     protected LinkedList messageQueue;
 
     
@@ -118,7 +116,7 @@ public class UDPTransport implements Transport {
     /* (non-Javadoc)
      * @see Transport#getId()
      */
-    public ProcessId getId() {
+    public TransportId getId() {
         return id;
     }
     
@@ -156,26 +154,53 @@ public class UDPTransport implements Transport {
     }
     
     /* (non-Javadoc)
-     * @see Transport#sendMessage(Serializable, ProcessId)
+     * @see Transport#sendMessage(Serializable, TransportId)
      */
-    public void sendMessage(Serializable message, ProcessId destination)
+    public void sendMessage(Serializable message, TransportId destination)
             throws TreplicaIOException, TreplicaSerializationException {
         try {
-            byte[] buffer = Marshall.marshall(message); 
-            DatagramPacket packet;
-            if (destination == null) {
-                packet = new DatagramPacket(buffer, buffer.length,
-                        InetAddress.getByName(mIP), mPort);
-            } else {
-                UDPProcessId destId = (UDPProcessId) destination;
-                packet = new DatagramPacket(buffer, buffer.length,
-                        InetAddress.getByAddress(destId.getAddress()),
-                        destId.getPort());
+            InetAddress address = InetAddress.getByName(mIP);
+            int port = mPort;
+            if (destination != null) {
+                UDPTransportId destId = (UDPTransportId) destination;
+                address = InetAddress.getByAddress(destId.getAddress());
+                port = destId.getPort();
             }
-            uSocket.send(packet);
+            byte[][] fragments = fragment(Marshall.marshall(message));
+            for (int i = 0; i < fragments.length; i++) {
+                DatagramPacket packet = 
+                    new DatagramPacket(fragments[i], fragments[i].length,
+                                       address, port);
+                uSocket.send(packet);
+            }
         } catch (IOException e) {
             throw new TreplicaIOException(e);
         }
+    }
+    
+    /**
+     * Fragments a byte array in chunks that fit an UDP packet, including
+     * enough information for later reassembly. <p>
+     *  
+     * @param source the byte array to be fragmented.
+     * @return an array of byte arrays, each containing a fragment.
+     */
+    private byte[][] fragment(byte[] source) {
+        byte fragNumber = (byte) ((source.length / (MAX_DATA_SIZE - HEADER_SIZE)) + 1);
+        byte[][] fragments = new byte[fragNumber][];
+        int offset = 0;
+        int messageId = new Random().nextInt();
+        for (byte fragment = 0; fragment < fragNumber; fragment++) {
+            byte[] buffer = new byte[fragment < fragNumber - 1 ?
+                    MAX_DATA_SIZE :
+                    (source.length % (MAX_DATA_SIZE - HEADER_SIZE)) + HEADER_SIZE];
+            ByteBuffer.wrap(buffer).putInt(messageId).put(fragment).put(fragNumber);
+            for (int i = HEADER_SIZE; i < buffer.length; i++, offset++) {
+                buffer[i] = source[offset];
+            }
+            fragments[fragment] = buffer;
+        }
+        return fragments;
     }
     
     /**
@@ -185,30 +210,36 @@ public class UDPTransport implements Transport {
      */
     private class Receiver implements Runnable {
 
+        private final static int CACHE_SIZE = 10; 
+        
         private DatagramSocket socket;
-        private UDPProcessId receiver;
+        private UDPTransportId receiver;
+        private LRUHashMap fragmentCache;
 
-        protected Receiver(DatagramSocket socket, UDPProcessId receiver) {
+        protected Receiver(DatagramSocket socket, UDPTransportId receiver) {
             this.socket = socket;
             this.receiver = receiver;
+            fragmentCache = new LRUHashMap(CACHE_SIZE);
         }
 
         public void run() {
-            byte[] receiveBuffer = new byte[MAX_UDP_SIZE];
+            byte[] receiveBuffer = new byte[MAX_DATA_SIZE];
             DatagramPacket receivePacket =
                 new DatagramPacket(receiveBuffer, receiveBuffer.length);
             while (true) {
                 try {
                     socket.receive(receivePacket);
-                    UDPMessage message = new UDPMessage(
-                        Marshall.unmarshall(receivePacket.getData(), 
-                                            receivePacket.getLength()),
-                        new UDPProcessId(receivePacket.getAddress().getAddress(),
-                                         receivePacket.getPort()),
-                        receiver);
-                    synchronized (messageQueue) {
-                        messageQueue.addLast(message);
-                        messageQueue.notify();
+                    byte[] payload = reassemble(receivePacket.getData(), 
+                                                receivePacket.getLength());
+                    if (payload != null) {
+                        UDPMessage message = new UDPMessage(
+                            Marshall.unmarshall(payload),
+                            new UDPTransportId(receivePacket.getAddress().getAddress(),
+                                             receivePacket.getPort()), receiver);
+                        synchronized (messageQueue) {
+                            messageQueue.addLast(message);
+                            messageQueue.notify();
+                        }
                     }
                 } catch (IOException e) {
                     throw new RuntimeException(
@@ -220,6 +251,94 @@ public class UDPTransport implements Transport {
             }
         }
 
+        /**
+         * Tries to reassemble a message using the provided fragment
+         * and other fragments stored in the fragment cache. If it isn't
+         * possible to reassemble the packet the fragment is cached. <p>
+         *  
+         * @param source the fragment to be reassembled.
+         * @return the reassembled byte array if possible to reassemble;
+         *         <code>null</code> otherwise.
+         */
+        private byte[] reassemble(byte[] source, int length) {
+            ByteBuffer buffer = ByteBuffer.wrap(source, 0, length);
+            int messageId = buffer.getInt();
+            byte fragment = buffer.get();
+            byte fragNumber = buffer.get();
+            if (fragNumber > 1) {
+                Fragments fragments = 
+                    (Fragments) fragmentCache.get(new Integer(messageId));
+                if (fragments == null) {
+                    fragments = new Fragments(fragNumber);
+                    fragmentCache.put(new Integer(messageId), fragments);
+                }
+                return fragments.register(fragment, copyRange(source, 0, length));
+            }
+            
+            return copyRange(source, HEADER_SIZE, length);
+        }
+        
+        /**
+         * Creates a copy of a byte array. <p>
+         * 
+         * @param original the original byte array. 
+         * @param from the starting position of the copy.
+         * @param to the ending position of the copy.
+         * @return a new byte array containing the elements between from
+         *         (inclusive) and to (exclusive).
+         */
+        private byte[] copyRange(byte[] original, int from, int to) {
+            byte[] copy = new byte[to - from];
+            for (int i = 0; i < copy.length; i++) {
+                copy[i] = original[i + from];
+            }
+            return copy;
+        }
+
+    }
+
+    /**
+     * This class stores the cached fragments of a message. <p>
+     */
+    private static class Fragments {
+        private byte number;
+        private int size;
+        private byte[][] fragments;
+        
+        public Fragments(byte total) {
+            number = 0;
+            size = 0;
+            fragments = new byte[total][];
+            for (int i = 0; i < fragments.length; i++) {
+                fragments[i] = null;
+            }
+        }
+
+        /**
+         * Registers a fragment. <p>
+         * 
+         * @param fragment the fragment.
+         * @return the reassembled message if it is complete;
+         *          <code>null</code> otherwise.
+         */
+        public byte[] register(byte place, byte[] fragment) {
+            if (fragments[place] == null) {
+                fragments[place] = fragment;
+                number++;
+                size += fragment.length - HEADER_SIZE;
+            }
+            if (number >= fragments.length) {
+                byte[] buffer = new byte[size];
+                int position = 0;
+                for (int i = 0; i < fragments.length; i++) {
+                    for (int j = HEADER_SIZE; j < fragments[i].length; j++) {
+                        buffer[position++] = fragments[i][j];
+                    }
+                }
+                return buffer;
+            }
+            return null;
+        }
     }
 
     /**
@@ -228,9 +347,9 @@ public class UDPTransport implements Transport {
      * local id is the same as the sending address of our multicast messages.
      * <p>
      * 
-     * @return the process ID that will appear in sent multicast messages.
+     * @return the transport ID that will appear in sent multicast messages.
      */
-    private UDPProcessId discoverTransportId()
+    private UDPTransportId discoverTransportId()
             throws IOException, UnknownHostException {
         int port = mPort;
         while (port == mPort) {
@@ -249,9 +368,7 @@ public class UDPTransport implements Transport {
             dummy.receive(dummyPacket);
         }
         t.interrupt();
-        System.out.println("Address: " + dummyPacket.getAddress().getAddress());
-        System.out.println("Port   : " + dummyPacket.getPort());
-        return new UDPProcessId(dummyPacket.getAddress().getAddress(),
+        return new UDPTransportId(dummyPacket.getAddress().getAddress(),
                                 dummyPacket.getPort());
     }
 

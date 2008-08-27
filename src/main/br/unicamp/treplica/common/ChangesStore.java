@@ -35,7 +35,7 @@ import br.unicamp.treplica.NoSuchElementException;
  * Checkpoints are induced either by Treplica or the application.
  * Changes are only induced by Treplica to record the changes
  * it makes to the ledger. An example might serve better as
- * an succint explanation on checkpoints, change blocks and
+ * an succinct explanation on checkpoints, change blocks and
  * changes.
  * 
  * checkpoint 0 
@@ -152,7 +152,7 @@ public class ChangesStore {
 	}
 	
 	public long nextChangeBlockId() {
-		return (long) changes.size();
+		return changes.size();
 	}
 
 	public boolean hasNextChange() {

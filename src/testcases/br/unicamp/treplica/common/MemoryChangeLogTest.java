@@ -7,7 +7,7 @@ import junit.framework.TestCase;
 
 public class MemoryChangeLogTest extends TestCase {
 	
-	private String testServer = "192.168.0.151:6667";
+	private String testServer = "127.0.0.1:6667";
 	
 	ArrayList<Serializable> changes = new ArrayList<Serializable>();
 	Serializable lastCheckpoint = null;
@@ -26,33 +26,33 @@ public class MemoryChangeLogTest extends TestCase {
 	public void testLoadEmptyChangeLog() throws Exception {
 		testChangeLogClient = new TestChangeLogClient();
 		
-		log = new MemoryChangeLog();
-		log.openChangeLog(testServer, testChangeLogClient);
+		log = new MemoryChangeLog(testServer);
+		log.open(testChangeLogClient);
 		
 		Serializable lastCheckpoint =
-			testChangeLogClient.readLastCheckpoint();
+			testChangeLogClient.lastCheckpoint;
 		
 		assertNull(lastCheckpoint);
 		
-		changes = testChangeLogClient.readChanges();
+		changes = testChangeLogClient.changes;
 		
 		assertTrue(changes.isEmpty());
 		
-		log.closeChangeLog();
+		log.close();
 	}
 	
 	public void testWriteChangesNoCheckpoint() throws Exception {
 		testChangeLogClient = new TestChangeLogClient();
 		
-		log = new MemoryChangeLog();	
-		log.openChangeLog(testServer, testChangeLogClient);
+                log = new MemoryChangeLog(testServer);
+                log.open(testChangeLogClient);
 		
 		log.writeChange("change1");
 		log.writeChange("change2");
 		
 		log.loadChangeBlocks(testChangeLogClient);
 		
-		changes = testChangeLogClient.readChanges();
+		changes = testChangeLogClient.changes;
 		assertEquals(2, changes.size());
 		assertTrue(changes.contains("change1"));
 		assertTrue(changes.contains("change2"));
@@ -63,17 +63,17 @@ public class MemoryChangeLogTest extends TestCase {
 		
 		assertTrue(changes.isEmpty());
 		
-		log.closeChangeLog();
+		log.close();
 	}
 
 	public void testWriteChangesAndCheckpoints() throws Exception {
 		testChangeLogClient = new TestChangeLogClient();
-		log = new MemoryChangeLog();
+		log = new MemoryChangeLog(testServer);
 		
-		log.openChangeLog(testServer, testChangeLogClient);
+		log.open(testChangeLogClient);
 		
 		changes.clear();
-		testChangeLogClient.clearChanges();
+		testChangeLogClient.changes.clear();
 		
 		int checkpointStamp = 1;
 		
@@ -85,18 +85,18 @@ public class MemoryChangeLogTest extends TestCase {
 		
 				
 		log.loadLastCheckpoint(testChangeLogClient);
-		lastCheckpoint = testChangeLogClient.readLastCheckpoint();
+		lastCheckpoint = testChangeLogClient.lastCheckpoint;
 		assertEquals("checkpoint1", lastCheckpoint);
 		
 		log.loadChangeBlocks(testChangeLogClient);
-		changes = testChangeLogClient.readChanges();
+		changes = testChangeLogClient.changes;
 		assertEquals(16, changes.size());
 		for (int changeStamp = 0; changeStamp < 16; changeStamp++) {
 			assertTrue(changes.contains("[" + checkpointStamp + "] change " + changeStamp));
 		}
 		
 		changes.clear();
-		testChangeLogClient.clearChanges();
+		testChangeLogClient.changes.clear();
 		
 		checkpointStamp++;
 		
@@ -107,17 +107,17 @@ public class MemoryChangeLogTest extends TestCase {
 		}
 		
 		log.loadLastCheckpoint(testChangeLogClient);
-		lastCheckpoint = testChangeLogClient.readLastCheckpoint();
+		lastCheckpoint = testChangeLogClient.lastCheckpoint;
 		assertEquals("checkpoint2", lastCheckpoint);
 		
 		log.loadChangeBlocks(testChangeLogClient);
-		changes = testChangeLogClient.readChanges();
+		changes = testChangeLogClient.changes;
 		assertEquals(2, changes.size());
 		for (int changeStamp = 0; changeStamp < 2; changeStamp++) {
 			assertTrue(changes.contains("[" + checkpointStamp + "] change " + changeStamp));
 		}
 		
-		log.closeChangeLog();
+		log.close();
 		
 	}
 	

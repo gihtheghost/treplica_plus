@@ -37,14 +37,14 @@ public class LogEntry {
 		return changesCounter;
 	}
 	
-	public Serializable readCheckpoint(long checkpointIdentifier) throws TreplicaException {
-		if (this.checkpointIdentifier != checkpointIdentifier) throw new TreplicaException();
+	public Serializable readCheckpoint(long cId) throws TreplicaException {
+		if (checkpointIdentifier != cId) throw new TreplicaException();
 		return checkpoint;
 	}
 	
-	public void writeCheckpoint(long checkpointIdentifier, Serializable checkpoint) {
-		this.checkpointIdentifier = checkpointIdentifier;
-		this.checkpoint = checkpoint;
+	public void writeCheckpoint(long cId, Serializable chkpt) {
+		checkpointIdentifier = cId;
+		checkpoint = chkpt;
 	}
 
 	public void writeChange(long changeIdentifier, Serializable change) {
@@ -61,7 +61,7 @@ public class LogEntry {
         boolean found = false;
         ChangeEntry c = null;
         while (i.hasNext() && !found) {
-        	c = (ChangeEntry) i.next();
+        	c = i.next();
         	if (c.getChangeId() == changeIdentifier) found = true;
         }
         if (!found) throw new TreplicaException();
@@ -88,7 +88,7 @@ public class LogEntry {
 	        boolean found = false;
 	        ChangeEntry c = null;
 	        while (i.hasNext() && !found) {
-	        	c = (ChangeEntry) i.next();
+	        	c = i.next();
 	        	if (c.getChangeId() == changeIdentifier) found = true;
 	        }
 	        if (!found) throw new TreplicaException();

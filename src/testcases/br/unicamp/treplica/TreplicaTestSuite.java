@@ -25,6 +25,7 @@ import junit.framework.Test;
 import junit.framework.TestCase;
 import junit.framework.TestSuite;
 import br.unicamp.treplica.common.DiskChangeLogTest;
+import br.unicamp.treplica.common.LogEntryTest;
 import br.unicamp.treplica.common.UDPTransportTest;
 import br.unicamp.treplica.common.CheckpointStoreTest;
 import br.unicamp.treplica.common.ChangesStoreTest;
@@ -33,7 +34,6 @@ import br.unicamp.treplica.common.MemoryChangeLogTest;
 import br.unicamp.treplica.paxos.PaxosAcceptorTest;
 import br.unicamp.treplica.paxos.PaxosCoordinatorTest;
 import br.unicamp.treplica.paxos.PaxosDataStructuresTest;
-import br.unicamp.treplica.paxos.PaxosDiskScribeTest;
 import br.unicamp.treplica.paxos.PaxosElectionTest;
 import br.unicamp.treplica.paxos.PaxosLearnerTest;
 import br.unicamp.treplica.paxos.PaxosPersistentQueueTest;
@@ -55,22 +55,23 @@ public class TreplicaTestSuite extends TestCase {
      **/
     public static Test suite() {
     	TestSuite suite = new TestSuite("Treplica Test Suite");
-//        suite.addTest(new TestSuite(UDPTransportTest.class));
-//        suite.addTest(new TestSuite(DiskChangeLogTest.class));
-//     	  suite.addTest(new TestSuite(CheckpointStoreTest.class));
-//    	  suite.addTest(new TestSuite(ChangesStoreTest.class));
-//    	  suite.addTest(new TestSuite(LedgerHistoryTest.class));
-//        suite.addTest(new TestSuite(PaxosDataStructuresTest.class));
-//        suite.addTest(new TestSuite(PaxosElectionTest.class));
-//        suite.addTest(new TestSuite(PaxosLedgerTest.class));
-//        suite.addTest(new TestSuite(PaxosLoggingLedgerTest.class));
-//        suite.addTest(new TestSuite(PaxosDiskScribeTest.class));
-//        suite.addTest(new TestSuite(PaxosSecretaryTest.class));
-//        suite.addTest(new TestSuite(PaxosCoordinatorTest.class));
-//        suite.addTest(new TestSuite(PaxosAcceptorTest.class));
-//        suite.addTest(new TestSuite(PaxosLearnerTest.class));
-//        suite.addTest(new TestSuite(PaxosPersistentQueueTest.class));
-    	suite.addTest(new TestSuite(MemoryChangeLogTest.class));
+        suite.addTest(new TestSuite(UDPTransportTest.class));
+        suite.addTest(new TestSuite(DiskChangeLogTest.class));
+        suite.addTest(new TestSuite(CheckpointStoreTest.class));
+        suite.addTest(new TestSuite(ChangesStoreTest.class));
+        suite.addTest(new TestSuite(LedgerHistoryTest.class));
+        suite.addTest(new TestSuite(LogEntryTest.class));
+        suite.addTest(new TestSuite(MemoryChangeLogTest.class));
+        suite.addTest(new TestSuite(PaxosDataStructuresTest.class));
+        suite.addTest(new TestSuite(PaxosElectionTest.class));
+        suite.addTest(new TestSuite(PaxosLedgerTest.class));
+        suite.addTest(new TestSuite(PaxosLoggingLedgerTest.class));
+        suite.addTest(new TestSuite(PaxosSecretaryTest.class));
+        suite.addTest(new TestSuite(PaxosCoordinatorTest.class));
+        suite.addTest(new TestSuite(PaxosAcceptorTest.class));
+        suite.addTest(new TestSuite(PaxosLearnerTest.class));
+        suite.addTest(new TestSuite(PaxosPersistentQueueTest.class));
+        suite.addTest(new TestSuite(StateMachineTest.class));
         return suite;
     }
 }

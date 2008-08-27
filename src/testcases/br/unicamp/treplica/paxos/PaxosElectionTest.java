@@ -22,11 +22,12 @@
 package br.unicamp.treplica.paxos;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.ProcessId;
+import br.unicamp.treplica.TestStateManager;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
-import br.unicamp.treplica.common.TestProcessId;
+import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestTransport;
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 public class PaxosElectionTest extends TestCase {
 
@@ -35,19 +36,21 @@ public class PaxosElectionTest extends TestCase {
     private Client ec;
     private Election e;
     
-    protected void setUp() {
+    protected void setUp() throws TreplicaException {
         t = new TestTransport();
-        s = new Secretary(new TestScribe(t.getId()), t, null);
+        s = new Secretary(new TestChangeLog(), t, null);
+        s.bind(10, new TestStateManager());
         ec = new Client();
         e = new Election(s, 10, ec);
     }
 
     public void testSingleLeader()
             throws InterruptedException, TreplicaException {
-        assertNull(e.getLeader());
+        assertFalse(e.knowsLeader());
         Thread.sleep(15);
         e.processTick();
-        assertEquals(s.getId(), e.getLeader());
+        assertTrue(e.knowsLeader());
+        assertEquals(s.getPaxosId(), e.getLeader());
         assertEquals(1, ec.counter);
     }
 
@@ -59,40 +62,49 @@ public class PaxosElectionTest extends TestCase {
         e.processTick();
         s.synchronousFlush();
         Message m = t.popMemory();
+        assertEquals(e.getLeader(), 
+                     ((PaxosMessage) m.getPayload()).getSender());
         assertEquals(PaxosMessage.LEADER, 
                      ((PaxosMessage) m.getPayload()).getType());
-        assertEquals(m.getSender(), e.getLeader());
         assertEquals(1, ec.counter);
     }
     
     public void testNewLeader()
             throws InterruptedException, TreplicaException {
-        TestProcessId leader = new TestProcessId(15);
-        e.processMessage(leader);
+        int leader = 15;
+        e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
+                Ledger.NULL_COUNTER, null, null, null));
+        assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
         Thread.sleep(15);
         e.processTick();
-        assertEquals(s.getId(), e.getLeader());
-        e.processMessage(leader);
+        assertTrue(e.knowsLeader());
+        assertEquals(s.getPaxosId(), e.getLeader());
+        e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
+                Ledger.NULL_COUNTER, null, null, null));
+        assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
         assertEquals(3, ec.counter);
     }
 
     public void testNewFollower()
             throws InterruptedException, TreplicaException {
-        TestProcessId follower = new TestProcessId(5);
-        e.processMessage(follower);
-        assertNull(e.getLeader());
+        int follower = 5;
+        e.processMessage(new PaxosMessage(follower, PaxosMessage.LEADER, 
+                Ledger.NULL_COUNTER, null, null, null));
+        assertFalse(e.knowsLeader());
         Thread.sleep(15);
         e.processTick();
-        e.processMessage(follower);
-        assertEquals(s.getId(), e.getLeader());
+        e.processMessage(new PaxosMessage(follower, PaxosMessage.LEADER, 
+                Ledger.NULL_COUNTER, null, null, null));
+        assertTrue(e.knowsLeader());
+        assertEquals(s.getPaxosId(), e.getLeader());
         assertEquals(1, ec.counter);
     }
     
     public class Client implements ElectionClient {
         public int counter = 0;
-        public void leaderChange(ProcessId newLeader) {
+        public void leaderChange(int newLeader) {
             counter++;
         }
     }

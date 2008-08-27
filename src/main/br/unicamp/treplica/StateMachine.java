@@ -23,7 +23,11 @@ package br.unicamp.treplica;
 
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.Random;
 
+import br.unicamp.treplica.common.ChangeLog;
+import br.unicamp.treplica.common.DiskChangeLog;
+import br.unicamp.treplica.common.MemoryChangeLog;
 import br.unicamp.treplica.common.UDPTransport;
 import br.unicamp.treplica.paxos.PaxosPersistentQueue;
 
@@ -34,13 +38,17 @@ import br.unicamp.treplica.paxos.PaxosPersistentQueue;
  * stored state. It is the responsibility of the client to implement, with
  * the appropriate set of actions, meaningful states and transitions. <p>  
  *
+ * FIXME: The state management is probably thread unsafe, but we depend on the
+ * behavior of the persistent queue with respect to the state manager to
+ * sort it out.
+ *
  * @author Gustavo Maciel Dias Vieira
  */
 public class StateMachine implements Runnable, StateManager {
 
     private PersistentQueue queue;
     private Serializable state;
-    private int lastMessage;
+    private Random random;
     private HashMap waiting;
     
     /**
@@ -60,8 +68,8 @@ public class StateMachine implements Runnable, StateManager {
             throws TreplicaIOException, TreplicaSerializationException {
         this.queue = queue;
         this.state = state;
-        this.state = this.queue.bind(this);
-        lastMessage = 0;
+        this.queue.bind(this);
+        random = new Random();
         waiting = new HashMap();
         Thread receiver = 
             new Thread(this, "StateMachine Receiver Thread");
@@ -78,13 +86,18 @@ public class StateMachine implements Runnable, StateManager {
         return state;
     }
     
-    /**
-     * This implementation returns the local state. <p>
-     * 
+    /* (non-Javadoc)
      * @see StateManager#takeCheckpoint()
      */
     public Serializable takeCheckpoint() {
         return getState();
+    }
+    
+    /* (non-Javadoc)
+     * @see StateManager#restoreCheckpoint(Serializable)
+     */
+    public void restoreCheckpoint(Serializable checkpoint) {
+        state = checkpoint; 
     }
 
     /**
@@ -96,13 +109,9 @@ public class StateMachine implements Runnable, StateManager {
      */
     public void execute(Action action)
             throws TreplicaIOException, TreplicaSerializationException {
-        int counter;
-        Object monitor;
-        synchronized (this) {
-            counter = lastMessage++;
-            monitor = createMonitor(counter);
-        }
-        SMMessage message = new SMMessage(action, queue.getId(), counter);
+        int id = random.nextInt();
+        Object monitor = createMonitor(id);
+        SMMessage message = new SMMessage(id, action);
         synchronized (monitor) {
             queue.enqueue(message);
             try {
@@ -141,15 +150,10 @@ public class StateMachine implements Runnable, StateManager {
             while (true) {
                 SMMessage message = (SMMessage) queue.dequeue();
                 executeOrdered(message.getAction());
-                if (queue.getId().equals(message.getId())) {
-                    Object monitor;
-                    synchronized (this) {
-                        monitor = destroyMonitor(message.getCounter());
-                    }
-                    if (monitor != null) {
-                        synchronized (monitor) {
-                            monitor.notify();
-                        }
+                Object monitor = destroyMonitor(message.getId());
+                if (monitor != null) {
+                    synchronized (monitor) {
+                        monitor.notify();
                     }
                 }
             }
@@ -168,7 +172,9 @@ public class StateMachine implements Runnable, StateManager {
      */
     private Object createMonitor(int counter) {
         Boolean monitor = new Boolean(true);
-        waiting.put(new Integer(counter), monitor);
+        synchronized (waiting) {
+            waiting.put(new Integer(counter), monitor);
+        }
         return monitor;
     }
 
@@ -180,7 +186,10 @@ public class StateMachine implements Runnable, StateManager {
      * @return the previously registered monitor.
      */
     private Object destroyMonitor(int counter) {
-        Object monitor = waiting.remove(new Integer(counter));
+        Object monitor = null;
+        synchronized (waiting) {
+            monitor = waiting.remove(new Integer(counter));
+        }
         return monitor;
     }
 
@@ -188,9 +197,14 @@ public class StateMachine implements Runnable, StateManager {
             Serializable stateMachine, int roundtrip, int maxProcesses,
             boolean fast, String stableMedia)
             throws TreplicaIOException, TreplicaSerializationException {
+        ChangeLog log = null;
+        if (stableMedia.contains(":")) {
+            log = new MemoryChangeLog(stableMedia);
+        } else {
+            log = new DiskChangeLog(stableMedia);
+        }
         return new StateMachine(stateMachine,
             new PaxosPersistentQueue(roundtrip, maxProcesses, fast,
-                                     new UDPTransport(), stableMedia));
+                    new UDPTransport(), log));
     }
-
 }

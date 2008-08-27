@@ -22,8 +22,6 @@
 package br.unicamp.treplica.paxos;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.ProcessId;
-import br.unicamp.treplica.common.TestProcessId;
 
 public class PaxosDataStructuresTest extends TestCase {
 
@@ -31,10 +29,10 @@ public class PaxosDataStructuresTest extends TestCase {
     }
 
     public void testBallotNumberEqualsHashCode() {
-        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
-        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
-        BallotNumber b3 = new BallotNumber(new TestProcessId(2), 23);
-        BallotNumber b4 = new BallotNumber(new TestProcessId(1), 23);
+        BallotNumber b1 = new BallotNumber(1, 23);
+        BallotNumber b2 = new BallotNumber(1, 5);
+        BallotNumber b3 = new BallotNumber(2, 23);
+        BallotNumber b4 = new BallotNumber(1, 23);
         
         assertTrue(b1.equals(b4));
         assertTrue(b4.equals(b1));
@@ -46,9 +44,9 @@ public class PaxosDataStructuresTest extends TestCase {
     }
 
     public void testBallotNumberEqualsHashCodeFast() {
-        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23, true);
-        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 23, false);
-        BallotNumber b3 = new BallotNumber(new TestProcessId(1), 23, true);
+        BallotNumber b1 = new BallotNumber(1, 23, true);
+        BallotNumber b2 = new BallotNumber(1, 23, false);
+        BallotNumber b3 = new BallotNumber(1, 23, true);
         
         assertTrue(b1.equals(b3));
         assertTrue(b1.hashCode() == b3.hashCode());
@@ -57,11 +55,11 @@ public class PaxosDataStructuresTest extends TestCase {
     }
     
     public void testBallotNumberCompareTo() {
-        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23);
-        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 5);
-        BallotNumber b3 = new BallotNumber(new TestProcessId(2), 23);
-        BallotNumber b4 = new BallotNumber(new TestProcessId(1), 23);
-        BallotNumber b5 = new BallotNumber(new TestProcessId(3), 7);
+        BallotNumber b1 = new BallotNumber(1, 23);
+        BallotNumber b2 = new BallotNumber(1, 5);
+        BallotNumber b3 = new BallotNumber(2, 23);
+        BallotNumber b4 = new BallotNumber(1, 23);
+        BallotNumber b5 = new BallotNumber(3, 7);
         
         assertEquals(0, b1.compareTo(b4));
         assertTrue(b1.compareTo(b2) > 0);
@@ -73,77 +71,54 @@ public class PaxosDataStructuresTest extends TestCase {
     }
 
     public void testBallotNumberCompareToFast() {
-        BallotNumber b1 = new BallotNumber(new TestProcessId(1), 23, true);
-        BallotNumber b2 = new BallotNumber(new TestProcessId(1), 23, false);
-        BallotNumber b3 = new BallotNumber(new TestProcessId(1), 23, true);
+        BallotNumber b1 = new BallotNumber(1, 23, true);
+        BallotNumber b2 = new BallotNumber(1, 23, false);
+        BallotNumber b3 = new BallotNumber(1, 23, true);
         
         assertEquals(0, b1.compareTo(b3));
         assertTrue(b1.compareTo(b2) < 0);
         assertTrue(b2.compareTo(b1) > 0);
     }
 
-    public void testBallotNumberNullArguments() {
-        try {
-            new BallotNumber(null, 23);
-        } catch (NullPointerException e) {
-            return;
-        }
-        fail();
-    }
-    
     public void testBallotNumberToString() {
-        new BallotNumber(new TestProcessId(1), 23, true).toString();
+        assertEquals("1|5(c)", new BallotNumber(1, 5).toString());
+        assertEquals("2|23(f)", new BallotNumber(2, 23, true).toString());
     }
 
     public void testProposalEqualsHashCode() {
-        ProcessId pid1 = new TestProcessId(1);
-        ProcessId pid2 = new TestProcessId(2);
-        
-        Proposal p1 = new Proposal(pid1, 0, new byte[][] {{5}});
-        Proposal p2 = new Proposal(pid1, 1, new byte[][] {{23}});
-        Proposal p3 = new Proposal(pid2, 0, new byte[][] {{5}});
-        Proposal p4 = new Proposal(pid1, 0, new byte[][] {{23}});
-        Proposal p5 = new Proposal(pid1, 0, null);
+        Proposal p1 = new Proposal(0, new byte[][] {{5}});
+        Proposal p2 = new Proposal(1, new byte[][] {{5}});
+        Proposal p3 = new Proposal(0, new byte[][] {{5}});
+        Proposal p4 = new Proposal(0, null);
 
+        assertTrue(p1.equals(p3));
+        assertTrue(p3.equals(p1));
+        assertTrue(p1.hashCode() == p3.hashCode());
+        assertFalse(p1.equals(p2));
+        assertFalse(p1.hashCode() == p2.hashCode());
         assertTrue(p1.equals(p4));
         assertTrue(p4.equals(p1));
         assertTrue(p1.hashCode() == p4.hashCode());
-        assertFalse(p1.equals(p2));
-        assertFalse(p1.hashCode() == p2.hashCode());
-        assertFalse(p1.equals(p3));
-        assertFalse(p1.hashCode() == p3.hashCode());
-        assertTrue(p1.equals(p5));
-        assertTrue(p5.equals(p1));
-        assertTrue(p1.hashCode() == p5.hashCode());
     }
     
     public void testProposalNullArguments() {
         try {
-            new Proposal(new TestProcessId(1), 0, null);
+            new Proposal(0, null);
         } catch (NullPointerException e) {
             fail();
         }
-        try {
-            new Proposal(null, 0, null);
-        } catch (NullPointerException e) {
-            return;
-        }
-        fail();
     }
     
     public void testProposalToString() {
-        ProcessId pid = new TestProcessId(1);
-        
-        new Proposal(pid, 0, new byte[][] {{23}}).toString();
-        new Proposal(pid, 0, null).toString();
+        assertEquals("0", new Proposal(0, new byte[][] {{23}}).toString());
+        assertEquals("0", new Proposal(0, null).toString());
     }
 
     public void testVoteEqualsHashCode() {
-        ProcessId pid = new TestProcessId(1);
-        BallotNumber b1 = new BallotNumber(pid, 2);
-        BallotNumber b2 = new BallotNumber(pid, 3);
-        Proposal p1 = new Proposal(pid, 0, new byte[][] {{5}});
-        Proposal p2 = new Proposal(pid, 1, new byte[][] {{23}});
+        BallotNumber b1 = new BallotNumber(1, 2);
+        BallotNumber b2 = new BallotNumber(1, 3);
+        Proposal p1 = new Proposal(1, new byte[][] {{5}});
+        Proposal p2 = new Proposal(2, new byte[][] {{23}});
 
         Vote v1 = new Vote(b1, p1);
         Vote v2 = new Vote(b1, p2);
@@ -165,7 +140,7 @@ public class PaxosDataStructuresTest extends TestCase {
     
     public void testVoteNullArguments() {
         try {
-            new Vote(new BallotNumber(new TestProcessId(1), 23), null);
+            new Vote(new BallotNumber(1, 23), null);
         } catch (NullPointerException e) {
             fail();
         }
@@ -178,23 +153,24 @@ public class PaxosDataStructuresTest extends TestCase {
     }
     
     public void testVoteToString() {
-        ProcessId pid = new TestProcessId(1);
-        
-        new Vote(new BallotNumber(pid, 23),
-                 new Proposal(pid, 0, new byte[][] {{23}})).toString();
-        new Vote(new BallotNumber(pid, 23), null).toString();
+        assertEquals("2e0001", new Vote(new BallotNumber(1, 23),
+                 new Proposal(1, new byte[][] {{23}})).toString());
+        assertEquals("2e0000", new Vote(new BallotNumber(1, 23), null).toString());
     }
 
     public void testPaxosMessageToString() {
-        ProcessId pid = new TestProcessId(1);
-        BallotNumber b = new BallotNumber(pid, 2);
-        Proposal p = new Proposal(pid, 0, new byte[][] {{5}});
+        BallotNumber b = new BallotNumber(1, 2);
+        Proposal p = new Proposal(1, new byte[][] {{5}});
         Vote v = new Vote(b, p);
         
-        new PaxosMessage(PaxosMessage.ANY, 0, b, v, p).toString();
-        new PaxosMessage(PaxosMessage.ANY, 0, b, v, null).toString();
-        new PaxosMessage(PaxosMessage.ANY, 0, b, null, null).toString();
-        new PaxosMessage(PaxosMessage.ANY, 0, null, null, null).toString();
+        assertEquals("1:10:0:1|2(c):40001:1:null", 
+                new PaxosMessage(1, PaxosMessage.ANY, 0, b, v, p).toString());
+        assertEquals("1:10:0:1|2(c):40001:null:null", 
+                new PaxosMessage(1, PaxosMessage.ANY, 0, b, v, null).toString());
+        assertEquals("1:10:0:1|2(c):null:null:null", 
+                new PaxosMessage(1, PaxosMessage.ANY, 0, b, null, null).toString());
+        assertEquals("1:10:0:null:null:null:null", 
+                new PaxosMessage(1, PaxosMessage.ANY, 0, null, null, null).toString());
     }
 
 }
