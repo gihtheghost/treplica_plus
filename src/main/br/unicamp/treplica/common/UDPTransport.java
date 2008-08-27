@@ -249,6 +249,8 @@ public class UDPTransport implements Transport {
             dummy.receive(dummyPacket);
         }
         t.interrupt();
+        System.out.println("Address: " + dummyPacket.getAddress().getAddress());
+        System.out.println("Port   : " + dummyPacket.getPort());
         return new UDPProcessId(dummyPacket.getAddress().getAddress(),
                                 dummyPacket.getPort());
     }
