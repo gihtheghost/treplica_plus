@@ -151,6 +151,8 @@ public class LedgerHistory {
         	if (changesStore.containsKey(checkpointId)) {
         		targetChangesStore = changesStore.get(checkpointId);
         		targetChangesStore.deleteChanges(changeBlockId);
+        	} else {
+        	    throw new NoSuchElementException();
         	}
         }
         
@@ -199,7 +201,9 @@ public class LedgerHistory {
         	if (changesStore.containsKey(checkpointId)) {
         		targetChangesStore = changesStore.get(checkpointId);
         		theChange = targetChangesStore.nextChange();
-        	}
+                } else {
+                    throw new NoSuchElementException();
+                }
         	
         	return theChange;
         }
