@@ -79,22 +79,26 @@ public class MemoryChangeLogServer extends Thread {
 	}
 
 	public void run() {
-		while (true) {
-			try {
+	    while (true) {
+	        try {
+	            Socket aClient = server.accept();
+	            System.out.println("Connection accepted [client: "
+	                    + aClient.getInetAddress() + " ].");
 
-				Socket aClient = server.accept();
-				System.out.println("Connection accepted [client: "
-						+ aClient.getInetAddress() + " ].");
-
-				// Spawns a thread per request accepted
-				Thread persistor = new Thread(new Persistor(aClient,
-						ledgerHistories));
-				persistor.start();
-
-			} catch (IOException e) {
-				System.out.println("Method run of MemoryChangeLogServer");
-			}
-		}
+	            // Spawns a thread per request accepted
+	            Thread persistor = new Thread(new Persistor(aClient,
+	                    ledgerHistories));
+	            persistor.start();
+	        } catch (IOException e) {
+	            System.out.println("Method run of MemoryChangeLogServer: "
+	                               + e);
+                    return;
+	        }
+	    }
+	}
+	
+	public void shutdown() throws IOException {
+	    server.close();
 	}
 
 	private class Persistor implements Runnable {
