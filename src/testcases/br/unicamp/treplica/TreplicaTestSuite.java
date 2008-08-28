@@ -54,13 +54,13 @@ public class TreplicaTestSuite extends TestCase {
      * @return the suite.
      **/
     public static Test suite() {
-    	TestSuite suite = new TestSuite("Treplica Test Suite");
+        TestSuite suite = new TestSuite("Treplica Test Suite");
         suite.addTest(new TestSuite(UDPTransportTest.class));
         suite.addTest(new TestSuite(DiskChangeLogTest.class));
-        suite.addTest(new TestSuite(CheckpointStoreTest.class));
-        suite.addTest(new TestSuite(ChangesStoreTest.class));
-        suite.addTest(new TestSuite(LedgerHistoryTest.class));
         suite.addTest(new TestSuite(LogEntryTest.class));
+        suite.addTest(new TestSuite(ChangesStoreTest.class));
+        suite.addTest(new TestSuite(CheckpointStoreTest.class));
+        suite.addTest(new TestSuite(LedgerHistoryTest.class));
         suite.addTest(new TestSuite(MemoryChangeLogTest.class));
         suite.addTest(new TestSuite(PaxosDataStructuresTest.class));
         suite.addTest(new TestSuite(PaxosElectionTest.class));
