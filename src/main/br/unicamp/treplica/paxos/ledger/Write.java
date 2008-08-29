@@ -38,6 +38,9 @@ public class Write implements LedgerChange {
     
     /**
      * Creates the change with the method parameters. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @param proposal the winning proposal.
      */
     public Write(long decreeNumber, Proposal proposal) {
         this.decreeNumber = decreeNumber;

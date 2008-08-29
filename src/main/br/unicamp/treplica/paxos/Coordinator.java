@@ -328,7 +328,6 @@ public class Coordinator {
      * re-execute activation to get accurate last vote inactive promises. <p>
      * 
      * @param message the message received.
-     * @param sender the message sender.
      */
     private void processLargerBallot(PaxosMessage message) {
         Ledger ledger = secretary.getLedger();

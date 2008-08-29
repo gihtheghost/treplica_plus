@@ -38,6 +38,9 @@ public class SetLastTried implements LedgerChange {
     
     /**
      * Creates the change with the method parameters. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @param ballot the ballot number.
      */
     public SetLastTried(long decreeNumber, BallotNumber ballot) {
         this.decreeNumber = decreeNumber;

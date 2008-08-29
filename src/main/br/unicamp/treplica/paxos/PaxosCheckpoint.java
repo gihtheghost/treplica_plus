@@ -41,6 +41,9 @@ public class PaxosCheckpoint implements Serializable {
     /**
      * Creates a checkpoint. <p>
      * 
+     * @param ledger the ledger of this checkpoint.
+     * @param application the application of this checkpoint.
+     * @param nextDecree the next decree the application would receive. 
      */
     public PaxosCheckpoint(LoggingLedger ledger, Serializable application,
             long nextDecree) {

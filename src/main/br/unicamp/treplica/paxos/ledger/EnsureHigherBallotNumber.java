@@ -37,6 +37,8 @@ public class EnsureHigherBallotNumber implements LedgerChange {
     
     /**
      * Creates the change with the method parameters. <p>
+     * 
+     * @param ballot the reference ballot. 
      */
     public EnsureHigherBallotNumber(BallotNumber ballot) {
         this.ballot = ballot;

@@ -135,6 +135,7 @@ public class DiskChangeLog implements ChangeLog {
      * Generates an appropriate name for the checkpoint file, using the
      * provided checkpoint sequence number. <p>
      * 
+     * @param checkpoint the checkpoint sequence number.
      * @return The checkpoint file.
      */
     private File generateCheckpointName(long checkpoint) {

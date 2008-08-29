@@ -296,11 +296,11 @@ public class Learner {
 
     
     /**
-     * Requests that a new proposal be passed. This methods selects a suitable
-     * decree number and sends a suitable request to pass this proposal as
-     * this decree. <p>
+     * Requests that a new proposal be passed. This methods sends a suitable
+     * request to pass this proposal as the provided decree. <p>
      * 
-     * @param proposal the proposal
+     * @param proposal the proposal.
+     * @param nextDecree the decree.
      */
     private void addPending(Proposal proposal, long nextDecree) {
         Ledger ledger = secretary.getLedger();

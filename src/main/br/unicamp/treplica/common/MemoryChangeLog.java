@@ -67,7 +67,7 @@ public class MemoryChangeLog implements ChangeLog {
 
 	/**
 	 * 
-         * @param stableMedia: <ip>:<port> of the MemoryChangeLogServer
+         * @param stableMedia <ip>:<port> of the MemoryChangeLogServer
 	 */
 	public MemoryChangeLog(String stableMedia) {
             // Parse the IP and port of the server.
@@ -87,7 +87,7 @@ public class MemoryChangeLog implements ChangeLog {
 	/**
 	 * openChangeLog
 	 * 
-	 * @param client: the ChangeLog client (Scribe).
+	 * @param client the ChangeLog client (Scribe).
 	 * 
 	 */
 

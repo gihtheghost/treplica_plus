@@ -37,6 +37,8 @@ public class SetInactiveLastTried implements LedgerChange {
     
     /**
      * Creates the change with the method parameters. <p>
+     * 
+     * @param ballot the ballot number.
      */
     public SetInactiveLastTried(BallotNumber ballot) {
         this.ballot = ballot;

@@ -28,8 +28,6 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.MulticastSocket;
 import java.net.NetworkInterface;
-import java.net.SocketException;
-import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.util.Enumeration;
 import java.util.LinkedList;
@@ -257,6 +255,7 @@ public class UDPTransport implements Transport {
          * possible to reassemble the packet the fragment is cached. <p>
          *  
          * @param source the fragment to be reassembled.
+         * @param length the length of the fragment.
          * @return the reassembled byte array if possible to reassemble;
          *         <code>null</code> otherwise.
          */
@@ -274,7 +273,6 @@ public class UDPTransport implements Transport {
                 }
                 return fragments.register(fragment, copyRange(source, 0, length));
             }
-            
             return copyRange(source, HEADER_SIZE, length);
         }
         
@@ -317,6 +315,7 @@ public class UDPTransport implements Transport {
         /**
          * Registers a fragment. <p>
          * 
+         * @param place the place of the fragment in the sequence.
          * @param fragment the fragment.
          * @return the reassembled message if it is complete;
          *          <code>null</code> otherwise.
@@ -348,9 +347,9 @@ public class UDPTransport implements Transport {
      * <p>
      * 
      * @return the transport ID that will appear in sent multicast messages.
+     * @throws IOException if an I/O error occurs.
      */
-    private UDPTransportId discoverTransportId()
-            throws IOException, UnknownHostException {
+    private UDPTransportId discoverTransportId() throws IOException {
         int port = mPort;
         while (port == mPort) {
             port = new Random().nextInt(28000) + 2000;
@@ -379,8 +378,9 @@ public class UDPTransport implements Transport {
      * @param address the address to check.
      * @return <code>true</code> if this address is local;
      *         <code>false</code> otherwise.
+     * @throws IOException if an I/O error occurs.
      */
-    private boolean isLocalAddress(InetAddress address) throws SocketException {
+    private boolean isLocalAddress(InetAddress address) throws IOException {
         Enumeration interfaces = NetworkInterface.getNetworkInterfaces();
         while (interfaces.hasMoreElements()) {
             NetworkInterface i = (NetworkInterface) interfaces.nextElement();

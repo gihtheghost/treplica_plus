@@ -62,7 +62,7 @@ public class LedgerHistory {
          * 
          * readCheckpoint
          * 
-         * @params checkpoinId
+         * @param checkpointId
          * 
          * @return checkpoint (Serializable); null if a checkpoint identified
          * by checkpointId has not been found in the checkpoint store.

@@ -38,6 +38,9 @@ public class SetPrevVote implements LedgerChange {
     
     /**
      * Creates the change with the method parameters. <p>
+     * 
+     * @param decreeNumber the decree number.
+     * @param vote the vote.
      */
     public SetPrevVote(long decreeNumber, Vote vote) {
         this.decreeNumber = decreeNumber;

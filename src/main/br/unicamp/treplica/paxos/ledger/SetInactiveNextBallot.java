@@ -37,6 +37,8 @@ public class SetInactiveNextBallot implements LedgerChange {
     
     /**
      * Creates the change with the method parameters. <p>
+     * 
+     * @param ballot the ballot number.
      */
     public SetInactiveNextBallot(BallotNumber ballot) {
         this.ballot = ballot;
