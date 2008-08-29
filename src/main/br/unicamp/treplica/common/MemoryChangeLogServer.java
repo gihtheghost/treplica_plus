@@ -38,7 +38,7 @@ public class MemoryChangeLogServer extends Thread {
 	private static int DEFAULT_TCP_PORT = 6667;
 	private ServerSocket server;
 
-	private HashMap<Integer, LedgerHistory> ledgerHistories =
+	protected HashMap<Integer, LedgerHistory> ledgerHistories =
 	    new HashMap<Integer, LedgerHistory>();
 
 	public static void main(String[] args) throws IOException {
@@ -86,8 +86,7 @@ public class MemoryChangeLogServer extends Thread {
 	                    + aClient.getInetAddress() + " ].");
 
 	            // Spawns a thread per request accepted
-	            Thread persistor = new Thread(new Persistor(aClient,
-	                    ledgerHistories));
+	            Thread persistor = new Thread(new Persistor(aClient));
 	            persistor.start();
 	        } catch (IOException e) {
 	            System.out.println("Method run of MemoryChangeLogServer: "
@@ -123,8 +122,7 @@ public class MemoryChangeLogServer extends Thread {
 		public Persistor() {
 		}
 
-		public Persistor(Socket client,
-				HashMap<Integer, LedgerHistory> ledgerHistories) {
+		public Persistor(Socket client) {
 
 			this.client = client;
 
@@ -162,10 +160,8 @@ public class MemoryChangeLogServer extends Thread {
 				} catch (EOFException e0) {
 					if (client.isInputShutdown()) {
 						System.out.println("Client closed its output stream.");
-						break outerloop;
-					} else {
-						break outerloop;
 					}
+					break outerloop;
 				} catch (ClassNotFoundException e1) {
 					System.out.println("ClassNotFoundException returned: "
 							+ e1.getMessage());
@@ -181,12 +177,11 @@ public class MemoryChangeLogServer extends Thread {
 				} catch (EOFException e0) {
 					if (client.isInputShutdown()) {
 						System.out.println("Client closed its output stream.");
-						break outerloop;
 					} else {
 						System.out.println("EOFException returned: "
 								+ e0.getMessage());
-						break outerloop;
 					}
+                                        break outerloop;
 				} catch (ClassNotFoundException e1) {
 					System.out.println("ClassNotFoundException returned: "
 							+ e1.getMessage());

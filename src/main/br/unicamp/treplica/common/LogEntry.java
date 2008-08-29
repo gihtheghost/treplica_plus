@@ -78,14 +78,13 @@ public class LogEntry {
 
 	public Serializable readChange(long changeIdentifier) throws TreplicaException {
         Iterator<ChangeEntry> i = changeLog.iterator();
-        boolean found = false;
-        ChangeEntry c = null;
-        while (i.hasNext() && !found) {
-        	c = i.next();
-        	if (c.getChangeId() == changeIdentifier) found = true;
+        ChangeEntry change = null;
+        while (i.hasNext() && change == null) {
+        	ChangeEntry c = i.next();
+        	if (c.getChangeId() == changeIdentifier) change = c;
         }
-        if (!found) throw new TreplicaException();
-        return c.readChange();
+        if (change == null) throw new TreplicaException();
+        return change.readChange();
 	}
 	
 	public Serializable readLastChange() throws TreplicaException {
@@ -103,18 +102,15 @@ public class LogEntry {
 	}
 
 	public Serializable removeChange(long changeIdentifier) throws TreplicaException {
-		
-		 Iterator<ChangeEntry> i = changeLog.iterator();
-	        boolean found = false;
-	        ChangeEntry c = null;
-	        while (i.hasNext() && !found) {
-	        	c = i.next();
-	        	if (c.getChangeId() == changeIdentifier) found = true;
+		Iterator<ChangeEntry> i = changeLog.iterator();
+	        ChangeEntry change = null;
+	        while (i.hasNext() && change == null) {
+	                ChangeEntry c = i.next();
+	                if (c.getChangeId() == changeIdentifier) change = c;
 	        }
-	        if (!found) throw new TreplicaException();
+	        if (change == null) throw new TreplicaException();
 	        changesCounter--; i.remove();
-	        return c.readChange();
-	        
+	        return change.readChange();
 	}
 
 	
@@ -128,8 +124,8 @@ public class LogEntry {
 			this.change = change;
 		}
 		
-		public void writeChange(Serializable change) {
-			this.change = change;
+		public void writeChange(Serializable c) {
+			this.change = c;
 		}
 		
 		public Serializable readChange() {

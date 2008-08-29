@@ -32,7 +32,6 @@ import java.util.ArrayList;
 import java.util.StringTokenizer;
 
 import br.unicamp.treplica.TreplicaIOException;
-import br.unicamp.treplica.TreplicaSerializationException;
 
 /**
  * 
@@ -162,20 +161,10 @@ public class MemoryChangeLog implements ChangeLog {
 		nextCheckpoint = UNKNOWN_CHECKPOINT;
 		nextChangeBlock = UNKNOWN_CHANGE_BLOCK;
 
-		try {
-			loadLastCheckpoint(client);
-		} catch (TreplicaSerializationException e) {
-			System.out.println("loadLastCheckpoint raised: " + e.getMessage());
-		}
-		
+		loadLastCheckpoint(client);
 		System.out.println("[after INIT] nextCheckpoint= " + nextCheckpoint);
 
-		try {
-			loadChangeBlocks(client);
-		} catch (TreplicaIOException e) {
-			System.out.println("loadChangeBlocks raised: " + e.getMessage());
-		}
-		
+		loadChangeBlocks(client);
 		System.out.println("[after INIT] nextChangeBlock= " + nextChangeBlock);
 
 	}
@@ -198,8 +187,7 @@ public class MemoryChangeLog implements ChangeLog {
 	}
 
 
-    public void loadLastCheckpoint(ChangeLogClient client)
-			throws TreplicaIOException, TreplicaSerializationException {
+    private void loadLastCheckpoint(ChangeLogClient client) {
 
 		Serializable checkpoint = null;
 
@@ -264,6 +252,9 @@ public class MemoryChangeLog implements ChangeLog {
 		
 		try {
 			checkpoint = (Serializable) fromServer.readObject();
+	                if (!checkpoint.equals(NULL_CHECKPOINT)) {
+	                        client.processCheckpoint(checkpoint);
+	                }
 		} catch (EOFException e0) {
 			if (theServer.isInputShutdown()) {
 				System.out.println("Server closed its output stream.");
@@ -281,15 +272,10 @@ public class MemoryChangeLog implements ChangeLog {
 			close();
 		}
 		
-		if (!checkpoint.equals(NULL_CHECKPOINT)) {
-			client.processCheckpoint(checkpoint);
-		}
-		
 		// end: LOAD_LAST_CHECKPOINT
 	}
 
-	public void loadChangeBlocks(ChangeLogClient client)
-			throws TreplicaIOException {
+	private void loadChangeBlocks(ChangeLogClient client) {
 
 		long numberOfChangeBlocks = -1;
 		Integer ackProcessId = null;
@@ -372,14 +358,12 @@ public class MemoryChangeLog implements ChangeLog {
 			} catch (EOFException e0) {
 				if (theServer.isInputShutdown()) {
 					System.out.println("Server closed its output stream.");
-					close();
-					break;
 				} else {
 					System.out.println("EOFException returned: "
 							+ e0.getMessage());
-					close();
-					break;
 				}
+                                close();
+                                break;
 			} catch (ClassNotFoundException e1) {
 				System.out.println("ClassNotFoundException returned: "
 						+ e1.getMessage());
