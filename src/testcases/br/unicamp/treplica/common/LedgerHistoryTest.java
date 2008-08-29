@@ -35,10 +35,12 @@ public class LedgerHistoryTest extends TestCase {
 
     private LedgerHistory ledgerHistory;
 
+    @Override
     protected void setUp() {
         ledgerHistory = new LedgerHistory();
     }
 
+    @Override
     public void tearDown() {
     }
 

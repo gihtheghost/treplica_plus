@@ -45,6 +45,7 @@ public class PaxosSecretaryTest extends TestCase {
     private TestChangeLog log;
     private Secretary s;
 
+    @Override
     protected void setUp() throws Exception {
         t = new TestTransport();
         q = new LinkedList();

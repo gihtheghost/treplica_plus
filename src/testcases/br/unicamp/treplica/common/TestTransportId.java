@@ -39,6 +39,7 @@ public class TestTransportId implements TransportId {
     /**
      * @see Object#equals(Object)
      */
+    @Override
     public boolean equals(Object o) {
         if (o instanceof TestTransportId) {
             return compareTo(o) == 0;
@@ -49,12 +50,13 @@ public class TestTransportId implements TransportId {
     /**
      * @see Object#hashCode()
      */
+    @Override
     public int hashCode() {
         return id;
     }
 
     /**
-     * @see java.lang.Comparable#compareTo(java.lang.Object)
+     * @see Comparable#compareTo(Object)
      */
     public int compareTo(Object o) {
         if (id > ((TestTransportId) o).id) {
@@ -65,6 +67,10 @@ public class TestTransportId implements TransportId {
         return 0;
     }
     
+    /**
+     * @see Object#toString()
+     */
+    @Override
     public String toString() {
         return Integer.toString(id);
     }

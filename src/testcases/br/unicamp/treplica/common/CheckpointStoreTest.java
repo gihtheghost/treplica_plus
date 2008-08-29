@@ -31,10 +31,12 @@ public class CheckpointStoreTest extends TestCase {
 
     private CheckpointStore checkpointStore;
 
+    @Override
     protected void setUp() {
         checkpointStore = new CheckpointStore();
     }
 
+    @Override
     protected void tearDown() {
     }
 

@@ -37,11 +37,13 @@ public class DiskChangeLogTest extends TestCase {
 
     private String testDir;
     
+    @Override
     protected void setUp() throws IOException {
         testDir = TreplicaTestUtil.createTestDirectory();
         assertNotNull(testDir);
     }
     
+    @Override
     protected void tearDown() {
         assertTrue(TreplicaTestUtil.removeDirectory(testDir));
     }

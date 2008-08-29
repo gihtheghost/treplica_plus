@@ -33,9 +33,11 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
 
 public class PaxosPersistentQueueTest extends TestCase {
 
+    @Override
     protected void setUp() {
     }
     
+    @Override
     protected void tearDown() {
     }
 

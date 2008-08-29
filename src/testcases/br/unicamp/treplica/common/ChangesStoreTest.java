@@ -31,6 +31,7 @@ public class ChangesStoreTest extends TestCase {
 
     private ChangesStore changesStore;
     
+    @Override
     protected void setUp() {
         changesStore = new ChangesStore();
     }

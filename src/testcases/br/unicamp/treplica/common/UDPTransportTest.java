@@ -27,6 +27,7 @@ import br.unicamp.treplica.TreplicaIOException;
 
 public class UDPTransportTest extends TestCase {
 
+    @Override
     protected void setUp() {
     }
 

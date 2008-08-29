@@ -40,6 +40,7 @@ public class PaxosAcceptorTest extends TestCase {
     private Secretary s;
     private Ledger l;
     
+    @Override
     protected void setUp() throws TreplicaException {
         t = new TestTransport();
         s = new Secretary(new TestChangeLog(), t, null);

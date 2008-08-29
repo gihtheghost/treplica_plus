@@ -28,9 +28,11 @@ import junit.framework.TestCase;
 
 public class StateMachineTest extends TestCase {
 
+    @Override
     protected void setUp() {
     }
     
+    @Override
     protected void tearDown() {
     }
 

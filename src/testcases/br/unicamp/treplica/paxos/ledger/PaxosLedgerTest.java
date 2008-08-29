@@ -30,6 +30,7 @@ public class PaxosLedgerTest extends TestCase {
 
     Ledger l;
     
+    @Override
     protected void setUp() {
         l = new TransientLedger(1);
     }

@@ -35,6 +35,7 @@ public class MemoryChangeLogTest extends TestCase {
     private TestChangeLogClient testChangeLogClient;
     private MemoryChangeLog log;
 
+    @Override
     public void setUp() throws TreplicaIOException {
         server = new MemoryChangeLogServer(6667);
         testChangeLogClient = new TestChangeLogClient();
@@ -42,6 +43,7 @@ public class MemoryChangeLogTest extends TestCase {
         log.open(testChangeLogClient);
     }
 
+    @Override
     public void tearDown() throws Exception {
         server.shutdown();
         server.join();

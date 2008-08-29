@@ -25,6 +25,7 @@ import junit.framework.TestCase;
 
 public class PaxosDataStructuresTest extends TestCase {
 
+    @Override
     protected void setUp() {
     }
 

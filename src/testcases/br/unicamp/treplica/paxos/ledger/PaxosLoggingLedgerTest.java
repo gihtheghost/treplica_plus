@@ -32,6 +32,7 @@ public class PaxosLoggingLedgerTest extends TestCase {
 
     LoggingLedger l;
     
+    @Override
     protected void setUp() {
         l = new LoggingLedger(1);
     }

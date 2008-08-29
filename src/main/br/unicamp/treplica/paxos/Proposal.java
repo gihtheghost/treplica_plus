@@ -68,6 +68,7 @@ public class Proposal implements Serializable {
     /* (non-Javadoc)
      * @see Object#equals(Object)
      */
+    @Override
     public boolean equals(Object o) {
         if (o instanceof Proposal) {
             Proposal proposal = (Proposal) o;
@@ -79,6 +80,7 @@ public class Proposal implements Serializable {
     /* (non-Javadoc)
      * @see Object#hashCode()
      */
+    @Override
     public int hashCode() {
         return id;
     }
@@ -86,6 +88,7 @@ public class Proposal implements Serializable {
     /* (non-Javadoc)
      * @see Object#toString()
      */
+    @Override
     public String toString() {
         return Integer.toHexString(hashCode());
     }

@@ -41,6 +41,7 @@ public class LRUHashMap extends LinkedHashMap {
         this.maxSize = maxSize;
     }
     
+    @Override
     protected boolean removeEldestEntry(Map.Entry eldest) {
         return size() > maxSize;
     }

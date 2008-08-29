@@ -69,6 +69,7 @@ public class UDPTransportId implements TransportId {
     /* (non-Javadoc)
      * @see Object#equals(Object)
      */
+    @Override
     public boolean equals(Object o) {
         if (o instanceof UDPTransportId) {
             UDPTransportId id = (UDPTransportId) o;
@@ -81,6 +82,7 @@ public class UDPTransportId implements TransportId {
     /* (non-Javadoc)
      * @see Object#hashCode()
      */
+    @Override
     public int hashCode() {
         return (Arrays.hashCode(address) << 16) + port;
     }
@@ -106,6 +108,10 @@ public class UDPTransportId implements TransportId {
         return 0;
     }
 
+    /* (non-Javadoc)
+     * @see Object#toString()
+     */
+    @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();
         for (int i = 0; i < address.length; i++) {

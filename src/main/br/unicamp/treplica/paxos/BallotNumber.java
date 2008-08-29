@@ -90,6 +90,7 @@ public class BallotNumber implements Serializable, Comparable {
     /* (non-Javadoc)
      * @see Object#equals(Object)
      */
+    @Override
     public boolean equals(Object o) {
         if (o instanceof BallotNumber) {
             BallotNumber ballot = (BallotNumber) o;
@@ -102,6 +103,7 @@ public class BallotNumber implements Serializable, Comparable {
     /* (non-Javadoc)
      * @see Object#hashCode()
      */
+    @Override
     public int hashCode() {
         return (((paxosId << 16) + (int) counter) << 1) + (fast ? 1 : 0);
     }
@@ -133,6 +135,7 @@ public class BallotNumber implements Serializable, Comparable {
     /* (non-Javadoc)
      * @see Object#toString()
      */
+    @Override
     public String toString() {
         return Integer.toHexString(paxosId) + "|" + counter 
             + "(" + (fast ? "f":"c") + ")";

@@ -78,7 +78,8 @@ public class MemoryChangeLogServer extends Thread {
 		this.start();
 	}
 
-	public void run() {
+	@Override
+    public void run() {
 	    while (true) {
 	        try {
 	            Socket aClient = server.accept();

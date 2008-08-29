@@ -70,6 +70,7 @@ public class Vote implements Serializable {
     /* (non-Javadoc)
      * @see Object#equals(Object)
      */
+    @Override
     public boolean equals(Object o) {
         if (o instanceof Vote) {
             Vote vote = (Vote) o;
@@ -83,6 +84,7 @@ public class Vote implements Serializable {
     /* (non-Javadoc)
      * @see Object#hashCode()
      */
+    @Override
     public int hashCode() {
         int proposalHashCode = proposal == null ? 0 : proposal.hashCode();
         return (ballotNumber.hashCode() << 16) + proposalHashCode;
@@ -91,6 +93,7 @@ public class Vote implements Serializable {
     /* (non-Javadoc)
      * @see Object#toString()
      */
+    @Override
     public String toString() {
         return Integer.toHexString(hashCode());
     }

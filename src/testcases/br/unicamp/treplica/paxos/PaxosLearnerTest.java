@@ -45,6 +45,7 @@ public class PaxosLearnerTest extends TestCase {
     private Secretary s;
     private Ledger l;
     
+    @Override
     protected void setUp() throws TreplicaException {
         t = new TestTransport();
         q = new LinkedList();

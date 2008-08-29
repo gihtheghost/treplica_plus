@@ -28,10 +28,12 @@ public class LogEntryTest extends TestCase {
 
     private LogEntry aLogEntry;
 
+    @Override
     protected void setUp() {
         aLogEntry = new LogEntry();
     }
 
+    @Override
     protected void tearDown() {
     }
 
