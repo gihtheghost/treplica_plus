@@ -245,7 +245,7 @@ public class Coordinator {
         Ledger ledger = secretary.getLedger();
         BallotNumber ballotNumber = ledger.getInactiveLastTried();
         if (ballotNumber.equals(message.getBallotNumber())) {
-            activationAnswers.put(new Integer(message.getSender()), message);
+            activationAnswers.put(message.getSender(), message);
             activationTimestamp = System.currentTimeMillis();
         }
         int majority = ballotNumber.isFast() ? fastMajority : classicMajority;

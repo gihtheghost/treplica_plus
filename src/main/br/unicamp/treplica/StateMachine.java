@@ -173,7 +173,7 @@ public class StateMachine implements Runnable, StateManager {
     private Object createMonitor(int counter) {
         Boolean monitor = new Boolean(true);
         synchronized (waiting) {
-            waiting.put(new Integer(counter), monitor);
+            waiting.put(counter, monitor);
         }
         return monitor;
     }
@@ -188,7 +188,7 @@ public class StateMachine implements Runnable, StateManager {
     private Object destroyMonitor(int counter) {
         Object monitor = null;
         synchronized (waiting) {
-            monitor = waiting.remove(new Integer(counter));
+            monitor = waiting.remove(counter);
         }
         return monitor;
     }

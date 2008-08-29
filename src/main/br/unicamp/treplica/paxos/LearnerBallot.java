@@ -61,7 +61,7 @@ public class LearnerBallot {
             quorum = new HashSet();
             votes.put(proposal, quorum);
         }
-        if (quorum.add(new Integer(process))) {
+        if (quorum.add(process)) {
             voters++;
         }
         if (quorum.size() > winningQuorum) {

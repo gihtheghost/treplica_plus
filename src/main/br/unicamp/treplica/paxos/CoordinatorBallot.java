@@ -130,7 +130,7 @@ public class CoordinatorBallot {
      * @param vote the last vote.
      */
     public void registerLastVote(int process, Vote vote) {
-        if (lastVoteQuorum.add(new Integer(process))) {
+        if (lastVoteQuorum.add(process)) {
             if (vote != null 
                 && (winningBallot == null 
                     || winningBallot.compareTo(vote.getBallotNumber()) < 0)) {
@@ -144,7 +144,7 @@ public class CoordinatorBallot {
                     quorum = new HashSet();
                     votes.put(vote.getProposal(), quorum);
                 }
-                quorum.add(new Integer(process));
+                quorum.add(process);
                 if (quorum.size() > winningBallotMostVoted) {
                     winningBallotMostVoted = quorum.size();
                     winningProposal = vote.getProposal();

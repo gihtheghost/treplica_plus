@@ -266,10 +266,10 @@ public class UDPTransport implements Transport {
             byte fragNumber = buffer.get();
             if (fragNumber > 1) {
                 Fragments fragments = 
-                    (Fragments) fragmentCache.get(new Integer(messageId));
+                    (Fragments) fragmentCache.get(messageId);
                 if (fragments == null) {
                     fragments = new Fragments(fragNumber);
-                    fragmentCache.put(new Integer(messageId), fragments);
+                    fragmentCache.put(messageId, fragments);
                 }
                 return fragments.register(fragment, copyRange(source, 0, length));
             }

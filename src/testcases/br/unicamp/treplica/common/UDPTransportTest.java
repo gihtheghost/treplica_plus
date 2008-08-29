@@ -65,7 +65,7 @@ public class UDPTransportTest extends TestCase {
         TransportId id2 = t2.getId();
         assertFalse(id1.equals(id2));
         
-        t1.sendMessage(new Integer(1), id2);
+        t1.sendMessage("1", id2);
         Message m = t2.receiveMessage();
         assertNotNull(m);
         assertEquals(id1, m.getSender());
@@ -79,14 +79,14 @@ public class UDPTransportTest extends TestCase {
         TransportId id1 = t1.getId();
         TransportId id2 = t2.getId();
 
-        t1.sendMessage(new Integer(2));
+        t1.sendMessage("2");
         Message m = t2.receiveMessage();
         assertNotNull(m);
         assertEquals(id1, m.getSender());
         assertFalse(id2.equals(m.getReceiver()));
         m = t1.receiveMessage();
         assertNotNull(m);
-        assertEquals(new Integer(2), m.getPayload());
+        assertEquals("2", m.getPayload());
         m = t3.receiveMessage();
         assertNotNull(m);
     }
@@ -107,9 +107,9 @@ public class UDPTransportTest extends TestCase {
     public void testAdressing() throws TreplicaException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
-        t1.sendMessage(new Integer(1));
+        t1.sendMessage("1");
         Message m = t2.receiveMessage();
-        t2.sendMessage(new Integer(3), m.getSender());
+        t2.sendMessage("3", m.getSender());
         m = t1.receiveMessage();
         assertNotNull(m);
         Message m2 = t1.receiveMessage();
@@ -136,10 +136,10 @@ public class UDPTransportTest extends TestCase {
     
     public void testConstructor() throws TreplicaException {
         UDPTransport t1 = new UDPTransport("225.0.0.1", 6667);
-        t1.sendMessage(new Integer(5));
+        t1.sendMessage("5");
         Message m = t1.receiveMessage();
         assertNotNull(m);
-        assertEquals(new Integer(5), m.getPayload());
+        assertEquals("5", m.getPayload());
     }
 
     private class TimedSender implements Runnable {
@@ -155,7 +155,7 @@ public class UDPTransportTest extends TestCase {
         public void run() {
             try {
                 Thread.sleep(timeout);
-                transport.sendMessage(new Integer(4));
+                transport.sendMessage("4");
             } catch (Exception e) {
             }
         }
