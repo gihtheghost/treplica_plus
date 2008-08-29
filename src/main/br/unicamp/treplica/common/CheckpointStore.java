@@ -29,9 +29,8 @@ import java.util.Set;
 
 /**
  * 
- * CheckpointStore is a very simple storage for checkpoints of
- * the Paxos ledger. It is a hash whose key is the checkpoint identifier;
- * an integer.
+ * CheckpointStore is a very simple storage for checkpoints.
+ * It is a hash whose key is the checkpoint identifier; an integer.
  * 
  * @author Luiz Eduardo Buzato
  *

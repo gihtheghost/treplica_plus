@@ -31,13 +31,13 @@ import java.util.NoSuchElementException;
  *
  */
 
-public class LedgerHistory {
+public class ChangeLogHistory {
 	
 		CheckpointStore checkpoints = new CheckpointStore(); 
 	    
 	    HashMap<Long, ChangesStore> changesStore = new HashMap<Long, ChangesStore>();
 	    
-        LedgerHistory() {
+        ChangeLogHistory() {
         	checkpoints.clear();
         	changesStore.clear();
         }
@@ -137,11 +137,11 @@ public class LedgerHistory {
         
         /*
          * FIXME: deletion of ChangesStore elements is poorly defined
-         *        must redesign this part of the LedgerHistory
+         *        must redesign this part of the ChangeLogHistory
          *        and consequently the API of ChangesStore
          *        For while, this is not a major concern because
          *        for every checkpoint that is collected from the
-         *        ledgerHistory I will simply clear the corresponding
+         *        ChangeLogHistory I will simply clear the corresponding
          *        ChangesStore entry. 
          */
         public void deleteChanges(long checkpointId, long changeBlockId) throws NoSuchElementException {

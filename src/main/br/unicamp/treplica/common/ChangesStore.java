@@ -32,7 +32,7 @@ import java.util.NoSuchElementException;
  * ChangesStore is a hash that is indexed by changeBlockId.
  * Checkpoints are induced either by Treplica or the application.
  * Changes are only induced by Treplica to record the changes
- * it makes to the ledger. An example might serve better as
+ * it makes. An example might serve better as
  * an succinct explanation on checkpoints, change blocks and
  * changes.
  * 

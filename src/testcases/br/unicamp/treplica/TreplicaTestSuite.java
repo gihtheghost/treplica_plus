@@ -27,7 +27,7 @@ import junit.framework.TestSuite;
 import br.unicamp.treplica.common.ChangesStoreTest;
 import br.unicamp.treplica.common.CheckpointStoreTest;
 import br.unicamp.treplica.common.DiskChangeLogTest;
-import br.unicamp.treplica.common.LedgerHistoryTest;
+import br.unicamp.treplica.common.ChangeLogHistoryTest;
 import br.unicamp.treplica.common.MemoryChangeLogTest;
 import br.unicamp.treplica.common.UDPTransportTest;
 import br.unicamp.treplica.paxos.PaxosAcceptorTest;
@@ -58,7 +58,7 @@ public class TreplicaTestSuite extends TestCase {
         suite.addTest(new TestSuite(DiskChangeLogTest.class));
         suite.addTest(new TestSuite(ChangesStoreTest.class));
         suite.addTest(new TestSuite(CheckpointStoreTest.class));
-        suite.addTest(new TestSuite(LedgerHistoryTest.class));
+        suite.addTest(new TestSuite(ChangeLogHistoryTest.class));
         suite.addTest(new TestSuite(MemoryChangeLogTest.class));
         suite.addTest(new TestSuite(PaxosDataStructuresTest.class));
         suite.addTest(new TestSuite(PaxosElectionTest.class));

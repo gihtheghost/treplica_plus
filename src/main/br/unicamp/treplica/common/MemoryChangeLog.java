@@ -34,11 +34,11 @@ import br.unicamp.treplica.TreplicaIOException;
 
 /**
  * 
- * MemoryChangeLog implements the client side of the main-memory store for Treplica
- * ledgers. Changes made to the ledger are stored in the remote log server and can
- * be used to recover the state of the ledger upon recovery. Checkpointing is used
- * to improve the performance of reconstruction, and can also be used to reset
- * the state of the application.
+ * MemoryChangeLog implements the client side of the main-memory change log.
+ * Changes are stored in the remote log server and can be used to recover the
+ * state of the object upon recovery. Checkpointing is used to improve the
+ * performance of reconstruction, and can also be used to reset the state of
+ * the application.
  * 
  * @author Luiz Eduardo Buzato
  */

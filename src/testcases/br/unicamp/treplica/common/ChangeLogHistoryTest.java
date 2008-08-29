@@ -31,13 +31,13 @@ import junit.framework.TestCase;
  * @author Luiz Eduardo Buzato
  * 
  */
-public class LedgerHistoryTest extends TestCase {
+public class ChangeLogHistoryTest extends TestCase {
 
-    private LedgerHistory ledgerHistory;
+    private ChangeLogHistory ledgerHistory;
 
     @Override
     protected void setUp() {
-        ledgerHistory = new LedgerHistory();
+        ledgerHistory = new ChangeLogHistory();
     }
 
     @Override

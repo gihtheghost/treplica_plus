@@ -38,8 +38,8 @@ public class MemoryChangeLogServer extends Thread {
 	private static int DEFAULT_TCP_PORT = 6667;
 	private ServerSocket server;
 
-	protected HashMap<Integer, LedgerHistory> ledgerHistories =
-	    new HashMap<Integer, LedgerHistory>();
+	protected HashMap<Integer, ChangeLogHistory> histories =
+	    new HashMap<Integer, ChangeLogHistory>();
 
 	public static void main(String[] args) throws IOException {
 
@@ -105,7 +105,7 @@ public class MemoryChangeLogServer extends Thread {
 		
 		private final boolean DEBUG = true;
 
-		LedgerHistory thisHistory = null;
+		ChangeLogHistory thisHistory = null;
 		
 		private final long UNKNOWN_VALUE = -1;
 		private final Serializable NULL_CHECKPOINT = "null checkpoint";
@@ -230,11 +230,11 @@ public class MemoryChangeLogServer extends Thread {
 					// FIXME: At normal thread death should update ledgerStore
 					// ***** IMPORTANT *****
 
-					if (ledgerHistories.containsKey(processId)) {
-						thisHistory = ledgerHistories.get(processId);
+					if (histories.containsKey(processId)) {
+						thisHistory = histories.get(processId);
 					} else {
-						thisHistory = new LedgerHistory();
-						ledgerHistories.put(processId, thisHistory);
+						thisHistory = new ChangeLogHistory();
+						histories.put(processId, thisHistory);
 					}
 
 					if (DEBUG) {
