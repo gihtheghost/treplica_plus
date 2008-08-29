@@ -405,4 +405,28 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(b, l.getPrevVote(0).getBallotNumber());
         assertEquals(p, l.getPrevVote(0).getProposal());
     }
+    
+    /*
+     * Using a properly initiated ledger, this test sends a begin ballot
+     * message with the null proposal.
+     */
+    public void testBeginBallotNullProposal() {
+        BallotNumber b = l.generateNextFastBallotNumber();
+        l.setInactiveNextBallot(b);
+        Acceptor acceptor = new Acceptor(s);
+        
+        PaxosMessage m = new PaxosMessage(2, PaxosMessage.BEGIN_BALLOT, 0, b,
+                                          null, null);
+        acceptor.processMessage(m, new TestTransportId(2));
+        s.synchronousFlush();
+        Message reply = t.popMemory();
+        assertEquals(t.getId(), reply.getSender());
+        m = (PaxosMessage) reply.getPayload();
+        assertEquals(PaxosMessage.VOTED, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(b, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertNull(m.getProposal());
+    }
+
 }

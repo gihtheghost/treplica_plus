@@ -179,8 +179,11 @@ public class Acceptor {
                 ledger.setNextBallot(decreeNumber, ballot);
             }
             ledger.setPrevVote(decreeNumber, vote);
-            Proposal proposalReference = 
-                new Proposal(message.getProposal().getId(), null);
+            Proposal proposalReference = message.getProposal(); 
+            if (proposalReference != null) {
+                proposalReference = 
+                    new Proposal(proposalReference.getId(), null);
+            }
             PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
                     PaxosMessage.VOTED, decreeNumber, ballot, null,
                     proposalReference);
