@@ -21,12 +21,11 @@
 
 package br.unicamp.treplica.common;
 
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.Iterator;
 import java.io.Serializable;
-
-import br.unicamp.treplica.NoSuchElementException;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.NoSuchElementException;
 
 /**
  * 

@@ -24,8 +24,7 @@ package br.unicamp.treplica.common;
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.LinkedList;
-
-import br.unicamp.treplica.NoSuchElementException;
+import java.util.NoSuchElementException;
 
 /**
  * @author Luiz Eduardo Buzato

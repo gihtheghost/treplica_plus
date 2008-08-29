@@ -23,8 +23,6 @@ package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.TreplicaException;
-
 import junit.framework.TestCase;
 
 public class ChangesStoreTest extends TestCase {
@@ -36,7 +34,7 @@ public class ChangesStoreTest extends TestCase {
         changesStore = new ChangesStore();
     }
 
-    public void testExerciseChangeStore() throws TreplicaException {
+    public void testExerciseChangeStore() {
 
         changesStore.resetChangeStore();
 
@@ -87,11 +85,8 @@ public class ChangesStoreTest extends TestCase {
         int numberOfChangesReturned = 0;
         long nOfChanges = changesStore.resetChangeStore();
         while (changesStore.hasNextChange()) {
-            try {
-                aChange = changesStore.nextChange();
-                numberOfChangesReturned++;
-            } catch (TreplicaException e) {
-            }
+            aChange = changesStore.nextChange();
+            numberOfChangesReturned++;
         }
 
         assertEquals(53, nOfChanges);
@@ -103,11 +98,8 @@ public class ChangesStoreTest extends TestCase {
         numberOfChangesReturned = 0;
         nOfChanges = changesStore.resetChangeStore();
         while (changesStore.hasNextChange()) {
-            try {
-                aChange = changesStore.nextChange();
-                numberOfChangesReturned++;
-            } catch (TreplicaException e) {
-            }
+            aChange = changesStore.nextChange();
+            numberOfChangesReturned++;
         }
 
         assertEquals(37, nOfChanges);
@@ -119,11 +111,8 @@ public class ChangesStoreTest extends TestCase {
         numberOfChangesReturned = 0;
         nOfChanges = changesStore.resetChangeStore();
         while (changesStore.hasNextChange()) {
-            try {
-                aChange = changesStore.nextChange();
-                numberOfChangesReturned++;
-            } catch (TreplicaException e) {
-            }
+            aChange = changesStore.nextChange();
+            numberOfChangesReturned++;
         }
 
         assertEquals(36, numberOfChangesReturned);
@@ -139,11 +128,8 @@ public class ChangesStoreTest extends TestCase {
         numberOfChangesReturned = 0;
         nOfChanges = changesStore.resetChangeStore();
         while (changesStore.hasNextChange()) {
-            try {
-                aChange = changesStore.nextChange();
-                numberOfChangesReturned++;
-            } catch (TreplicaException e) {
-            }
+            aChange = changesStore.nextChange();
+            numberOfChangesReturned++;
         }
 
         assertEquals(57, numberOfChangesReturned);

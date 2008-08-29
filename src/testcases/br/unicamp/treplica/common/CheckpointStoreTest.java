@@ -21,11 +21,9 @@
 
 package br.unicamp.treplica.common;
 
-import br.unicamp.treplica.TreplicaException;
+import java.io.Serializable;
 
 import junit.framework.TestCase;
-
-import java.io.Serializable;
 
 public class CheckpointStoreTest extends TestCase {
 
@@ -40,7 +38,7 @@ public class CheckpointStoreTest extends TestCase {
     protected void tearDown() {
     }
 
-    public void testExerciseCheckpointStore() throws TreplicaException {
+    public void testExerciseCheckpointStore() {
         long lastCheckpoint = -666;
         Serializable checkpoint = null;
 

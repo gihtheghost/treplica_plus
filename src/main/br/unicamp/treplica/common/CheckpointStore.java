@@ -23,10 +23,9 @@ package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 import java.util.HashMap;
-import java.util.Set;
 import java.util.Iterator;
-
-import br.unicamp.treplica.NoSuchElementException;
+import java.util.NoSuchElementException;
+import java.util.Set;
 
 /**
  * 

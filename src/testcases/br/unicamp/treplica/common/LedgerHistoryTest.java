@@ -23,9 +23,9 @@ package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 import java.util.LinkedList;
+import java.util.NoSuchElementException;
 
 import junit.framework.TestCase;
-import br.unicamp.treplica.NoSuchElementException;
 
 /**
  * @author Luiz Eduardo Buzato
