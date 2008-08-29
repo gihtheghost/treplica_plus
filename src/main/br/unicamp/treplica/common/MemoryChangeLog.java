@@ -28,7 +28,6 @@ import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.net.InetAddress;
 import java.net.Socket;
-import java.util.ArrayList;
 import java.util.StringTokenizer;
 
 import br.unicamp.treplica.TreplicaIOException;
@@ -61,8 +60,6 @@ public class MemoryChangeLog implements ChangeLog {
 
 	private ObjectOutputStream toServer;
 	private ObjectInputStream fromServer;
-
-	ArrayList<LogEntry> cacheLogStore;
 
 	/**
 	 * 
