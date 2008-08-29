@@ -118,7 +118,7 @@ public class MemoryChangeLogServer extends Thread {
 		private long activeChangeBlock;
 
 		private ServerAction action;
-		private Integer processId;
+		private int processId;
 
 		public Persistor() {
 		}
@@ -157,15 +157,11 @@ public class MemoryChangeLogServer extends Thread {
 
 				// begin: identification, action
 				try {
-					processId = (Integer) fromClient.readObject();
+					processId = fromClient.readInt();
 				} catch (EOFException e0) {
 					if (client.isInputShutdown()) {
 						System.out.println("Client closed its output stream.");
 					}
-					break outerloop;
-				} catch (ClassNotFoundException e1) {
-					System.out.println("ClassNotFoundException returned: "
-							+ e1.getMessage());
 					break outerloop;
 				} catch (IOException e2) {
 					System.out.println("IOException returned: "
@@ -194,7 +190,7 @@ public class MemoryChangeLogServer extends Thread {
 				}
 
 				try {
-					toClient.writeObject(processId);
+					toClient.writeInt(processId);
 					toClient.flush();
 				} catch (EOFException e0) {
 					break outerloop;

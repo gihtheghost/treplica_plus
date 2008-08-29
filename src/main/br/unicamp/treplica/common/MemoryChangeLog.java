@@ -53,7 +53,7 @@ public class MemoryChangeLog implements ChangeLog {
 	private long nextCheckpoint;
 	private long nextChangeBlock;
 
-	private Integer processId;
+	private int processId;
 
 	private Socket theServer;
 	private String serverIP;
@@ -74,7 +74,7 @@ public class MemoryChangeLog implements ChangeLog {
                     StringTokenizer serverAddress = new StringTokenizer(stableMedia,
                                     ":");
                     serverIP = new String(serverAddress.nextToken());
-                    serverPort = (new Integer(serverAddress.nextToken())).intValue();
+                    serverPort = (Integer.parseInt(serverAddress.nextToken()));
             } catch (Exception e) {
                     System.out.println("Parameter persistor <ip><port> malformed.");
                     System.out.println("Message returned by exception: "
@@ -117,7 +117,7 @@ public class MemoryChangeLog implements ChangeLog {
 
 			// begin: identification, action
 			// begin: INIT
-			toServer.writeObject(processId);
+			toServer.writeInt(processId);
 			toServer.flush();
 			toServer.writeObject(ServerAction.INIT);
 			toServer.flush();
@@ -127,10 +127,10 @@ public class MemoryChangeLog implements ChangeLog {
 			System.out.println("IOException returned: " + e.getMessage());
 		}
 
-		Integer ackProcessId;
+		int ackProcessId;
 
 		try {
-			ackProcessId = (Integer) fromServer.readObject();
+			ackProcessId = fromServer.readInt();
 
 			if (processId != ackProcessId) {
 				System.out
@@ -147,10 +147,6 @@ public class MemoryChangeLog implements ChangeLog {
 						+ e0.getMessage());
 				close();
 			}
-		} catch (ClassNotFoundException e1) {
-			System.out.println("readObject ClassNotFoundException: "
-					+ e1.getMessage());
-			close();
 		} catch (IOException e2) {
 			System.out.println("readObject IOException: " + e2.getMessage());
 			close();
@@ -191,11 +187,11 @@ public class MemoryChangeLog implements ChangeLog {
 
 		Serializable checkpoint = null;
 
-		Integer ackProcessId = null;
+		int ackProcessId;
 
 		// begin identification, action
 		try {
-			toServer.writeObject(processId);
+			toServer.writeInt(processId);
 			toServer.flush();
 			toServer.writeObject(ServerAction.LOAD_LAST_CHECKPOINT);
 			toServer.flush();
@@ -204,7 +200,7 @@ public class MemoryChangeLog implements ChangeLog {
 		}
 
 		try {
-			ackProcessId = (Integer) fromServer.readObject();
+			ackProcessId = fromServer.readInt();
 
 			if (processId != ackProcessId) {
 				System.out
@@ -220,10 +216,6 @@ public class MemoryChangeLog implements ChangeLog {
 				System.out.println("EOFException returned: " + e0.getMessage());
 				close();
 			}
-		} catch (ClassNotFoundException e1) {
-			System.out.println("ClassNotFoundException returned: "
-					+ e1.getMessage());
-			close();
 		} catch (IOException e2) {
 			System.out.println("IOException returned: " + e2.getMessage());
 			close();
@@ -278,12 +270,12 @@ public class MemoryChangeLog implements ChangeLog {
 	private void loadChangeBlocks(ChangeLogClient client) {
 
 		long numberOfChangeBlocks = -1;
-		Integer ackProcessId = null;
+		int ackProcessId;
 		Serializable change = null;
 
 		// begin: identification, action
 		try {
-			toServer.writeObject(processId);
+			toServer.writeInt(processId);
 			toServer.flush();
 			toServer.writeObject(ServerAction.LOAD_CHANGE_BLOCKS);
 			toServer.flush();
@@ -292,7 +284,7 @@ public class MemoryChangeLog implements ChangeLog {
 		}
 
 		try {
-			ackProcessId = (Integer) fromServer.readObject();
+			ackProcessId = fromServer.readInt();
 
 			if (processId != ackProcessId) {
 				System.out
@@ -308,10 +300,6 @@ public class MemoryChangeLog implements ChangeLog {
 				System.out.println("EOFException returned: " + e0.getMessage());
 				close();
 			}
-		} catch (ClassNotFoundException e1) {
-			System.out.println("ClassNotFoundException returned: "
-					+ e1.getMessage());
-			close();
 		} catch (IOException e2) {
 			System.out.println("IOException returned: " + e2.getMessage());
 			close();
@@ -386,12 +374,12 @@ public class MemoryChangeLog implements ChangeLog {
 	}
 
 	public void writeChange(Serializable change) throws TreplicaIOException {
-		Integer ackProcessId = null;
+		int ackProcessId;
 		long ackNextChangeBlock = -1;
 
 		// begin: identification, action
 		try {
-			toServer.writeObject(processId);
+			toServer.writeInt(processId);
 			toServer.flush();
 			toServer.writeObject(ServerAction.WRITE_CHANGE);
 			toServer.flush();
@@ -401,7 +389,7 @@ public class MemoryChangeLog implements ChangeLog {
 		}
 
 		try {
-			ackProcessId = (Integer) fromServer.readObject();
+			ackProcessId = fromServer.readInt();
 
 			if (processId != ackProcessId) {
 				System.out
@@ -416,10 +404,6 @@ public class MemoryChangeLog implements ChangeLog {
 				System.out.println("EOFException returned: " + e0.getMessage());
 				close();
 			}
-		} catch (ClassNotFoundException e1) {
-			System.out.println("ClassNotFoundException returned: "
-					+ e1.getMessage());
-			close();
 		} catch (IOException e2) {
 			System.out.println("IOException returned: " + e2.getMessage());
 			close();
@@ -466,11 +450,11 @@ public class MemoryChangeLog implements ChangeLog {
 			throws TreplicaIOException {
 
 		long ackNextCheckpoint = -1;
-		Integer ackProcessId = null;
+		int ackProcessId;
 
 		// begin: identification, action
 		try {
-			toServer.writeObject(processId);
+			toServer.writeInt(processId);
 			toServer.flush();
 			toServer.writeObject(ServerAction.WRITE_CHECKPOINT);
 			toServer.flush();
@@ -480,7 +464,7 @@ public class MemoryChangeLog implements ChangeLog {
 		}
 
 		try {
-			ackProcessId = (Integer) fromServer.readObject();
+			ackProcessId = fromServer.readInt();
 
 			if (processId != ackProcessId) {
 				System.out
@@ -495,10 +479,6 @@ public class MemoryChangeLog implements ChangeLog {
 				System.out.println("EOFException returned: " + e0.getMessage());
 				close();
 			}
-		} catch (ClassNotFoundException e1) {
-			System.out.println("ClassNotFoundException returned: "
-					+ e1.getMessage());
-			close();
 		} catch (IOException e2) {
 			System.out.println("IOException returned: " + e2.getMessage());
 			close();
