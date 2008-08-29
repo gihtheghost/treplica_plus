@@ -180,6 +180,7 @@
     <tar tarfile="${dist.dir}/${fullname}.tar.gz"
          basedir="${build.dir}"
          compression="gzip"
+         longfile="gnu"
 	 includes="${fullname}/"/>
     <zip zipfile="${dist.dir}/${fullname}.zip"
          basedir="${build.dir}"
