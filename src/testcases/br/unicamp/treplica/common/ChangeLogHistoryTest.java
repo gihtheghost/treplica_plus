@@ -27,10 +27,6 @@ import java.util.NoSuchElementException;
 
 import junit.framework.TestCase;
 
-/**
- * @author Luiz Eduardo Buzato
- * 
- */
 public class ChangeLogHistoryTest extends TestCase {
 
     private ChangeLogHistory ledgerHistory;

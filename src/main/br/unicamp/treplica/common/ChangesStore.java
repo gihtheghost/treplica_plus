@@ -29,14 +29,12 @@ import java.util.NoSuchElementException;
 
 /**
  * 
- * ChangesStore is a hash that is indexed by changeBlockId.
- * Checkpoints are induced either by Treplica or the application.
- * Changes are only induced by Treplica to record the changes
- * it makes. An example might serve better as
- * an succinct explanation on checkpoints, change blocks and
- * changes.
+ * ChangesStore is a hash that is indexed by changeBlockId. Checkpoints are
+ * induced either by Treplica or the application. Changes are only induced by
+ * Treplica to record the changes it makes. An example might serve better as an
+ * succinct explanation on checkpoints, change blocks and changes.
  * 
- * checkpoint 0 
+ * checkpoint 0
  * change blocks 0, 1, 2, ...
  * Each change block is a sequence of Serializables.
  * 
@@ -48,154 +46,156 @@ import java.util.NoSuchElementException;
  */
 public class ChangesStore {
 
-	HashMap<Long, LinkedList<Serializable>> changes = new HashMap<Long, LinkedList<Serializable>>();
+    HashMap<Long, LinkedList<Serializable>> changes = 
+        new HashMap<Long, LinkedList<Serializable>>();
 
-	Iterator<Long> changeBlockKeys = null;
-	Long currentChangeBlockKey = null;
-	LinkedList<Serializable> currentChangeBlock = null;
+    Iterator<Long> changeBlockKeys = null;
+    Long currentChangeBlockKey = null;
+    LinkedList<Serializable> currentChangeBlock = null;
 
-	int numberOfChanges = 0;
+    int numberOfChanges = 0;
 
-	Serializable nextChange = null;
-	Iterator<Serializable> changeKeys = null;
+    Serializable nextChange = null;
+    Iterator<Serializable> changeKeys = null;
 
-	ChangesStore() {
-		nextChange = null;
-		changeBlockKeys = null;
-		currentChangeBlock = null;
-		currentChangeBlockKey = null;
-		changes.clear();
-	}
+    ChangesStore() {
+        nextChange = null;
+        changeBlockKeys = null;
+        currentChangeBlock = null;
+        currentChangeBlockKey = null;
+        changes.clear();
+    }
 
-	public void writeChange(long changeBlockId, Serializable change) {
-		LinkedList<Serializable> changesLog = null;
+    public void writeChange(long changeBlockId, Serializable change) {
+        LinkedList<Serializable> changesLog = null;
 
-		Long longChangeId = new Long(changeBlockId);
-		if (changes.containsKey(longChangeId)) {
-			changesLog = changes.get(longChangeId);
-		} else {
-			changesLog = new LinkedList<Serializable>();
-			changes.put(longChangeId, changesLog);
-		}
+        Long longChangeId = new Long(changeBlockId);
+        if (changes.containsKey(longChangeId)) {
+            changesLog = changes.get(longChangeId);
+        } else {
+            changesLog = new LinkedList<Serializable>();
+            changes.put(longChangeId, changesLog);
+        }
 
-		changesLog.add(change);
+        changesLog.add(change);
 
-	}
+    }
 
-	/**
-	 * Reads a block of changes from the store.
-	 * 
-	 * @param changeBlockId
-	 *            The identifier of the changes block
-	 * @return The block of changes, null if no change block
-	 * with the specified changeBlockId has been found.
-	 * 
-	 */
-	public LinkedList<Serializable> readChanges(long changeBlockId) {
+    /**
+     * Reads a block of changes from the store.
+     * 
+     * @param changeBlockId
+     *                The identifier of the changes block
+     * @return The block of changes, null if no change block with the specified
+     *         changeBlockId has been found.
+     * 
+     */
+    public LinkedList<Serializable> readChanges(long changeBlockId) {
 
-		LinkedList<Serializable> auxChanges = null;
+        LinkedList<Serializable> auxChanges = null;
 
-		Long longChangeId = new Long(changeBlockId);
+        Long longChangeId = new Long(changeBlockId);
 
-		if (changes.containsKey(longChangeId)) {
-			auxChanges = changes.get(longChangeId);
-		}
+        if (changes.containsKey(longChangeId)) {
+            auxChanges = changes.get(longChangeId);
+        }
 
-		return auxChanges;
-	}
+        return auxChanges;
+    }
 
-	public void deleteChanges(long changeBlockId) throws NoSuchElementException {
+    public void deleteChanges(long changeBlockId)
+            throws NoSuchElementException {
 
-		Long longChangeId = new Long(changeBlockId);
-		if (changes.containsKey(longChangeId)) {
-			changes.remove(longChangeId);
-		} else {
-			throw new NoSuchElementException();
-		}
+        Long longChangeId = new Long(changeBlockId);
+        if (changes.containsKey(longChangeId)) {
+            changes.remove(longChangeId);
+        } else {
+            throw new NoSuchElementException();
+        }
 
-	}
-	
-	/*
-	 * 
-	 * This are the key methods for reading a changesStore.
-	 * 
-	 */
+    }
 
-	public long resetChangeStore() {
+    /*
+     * 
+     * This are the key methods for reading a changesStore.
+     * 
+     */
 
-		LinkedList<Serializable> auxChangeBlock;
+    public long resetChangeStore() {
 
-		currentChangeBlock = null;
-		numberOfChanges = 0;
-		
-		if (!changes.isEmpty()) {
-			changeBlockKeys = (changes.keySet()).iterator();
-			while (changeBlockKeys.hasNext()) {
-				auxChangeBlock = changes.get(changeBlockKeys.next());
-				numberOfChanges = numberOfChanges + auxChangeBlock.size();
-			}
+        LinkedList<Serializable> auxChangeBlock;
 
-			changeBlockKeys = (changes.keySet()).iterator();
-			currentChangeBlock = changes.get(changeBlockKeys.next());
-			if (currentChangeBlock != null) {
-				if (!currentChangeBlock.isEmpty()) {
-					changeKeys = currentChangeBlock.iterator();
-				}
-			}
-		}
-		
-		return numberOfChanges;
+        currentChangeBlock = null;
+        numberOfChanges = 0;
 
-	}
-	
-	public long nextChangeBlockId() {
-		return changes.size();
-	}
+        if (!changes.isEmpty()) {
+            changeBlockKeys = (changes.keySet()).iterator();
+            while (changeBlockKeys.hasNext()) {
+                auxChangeBlock = changes.get(changeBlockKeys.next());
+                numberOfChanges = numberOfChanges + auxChangeBlock.size();
+            }
 
-	public boolean hasNextChange() {
-		boolean hasChanges = false;
+            changeBlockKeys = (changes.keySet()).iterator();
+            currentChangeBlock = changes.get(changeBlockKeys.next());
+            if (currentChangeBlock != null) {
+                if (!currentChangeBlock.isEmpty()) {
+                    changeKeys = currentChangeBlock.iterator();
+                }
+            }
+        }
 
-		if (numberOfChanges > 0)
-			hasChanges = true;
+        return numberOfChanges;
 
-		return hasChanges;
-	}
+    }
 
-	public Serializable nextChange() throws NoSuchElementException {
+    public long nextChangeBlockId() {
+        return changes.size();
+    }
 
-		nextChange = findNextChange();
-		if (nextChange == null)
-			throw new NoSuchElementException();
+    public boolean hasNextChange() {
+        boolean hasChanges = false;
 
-		return nextChange;
-	}
+        if (numberOfChanges > 0)
+            hasChanges = true;
 
-	private Serializable findNextChange() {
-		Serializable theNextChange = null;
+        return hasChanges;
+    }
 
-		if (changes == null || changeKeys == null || changeBlockKeys == null
-				|| currentChangeBlock == null) {
-			return theNextChange;
-		}
+    public Serializable nextChange() throws NoSuchElementException {
 
-		if (changeKeys.hasNext()) {
-			theNextChange = changeKeys.next();
-		} else {
-			if (changeBlockKeys.hasNext()) {
-				currentChangeBlock = changes.get(changeBlockKeys.next());
-				if (!currentChangeBlock.isEmpty()) {
-					changeKeys = currentChangeBlock.iterator();
-					if (changeKeys.hasNext()) {
-						theNextChange = changeKeys.next();
-					}
-				}
-			}
-		}
+        nextChange = findNextChange();
+        if (nextChange == null)
+            throw new NoSuchElementException();
 
-		if (theNextChange != null)
-			numberOfChanges--;
+        return nextChange;
+    }
 
-		return theNextChange;
-	}
+    private Serializable findNextChange() {
+        Serializable theNextChange = null;
+
+        if (changes == null || changeKeys == null || changeBlockKeys == null
+                || currentChangeBlock == null) {
+            return theNextChange;
+        }
+
+        if (changeKeys.hasNext()) {
+            theNextChange = changeKeys.next();
+        } else {
+            if (changeBlockKeys.hasNext()) {
+                currentChangeBlock = changes.get(changeBlockKeys.next());
+                if (!currentChangeBlock.isEmpty()) {
+                    changeKeys = currentChangeBlock.iterator();
+                    if (changeKeys.hasNext()) {
+                        theNextChange = changeKeys.next();
+                    }
+                }
+            }
+        }
+
+        if (theNextChange != null)
+            numberOfChanges--;
+
+        return theNextChange;
+    }
 
 }
