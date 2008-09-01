@@ -99,7 +99,8 @@ public class TestChangeLog implements ChangeLog {
 
     public TestChangeLog copy() {
         TestChangeLog log = new TestChangeLog();
-        log.state = (LinkedList<Serializable>) state.clone();
+        log.state.clear();
+        log.state.addAll(state);
         return log;
     }
     

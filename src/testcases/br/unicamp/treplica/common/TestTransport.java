@@ -113,7 +113,9 @@ public class TestTransport implements Transport {
      * @return a copy of the complete message log.
      */
     public synchronized List<Message> getMemory() {
-        return (List<Message>) memory.clone();
+        LinkedList<Message> list = new LinkedList<Message>();
+        list.addAll(memory);
+        return list;
     }
     
 }
