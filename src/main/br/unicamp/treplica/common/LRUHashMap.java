@@ -30,8 +30,11 @@ import java.util.Map;
  * least accessed elements as new elements are added. <p>
  *
  * @author Gustavo Maciel Dias Vieira
+ * 
+ * @param <K> the type of keys maintained by this map
+ * @param <V> the type of mapped values
  */
-public class LRUHashMap extends LinkedHashMap {
+public class LRUHashMap<K,V> extends LinkedHashMap<K,V> {
     private static final long serialVersionUID = -6080118320861716818L;
     
     private int maxSize;
@@ -42,7 +45,7 @@ public class LRUHashMap extends LinkedHashMap {
     }
     
     @Override
-    protected boolean removeEldestEntry(Map.Entry eldest) {
+    protected boolean removeEldestEntry(Map.Entry<K,V> eldest) {
         return size() > maxSize;
     }
 }

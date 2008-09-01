@@ -35,6 +35,6 @@ import java.io.Serializable;
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public interface TransportId extends Serializable, Comparable {
+public interface TransportId extends Serializable, Comparable<TransportId> {
 
 }

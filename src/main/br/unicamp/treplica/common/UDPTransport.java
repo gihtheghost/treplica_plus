@@ -70,7 +70,7 @@ public class UDPTransport implements Transport {
     private DatagramSocket uSocket;
     private MulticastSocket mSocket;
     private UDPTransportId id;
-    protected LinkedList messageQueue;
+    protected LinkedList<UDPMessage> messageQueue;
 
     
     /**
@@ -97,7 +97,7 @@ public class UDPTransport implements Transport {
             mSocket = new MulticastSocket(mPort);
             mSocket.joinGroup(InetAddress.getByName(mIP));
             id = discoverTransportId();
-            messageQueue = new LinkedList();
+            messageQueue = new LinkedList<UDPMessage>();
             Thread t = new Thread(new Receiver(uSocket, id),
                                   "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
@@ -139,7 +139,7 @@ public class UDPTransport implements Transport {
             if (messageQueue.size() == 0) {
                 return null; /* Timeout */
             }
-            return (Message) messageQueue.removeFirst();
+            return messageQueue.removeFirst();
         }
     }
     
@@ -212,12 +212,12 @@ public class UDPTransport implements Transport {
         
         private DatagramSocket socket;
         private UDPTransportId receiver;
-        private LRUHashMap fragmentCache;
+        private LRUHashMap<Integer, Fragments> fragmentCache;
 
         protected Receiver(DatagramSocket socket, UDPTransportId receiver) {
             this.socket = socket;
             this.receiver = receiver;
-            fragmentCache = new LRUHashMap(CACHE_SIZE);
+            fragmentCache = new LRUHashMap<Integer, Fragments>(CACHE_SIZE);
         }
 
         public void run() {
@@ -265,8 +265,7 @@ public class UDPTransport implements Transport {
             byte fragment = buffer.get();
             byte fragNumber = buffer.get();
             if (fragNumber > 1) {
-                Fragments fragments = 
-                    (Fragments) fragmentCache.get(messageId);
+                Fragments fragments = fragmentCache.get(messageId);
                 if (fragments == null) {
                     fragments = new Fragments(fragNumber);
                     fragmentCache.put(messageId, fragments);
@@ -381,12 +380,13 @@ public class UDPTransport implements Transport {
      * @throws IOException if an I/O error occurs.
      */
     private boolean isLocalAddress(InetAddress address) throws IOException {
-        Enumeration interfaces = NetworkInterface.getNetworkInterfaces();
+        Enumeration<NetworkInterface> interfaces =
+            NetworkInterface.getNetworkInterfaces();
         while (interfaces.hasMoreElements()) {
-            NetworkInterface i = (NetworkInterface) interfaces.nextElement();
-            Enumeration addresses = i.getInetAddresses();
+            NetworkInterface i = interfaces.nextElement();
+            Enumeration<InetAddress> addresses = i.getInetAddresses();
             while (addresses.hasMoreElements()) {
-                InetAddress a = (InetAddress) addresses.nextElement();
+                InetAddress a = addresses.nextElement();
                 if (address.equals(a)) {
                     return true;
                 }

@@ -37,10 +37,10 @@ import br.unicamp.treplica.TreplicaSerializationException;
  */
 public class TestChangeLog implements ChangeLog {
     
-    private LinkedList state;
+    private LinkedList<Serializable> state;
     
     public TestChangeLog() {
-        state = new LinkedList();
+        state = new LinkedList<Serializable>();
         state.addLast(null);
     }
     
@@ -49,13 +49,13 @@ public class TestChangeLog implements ChangeLog {
      */
     public void open(ChangeLogClient client) throws TreplicaIOException,
             TreplicaSerializationException {
-        Iterator i = state.iterator();
-        Serializable checkpoint = (Serializable) i.next();
+        Iterator<Serializable> i = state.iterator();
+        Serializable checkpoint = i.next();
         if (checkpoint != null) {
             client.processCheckpoint(Marshall.unmarshall((byte[]) checkpoint));
         }
         while (i.hasNext()) {
-            Serializable change = (Serializable) i.next();
+            Serializable change = i.next();
             client.processChange(Marshall.unmarshall((byte[]) change));
         }
     }
@@ -89,7 +89,7 @@ public class TestChangeLog implements ChangeLog {
      */
     public void writeCheckpoint(Serializable checkpoint)
         throws TreplicaIOException {
-        state = new LinkedList();
+        state = new LinkedList<Serializable>();
         try {
             state.addLast(Marshall.marshall(checkpoint));
         } catch (TreplicaSerializationException e) {
@@ -99,7 +99,7 @@ public class TestChangeLog implements ChangeLog {
 
     public TestChangeLog copy() {
         TestChangeLog log = new TestChangeLog();
-        log.state = (LinkedList) state.clone();
+        log.state = (LinkedList<Serializable>) state.clone();
         return log;
     }
     

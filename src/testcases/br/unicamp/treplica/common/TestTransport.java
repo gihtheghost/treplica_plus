@@ -38,13 +38,13 @@ import java.util.NoSuchElementException;
  */
 public class TestTransport implements Transport {
 
-    LinkedList messages;
-    LinkedList memory;
+    LinkedList<Message> messages;
+    LinkedList<Message> memory;
     TestTransportId id;
     
     public TestTransport() {
-        messages = new LinkedList();
-        memory = new LinkedList();
+        messages = new LinkedList<Message>();
+        memory = new LinkedList<Message>();
         id = new TestTransportId(10);
     }
 
@@ -72,7 +72,7 @@ public class TestTransport implements Transport {
         if (messages.size() == 0) {
             return null; /* Timeout */
         }
-        return (Message) messages.removeFirst();
+        return messages.removeFirst();
     }
     
     /**
@@ -101,7 +101,7 @@ public class TestTransport implements Transport {
      */
     public synchronized Message popMemory() {
         try {
-            return (Message) memory.removeFirst();
+            return memory.removeFirst();
         } catch (NoSuchElementException e) {
             return null;
         }
@@ -112,8 +112,8 @@ public class TestTransport implements Transport {
      * 
      * @return a copy of the complete message log.
      */
-    public synchronized List getMemory() {
-        return (List) memory.clone();
+    public synchronized List<Message> getMemory() {
+        return (List<Message>) memory.clone();
     }
     
 }

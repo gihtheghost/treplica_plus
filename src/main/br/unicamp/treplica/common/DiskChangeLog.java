@@ -31,7 +31,6 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.util.Iterator;
-import java.util.Map;
 import java.util.TreeMap;
 import java.util.Map.Entry;
 
@@ -201,7 +200,7 @@ public class DiskChangeLog implements ChangeLog {
             return;
         }
         long lastChkptSequence = nextCheckpoint - 1;
-        TreeMap changeBlocks = new TreeMap();
+        TreeMap<Long,File> changeBlocks = new TreeMap<Long,File>();
         for (int i = 0; i < files.length; i++) {
             String name = files[i].getName();
             if (name.matches(lastChkptSequence + "-\\d+\\." + CHANGE_SUFFIX + "$")) {
@@ -210,12 +209,13 @@ public class DiskChangeLog implements ChangeLog {
         }
         if (changeBlocks.size() > 0) {
             long sequence = -1;
-            for (Iterator i = changeBlocks.entrySet().iterator(); i.hasNext(); ) {
-                Map.Entry entry = (Entry) i.next();
-                sequence = ((Long) entry.getKey()).longValue();
+            for (Iterator<Entry<Long,File>> i = 
+                    changeBlocks.entrySet().iterator(); i.hasNext(); ) {
+                Entry<Long,File> entry = i.next();
+                sequence = entry.getKey().longValue();
                 try {
                     ObjectInputStream stream = new ObjectInputStream(
-                            new FileInputStream((File) entry.getValue()));
+                            new FileInputStream(entry.getValue()));
                     while (true) {
                         try {
                             Serializable change =

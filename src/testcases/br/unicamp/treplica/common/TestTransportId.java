@@ -42,7 +42,7 @@ public class TestTransportId implements TransportId {
     @Override
     public boolean equals(Object o) {
         if (o instanceof TestTransportId) {
-            return compareTo(o) == 0;
+            return compareTo((TransportId) o) == 0;
         }
         return false;
     }
@@ -58,7 +58,7 @@ public class TestTransportId implements TransportId {
     /**
      * @see Comparable#compareTo(Object)
      */
-    public int compareTo(Object o) {
+    public int compareTo(TransportId o) {
         if (id > ((TestTransportId) o).id) {
             return 1;
         } else if (id < ((TestTransportId) o).id) {

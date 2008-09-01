@@ -90,7 +90,7 @@ public class UDPTransportId implements TransportId {
     /* (non-Javadoc)
      * @see Comparable#compareTo(Object)
      */
-    public int compareTo(Object o) {
+    public int compareTo(TransportId o) {
         byte[] us = address;
         byte[] them = ((UDPTransportId) o).address;
         for (int i = 0; i < us.length; i++) {
