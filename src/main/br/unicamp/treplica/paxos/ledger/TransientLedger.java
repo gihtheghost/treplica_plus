@@ -38,7 +38,7 @@ public class TransientLedger implements Ledger {
     
     private int paxosId;
     private long nextBallotCounter;
-    private ArrayList decrees;
+    private ArrayList<Decree> decrees;
     private BallotNumber inactiveLastTried;
     private BallotNumber inactiveNextBallot;
     private long lastActiveDecree;
@@ -53,7 +53,7 @@ public class TransientLedger implements Ledger {
     public TransientLedger(int paxosId) {
         this.paxosId = paxosId;
         nextBallotCounter = Ledger.FIRST_COUNTER;
-        decrees = new ArrayList();
+        decrees = new ArrayList<Decree>();
         inactiveLastTried = null;
         inactiveNextBallot = null;
         lastActiveDecree = NULL_COUNTER;
@@ -75,7 +75,7 @@ public class TransientLedger implements Ledger {
     public BallotNumber getLastTried(long decreeNumber) {
         BallotNumber ballot = inactiveLastTried;
         if (isActive(decreeNumber)) {
-            ballot = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).lastTried;
+            ballot = decrees.get(decreeNumberToIndex(decreeNumber)).lastTried;
         }
         return ballot;
     }
@@ -85,7 +85,7 @@ public class TransientLedger implements Ledger {
      */
     public void setLastTried(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
-        Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
+        Decree decree = decrees.get(decreeNumberToIndex(decreeNumber));
         decree.lastTried = ballot;
     }
 
@@ -109,7 +109,7 @@ public class TransientLedger implements Ledger {
     public BallotNumber getNextBallot(long decreeNumber) {
         BallotNumber ballot = inactiveNextBallot;
         if (isActive(decreeNumber)) {
-            ballot = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).nextBallot;
+            ballot = decrees.get(decreeNumberToIndex(decreeNumber)).nextBallot;
         }
         return ballot;
     }
@@ -119,7 +119,7 @@ public class TransientLedger implements Ledger {
      */
     public void setNextBallot(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
-        Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
+        Decree decree = decrees.get(decreeNumberToIndex(decreeNumber));
         decree.nextBallot = ballot;
     }
     
@@ -143,7 +143,7 @@ public class TransientLedger implements Ledger {
     public Vote getPrevVote(long decreeNumber) {
         Vote vote = null;
         if (isActive(decreeNumber)) {
-            vote = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).prevVote;
+            vote = decrees.get(decreeNumberToIndex(decreeNumber)).prevVote;
         }
         return vote;
     }
@@ -153,7 +153,7 @@ public class TransientLedger implements Ledger {
      */
     public void setPrevVote(long decreeNumber, Vote vote) {
         activateDecree(decreeNumber);
-        Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
+        Decree decree = decrees.get(decreeNumberToIndex(decreeNumber));
         decree.prevVote = vote;
     }
     
@@ -163,7 +163,7 @@ public class TransientLedger implements Ledger {
     public Proposal read(long decreeNumber) {
         Proposal proposal = null;
         if (isActive(decreeNumber)) {
-            proposal = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).finalProposal;
+            proposal = decrees.get(decreeNumberToIndex(decreeNumber)).finalProposal;
         }
         return proposal;
     }
@@ -173,7 +173,7 @@ public class TransientLedger implements Ledger {
      */
     public void write(long decreeNumber, Proposal proposal) {
         activateDecree(decreeNumber);
-        Decree decree = (Decree) decrees.get(decreeNumberToIndex(decreeNumber));
+        Decree decree = decrees.get(decreeNumberToIndex(decreeNumber));
         decree.finalProposal = proposal;
         decree.isDecided = true;
         if (decreeNumber == firstUndecidedDecree) {
@@ -245,7 +245,7 @@ public class TransientLedger implements Ledger {
     public boolean isDecided(long decreeNumber) {
         boolean decided = false;
         if (isActive(decreeNumber)) {
-            decided = ((Decree) decrees.get(decreeNumberToIndex(decreeNumber))).isDecided;
+            decided = decrees.get(decreeNumberToIndex(decreeNumber)).isDecided;
         }
         return decided;
     }

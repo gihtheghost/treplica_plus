@@ -38,7 +38,7 @@ public class LoggingLedger implements Ledger {
     private static final long serialVersionUID = 3518490027955837534L;
     
     private TransientLedger ledger;
-    private LinkedList log;
+    private LinkedList<LedgerChange> log;
     
     /**
      * Creates a new ledger. <p>
@@ -47,7 +47,7 @@ public class LoggingLedger implements Ledger {
      */
     public LoggingLedger(int paxosId) {
         ledger = new TransientLedger(paxosId);
-        log = new LinkedList();
+        log = new LinkedList<LedgerChange>();
     }
     
     /**
@@ -55,9 +55,9 @@ public class LoggingLedger implements Ledger {
      * 
      * @return the current log of changes to this ledger.
      */
-    public LinkedList flushLog() {
-        LinkedList oldLog = log;
-        log = new LinkedList();
+    public LinkedList<LedgerChange> flushLog() {
+        LinkedList<LedgerChange> oldLog = log;
+        log = new LinkedList<LedgerChange>();
         return oldLog;
     }
 
@@ -68,9 +68,9 @@ public class LoggingLedger implements Ledger {
      * 
      * @param changeLog a list of changes to be replayed.
      */
-    public void replayLog(LinkedList changeLog) {
-        for (Iterator i = changeLog.iterator(); i.hasNext(); ) {
-            LedgerChange change = (LedgerChange) i.next();
+    public void replayLog(LinkedList<LedgerChange> changeLog) {
+        for (Iterator<LedgerChange> i = changeLog.iterator(); i.hasNext(); ) {
+            LedgerChange change = i.next();
             change.executeOnLedger(ledger);
         }
     }
