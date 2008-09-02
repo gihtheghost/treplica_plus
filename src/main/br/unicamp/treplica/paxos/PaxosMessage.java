@@ -52,7 +52,7 @@ public class PaxosMessage implements Serializable {
     private BallotNumber ballotNumber;
     private Vote vote;
     private Proposal proposal;
-    private Map extraData;
+    private Map<Integer, Object> extraData;
    
     /**
      * Creates a Paxos message with extra data. <p>
@@ -67,7 +67,7 @@ public class PaxosMessage implements Serializable {
      */
     public PaxosMessage(int sender, int type, long decreeNumber, 
             BallotNumber ballotNumber, Vote vote, Proposal proposal,
-            Map extraData) {
+            Map<Integer, Object> extraData) {
         this.sender = sender;
         this.type = type;
         this.decreeNumber = decreeNumber;
@@ -155,7 +155,7 @@ public class PaxosMessage implements Serializable {
     * @return a map holding extra data; <code>null</code> if this type of
     *         message doesn't hold extra data.
     */
-    public Map getExtraData() {
+    public Map<Integer, Object> getExtraData() {
         return extraData;
     }
 

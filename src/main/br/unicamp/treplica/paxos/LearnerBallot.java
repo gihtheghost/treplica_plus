@@ -32,7 +32,7 @@ import java.util.HashSet;
  */
 public class LearnerBallot {
     
-    private HashMap votes;
+    private HashMap<Proposal, HashSet<Integer>> votes;
     private int voters;
     private Proposal winningProposal;
     private int winningQuorum;
@@ -42,7 +42,7 @@ public class LearnerBallot {
      * of a learner.
      */
     public LearnerBallot() {
-        votes = new HashMap();
+        votes = new HashMap<Proposal, HashSet<Integer>>();
         voters = 0;
         winningProposal = null;
         winningQuorum = 0;
@@ -56,9 +56,9 @@ public class LearnerBallot {
      * @param proposal the proposal it voted for.
      */
     public void registerVoted(int process, Proposal proposal) {
-        HashSet quorum = (HashSet) votes.get(proposal);
+        HashSet<Integer> quorum = votes.get(proposal);
         if (quorum == null) {
-            quorum = new HashSet();
+            quorum = new HashSet<Integer>();
             votes.put(proposal, quorum);
         }
         if (quorum.add(process)) {

@@ -49,7 +49,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     private boolean fast;
     protected Transport transport;
     private StateManager applicationState;
-    private LinkedList messageQueue;
+    private LinkedList<Delivery> messageQueue;
     protected Secretary secretary;
     protected Election election;
     protected Coordinator coordinator;
@@ -75,7 +75,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         this.fast = fast;
         this.transport = transport;
         applicationState = null;
-        messageQueue = new LinkedList();
+        messageQueue = new LinkedList<Delivery>();
         secretary = new Secretary(log, transport, messageQueue);
         election = null;
         coordinator = null;
@@ -139,7 +139,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 }
             }
             
-            delivery = (Delivery) messageQueue.removeFirst();
+            delivery = messageQueue.removeFirst();
         }
         nextDecree = delivery.getDecree() + 1;
         return Marshall.unmarshall(delivery.getMessage());

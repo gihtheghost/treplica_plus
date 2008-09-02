@@ -35,6 +35,7 @@ import br.unicamp.treplica.common.ChangeLogClient;
 import br.unicamp.treplica.common.Transport;
 import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
+import br.unicamp.treplica.paxos.ledger.LedgerChange;
 import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 
 /**
@@ -60,12 +61,12 @@ public class Secretary  {
 
     protected ChangeLog log;
     protected Transport transport;
-    protected LinkedList deliveryQueue;
+    protected LinkedList<Delivery> deliveryQueue;
     protected LoggingLedger ledger;
-    private LinkedList actionQueue;
+    private LinkedList<Action> actionQueue;
     protected Object flushedQueuesMonitor;
-    protected LinkedList flushedChangeQueue;
-    protected LinkedList flushedActionQueue;
+    protected LinkedList<LedgerChange> flushedChangeQueue;
+    protected LinkedList<Action> flushedActionQueue;
     protected Object synchronousFlushMonitor;
     
     /**
@@ -78,15 +79,15 @@ public class Secretary  {
      * @param deliveryQueue the queue to deliver application messages. 
      */
     public Secretary(ChangeLog log, Transport transport, 
-            LinkedList deliveryQueue) {
+            LinkedList<Delivery> deliveryQueue) {
         this.log = log;
         this.transport = transport;
         this.deliveryQueue = deliveryQueue;
         ledger = null;
         actionQueue = null;
         flushedQueuesMonitor = new Object();
-        flushedChangeQueue = new LinkedList();
-        flushedActionQueue = new LinkedList();
+        flushedChangeQueue = new LinkedList<LedgerChange>();
+        flushedActionQueue = new LinkedList<Action>();
         synchronousFlushMonitor = new Object();
         Thread writer = new Thread(new IOWriter(), "Paxos I/O Thread");
         writer.setDaemon(true);
@@ -111,7 +112,7 @@ public class Secretary  {
         SecretaryChangeLogClient client = new SecretaryChangeLogClient(state);
         ledger = new LoggingLedger(paxosId);
         log.open(client);
-        actionQueue = new LinkedList();
+        actionQueue = new LinkedList<Action>();
         if (!client.checkpointRestored) {
             queueCheckpoint(state.takeCheckpoint(), client.nextDecree);
             synchronousFlush();
@@ -189,11 +190,12 @@ public class Secretary  {
      */
     public void flush() {
         synchronized (flushedQueuesMonitor) {
-            for (Iterator i = actionQueue.iterator(); i.hasNext(); ) {
+            for (Iterator<Action> i = actionQueue.iterator(); i.hasNext(); ) {
                 flushedActionQueue.addLast(i.next());
             }
-            actionQueue = new LinkedList();
-            for (Iterator i = ledger.flushLog().iterator(); i.hasNext(); ) {
+            actionQueue = new LinkedList<Action>();
+            for (Iterator<LedgerChange> i =
+                    ledger.flushLog().iterator(); i.hasNext(); ) {
                 flushedChangeQueue.addLast(i.next());
             }
             flushedQueuesMonitor.notify();
@@ -229,8 +231,8 @@ public class Secretary  {
         public void run() {
             while (true) {
                 try {
-                    LinkedList changes = null;
-                    LinkedList actions = null;
+                    LinkedList<LedgerChange> changes = null;
+                    LinkedList<Action> actions = null;
                     synchronized (flushedQueuesMonitor) {
                         if (flushedChangeQueue.size() == 0 && 
                             flushedActionQueue.size() == 0) {
@@ -241,11 +243,11 @@ public class Secretary  {
                         }
                         if (flushedChangeQueue.size() != 0) {
                             changes = flushedChangeQueue;
-                            flushedChangeQueue = new LinkedList();
+                            flushedChangeQueue = new LinkedList<LedgerChange>();
                         }
                         if (flushedActionQueue.size() != 0) {
                             actions = flushedActionQueue;
-                            flushedActionQueue = new LinkedList();
+                            flushedActionQueue = new LinkedList<Action>();
                         }
                     }
                     synchronized (synchronousFlushMonitor) {
@@ -269,14 +271,14 @@ public class Secretary  {
          * @throws TreplicaIOException if an I/O error occurs.
          * @throws TreplicaSerializationException if a serialization error occurs.
          */
-        private void sync(List changes, LinkedList actions)
+        private void sync(List<LedgerChange> changes, LinkedList<Action> actions)
                 throws TreplicaIOException, TreplicaSerializationException {
             if (changes != null && changes.size() > 0) {
                 log.writeChange((Serializable) changes);
             }
             if (actions != null) {
                 while (actions.size() > 0) {
-                    Action action = (Action) actions.removeFirst();
+                    Action action = actions.removeFirst();
                     action.execute();
                 }
             }

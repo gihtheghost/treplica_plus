@@ -173,22 +173,23 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(b3, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
-        Map extraData = m.getExtraData();
-        List messages = (List) extraData.get(PaxosMessage.EXTRA_MESSAGES);
+        Map<Integer, Object> extraData = m.getExtraData();
+        List<PaxosMessage> messages =
+            (List<PaxosMessage>) extraData.get(PaxosMessage.EXTRA_MESSAGES);
         assertEquals(3, messages.size());
-        m = (PaxosMessage) messages.get(0);
+        m = messages.get(0);
         assertEquals(PaxosMessage.SUCCESS, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertNull(m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p1, m.getProposal());
-        m = (PaxosMessage) messages.get(1);
+        m = messages.get(1);
         assertEquals(PaxosMessage.LAST_VOTE, m.getType());
         assertEquals(2, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
         assertEquals(v, m.getVote());
         assertNull(m.getProposal());
-        m = (PaxosMessage) messages.get(2);
+        m = messages.get(2);
         assertEquals(PaxosMessage.LAST_VOTE, m.getType());
         assertEquals(3, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
@@ -209,10 +210,10 @@ public class PaxosAcceptorTest extends TestCase {
         extraData = m.getExtraData();
         messages = (List) extraData.get(PaxosMessage.EXTRA_MESSAGES);
         assertEquals(2, messages.size());
-        m = (PaxosMessage) messages.get(0);
+        m = messages.get(0);
         assertEquals(PaxosMessage.LAST_VOTE, m.getType());
         assertEquals(2, m.getDecreeNumber());
-        m = (PaxosMessage) messages.get(1);
+        m = messages.get(1);
         assertEquals(PaxosMessage.LAST_VOTE, m.getType());
         assertEquals(3, m.getDecreeNumber());
         assertEquals(b4, l.getInactiveNextBallot());
@@ -278,10 +279,11 @@ public class PaxosAcceptorTest extends TestCase {
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
         assertEquals(b2, m.getBallotNumber());
-        Map extraData = m.getExtraData();
-        List messages = (List) extraData.get(PaxosMessage.EXTRA_MESSAGES);
+        Map<Integer, Object> extraData = m.getExtraData();
+        List<PaxosMessage> messages = 
+            (List) extraData.get(PaxosMessage.EXTRA_MESSAGES);
         assertEquals(1, messages.size());
-        m = (PaxosMessage) messages.get(0);
+        m = messages.get(0);
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
         assertEquals(5, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());

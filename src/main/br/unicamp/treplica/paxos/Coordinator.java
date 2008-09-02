@@ -48,8 +48,8 @@ public class Coordinator {
     private int classicMajority;
     private int fastMajority;
     private int roundtrip;
-    private HashMap ballots;
-    private HashMap activationAnswers;
+    private HashMap<Long, CoordinatorBallot> ballots;
+    private HashMap<Integer, PaxosMessage> activationAnswers;
     private long activationTimestamp;
     private boolean useFast;
     
@@ -151,8 +151,7 @@ public class Coordinator {
                         decreeNumber, null, null, ledger.read(decreeNumber));
             secretary.queueMessage(reply);
         } else {
-            CoordinatorBallot ballot = 
-                (CoordinatorBallot) ballots.get(new Long(decreeNumber));
+            CoordinatorBallot ballot = ballots.get(new Long(decreeNumber));
             if (ballot == null) {
                 if (ledger.getInactiveLastTried().isFast()) {
                     startCompleteBallot(decreeNumber, message.getProposal());
@@ -217,8 +216,7 @@ public class Coordinator {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         if (ballotNumber.equals(message.getBallotNumber())) {
-            CoordinatorBallot ballot = 
-                (CoordinatorBallot) ballots.get(new Long(decreeNumber));
+            CoordinatorBallot ballot = ballots.get(new Long(decreeNumber));
             if (ballot != null &&
                 ballot.getState() == CoordinatorBallot.WAITING_LAST_VOTE) {
                 ballot.registerLastVote(message.getSender(), message.getVote());
@@ -265,12 +263,13 @@ public class Coordinator {
     private void processMessages() {
         Ledger ledger = secretary.getLedger();
         long lastUsedDecree = Ledger.FIRST_COUNTER - 1;
-        for (Iterator i = activationAnswers.entrySet().iterator(); i.hasNext(); ) {
-            Map.Entry entry = (Entry) i.next();
-            List messages = (List) ((PaxosMessage) entry.getValue()).
+        for (Iterator<Entry<Integer, PaxosMessage>> i =
+                activationAnswers.entrySet().iterator(); i.hasNext(); ) {
+            Entry<Integer, PaxosMessage> entry = i.next();
+            List<PaxosMessage> messages = (List<PaxosMessage>) entry.getValue().
                 getExtraData().get(PaxosMessage.EXTRA_MESSAGES);
-            for (Iterator j = messages.iterator(); j.hasNext(); ) {
-                PaxosMessage message = (PaxosMessage) j.next();
+            for (Iterator<PaxosMessage> j = messages.iterator(); j.hasNext(); ) {
+                PaxosMessage message = j.next();
                 long decreeNumber = message.getDecreeNumber();
                 if (decreeNumber > lastUsedDecree) {
                     lastUsedDecree = decreeNumber;
@@ -312,8 +311,7 @@ public class Coordinator {
      * @param decreeNumber the decree number of the ballot.
      */
     private void createBallotIfNecessary(long decreeNumber) {
-        CoordinatorBallot ballot = 
-            (CoordinatorBallot) ballots.get(new Long(decreeNumber));
+        CoordinatorBallot ballot = ballots.get(new Long(decreeNumber));
         if (ballot == null) {
             ballot = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE);
             ballots.put(new Long(decreeNumber), ballot);
@@ -358,8 +356,8 @@ public class Coordinator {
     private void startActivation() {
         Ledger ledger = secretary.getLedger();
         if ((System.currentTimeMillis() - activationTimestamp) > roundtrip) {
-            ballots = new HashMap();
-            activationAnswers = new HashMap();
+            ballots = new HashMap<Long, CoordinatorBallot>();
+            activationAnswers = new HashMap<Integer, PaxosMessage>();
             BallotNumber ballot = useFast ?
                                   ledger.generateNextFastBallotNumber() : 
                                   ledger.generateNextClassicBallotNumber();
@@ -387,10 +385,11 @@ public class Coordinator {
     private void restartBallots() {
         Ledger ledger = secretary.getLedger();
         long now = System.currentTimeMillis();
-        for (Iterator i = ballots.entrySet().iterator(); i.hasNext(); ) {
-            Map.Entry entry = (Entry) i.next();
-            long decreeNumber = ((Long) entry.getKey()).longValue();
-            CoordinatorBallot ballot = (CoordinatorBallot) entry.getValue();
+        for (Iterator<Entry<Long,CoordinatorBallot>> i =
+                ballots.entrySet().iterator(); i.hasNext(); ) {
+            Entry<Long,CoordinatorBallot> entry = i.next();
+            long decreeNumber = entry.getKey().longValue();
+            CoordinatorBallot ballot = entry.getValue();
             if (ledger.isDecided(decreeNumber)) {
                 i.remove();
             } else if ((now - ballot.getTimestamp()) > roundtrip) {

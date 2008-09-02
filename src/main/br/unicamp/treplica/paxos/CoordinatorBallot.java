@@ -38,10 +38,10 @@ public class CoordinatorBallot {
     
     private int state;
     private long timestamp;
-    private HashSet lastVoteQuorum;
+    private HashSet<Integer> lastVoteQuorum;
     private BallotNumber winningBallot;
     private int winningBallotMostVoted;
-    private HashMap votes;
+    private HashMap<Proposal, HashSet<Integer>> votes;
     private Proposal winningProposal;
    
     /**
@@ -62,7 +62,7 @@ public class CoordinatorBallot {
      */
     public CoordinatorBallot(int state, Proposal winningProposal) {
         this.state = state;
-        lastVoteQuorum = new HashSet();
+        lastVoteQuorum = new HashSet<Integer>();
         winningBallot = null;
         winningBallotMostVoted = 0;
         votes = null;
@@ -135,13 +135,13 @@ public class CoordinatorBallot {
                 && (winningBallot == null 
                     || winningBallot.compareTo(vote.getBallotNumber()) < 0)) {
                 winningBallot = vote.getBallotNumber();
-                votes = new HashMap();
+                votes = new HashMap<Proposal, HashSet<Integer>>();
                 winningBallotMostVoted = 0;
             }
             if (vote != null && vote.getBallotNumber().equals(winningBallot)) {
-                HashSet quorum = (HashSet) votes.get(vote.getProposal());
+                HashSet<Integer> quorum = votes.get(vote.getProposal());
                 if (quorum == null) {
-                    quorum = new HashSet();
+                    quorum = new HashSet<Integer>();
                     votes.put(vote.getProposal(), quorum);
                 }
                 quorum.add(process);

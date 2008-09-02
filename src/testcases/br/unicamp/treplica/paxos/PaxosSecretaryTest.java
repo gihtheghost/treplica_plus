@@ -41,14 +41,14 @@ import br.unicamp.treplica.paxos.ledger.SetInactiveNextBallot;
 public class PaxosSecretaryTest extends TestCase {
 
     private TestTransport t;
-    private LinkedList q;
+    private LinkedList<Delivery> q;
     private TestChangeLog log;
     private Secretary s;
 
     @Override
     protected void setUp() throws Exception {
         t = new TestTransport();
-        q = new LinkedList();
+        q = new LinkedList<Delivery>();
         log = new TestChangeLog();
         s = new Secretary(log, t, q);
         s.bind(10, new TestStateManager());

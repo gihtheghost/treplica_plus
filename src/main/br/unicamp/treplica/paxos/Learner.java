@@ -24,8 +24,8 @@ package br.unicamp.treplica.paxos;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
-import java.util.Map;
 import java.util.Random;
+import java.util.Map.Entry;
 
 import br.unicamp.treplica.common.LRUHashMap;
 import br.unicamp.treplica.paxos.ledger.Ledger;
@@ -43,13 +43,13 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
 public class Learner {
     
     private Secretary secretary;
-    private LinkedList pendingMessages;
-    private HashMap pendingProposals;
+    private LinkedList<byte[]> pendingMessages;
+    private HashMap<Long, Proposal> pendingProposals;
     private int proposalWindowSize;
     private int proposalMaxSize;
     private Random random;
-    private HashMap pendingBallots;
-    private LRUHashMap knownProposals;
+    private HashMap<Long, HashMap<BallotNumber, LearnerBallot>> pendingBallots;
+    private LRUHashMap<Proposal, Proposal> knownProposals;
     private int knownProposalsMaxSize;
     private long nextToDeliver;
     private int maxProcesses;
@@ -79,14 +79,14 @@ public class Learner {
     public Learner(Secretary secretary, int maxProcesses, int classicMajority,
             int fastMajority, int timeToPass, long nextToDeliver) {
         this.secretary = secretary;
-        pendingMessages = new LinkedList();
-        pendingProposals = new HashMap();
+        pendingMessages = new LinkedList<byte[]>();
+        pendingProposals = new HashMap<Long, Proposal>();
         proposalWindowSize = 2;
         proposalMaxSize = 10000;
         random = new Random();
-        pendingBallots = new HashMap();
+        pendingBallots = new HashMap<Long, HashMap<BallotNumber, LearnerBallot>>();
         knownProposalsMaxSize = proposalWindowSize * fastMajority * 2;
-        knownProposals = new LRUHashMap(knownProposalsMaxSize);
+        knownProposals = new LRUHashMap<Proposal, Proposal>(knownProposalsMaxSize);
         this.nextToDeliver = nextToDeliver;
         this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
@@ -161,15 +161,14 @@ public class Learner {
             if (message.getProposal() != null && proposal == null) {
                 return;
             }
-            HashMap pendingBallotsForDecree = 
-                (HashMap) pendingBallots.get(new Long(decreeNumber));
+            HashMap<BallotNumber, LearnerBallot> pendingBallotsForDecree = 
+                pendingBallots.get(new Long(decreeNumber));
             if (pendingBallotsForDecree == null) {
-                pendingBallotsForDecree = new HashMap();
+                pendingBallotsForDecree = new HashMap<BallotNumber, LearnerBallot>();
                 pendingBallots.put(new Long(decreeNumber), pendingBallotsForDecree);
             }
             BallotNumber ballotNumber = message.getBallotNumber();
-            LearnerBallot ballot = (LearnerBallot)
-                pendingBallotsForDecree.get(ballotNumber);
+            LearnerBallot ballot = pendingBallotsForDecree.get(ballotNumber);
             if (ballot == null) {
                 ballot = new LearnerBallot();
                 pendingBallotsForDecree.put(ballotNumber, ballot);
@@ -185,7 +184,7 @@ public class Learner {
                      ballot.getWinningQuorum()) < fastMajority &&
                      pendingProposals.containsKey(new Long(decreeNumber))) {
                     Proposal pending =
-                        (Proposal) pendingProposals.get(new Long(decreeNumber));
+                        pendingProposals.get(new Long(decreeNumber));
                     PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
                             PaxosMessage.PASS, decreeNumber, null, null, pending);
                     secretary.queueMessage(reply);
@@ -206,7 +205,7 @@ public class Learner {
         if (reference == null) {
             return null;
         }
-        return (Proposal) knownProposals.get(reference);
+        return knownProposals.get(reference);
     }
 
     /**
@@ -263,14 +262,14 @@ public class Learner {
                pendingMessages.size() > 0) {
             int messagesInProposal = 0;
             int messagesSize = 0;
-            for (Iterator i = pendingMessages.iterator(); 
+            for (Iterator<byte[]> i = pendingMessages.iterator(); 
                  messagesSize <= proposalMaxSize && i.hasNext(); ) {
-                messagesSize += ((byte[]) i.next()).length;
+                messagesSize += i.next().length;
                 messagesInProposal++;
             }
             byte[][] messages = new byte[messagesInProposal][];
             for (int i = 0; i < messagesInProposal; i++) {
-                messages[i] = (byte[]) pendingMessages.removeFirst();
+                messages[i] = pendingMessages.removeFirst();
             }
             Proposal proposal = new Proposal(random.nextInt(), messages);
             addPending(proposal, nextDecree);
@@ -331,7 +330,7 @@ public class Learner {
      */
     private void removePending(long decreeNumber, Proposal proposal) {
         Proposal pendingProposal =
-            (Proposal) pendingProposals.remove(new Long(decreeNumber));
+            pendingProposals.remove(new Long(decreeNumber));
         if (pendingProposal != null && ! pendingProposal.equals(proposal)) {
             addPending(pendingProposal, findNextDecree());
         }
@@ -393,10 +392,11 @@ public class Learner {
      * proposals. <p>
      */
     private void retryProposals() {
-        for (Iterator i = pendingProposals.entrySet().iterator(); i.hasNext(); ) {
-            Map.Entry entry = (Map.Entry) i.next();
-            long decreeNumber = ((Long) entry.getKey()).longValue();
-            Proposal proposal = (Proposal) entry.getValue();
+        for (Iterator<Entry<Long, Proposal>> i = 
+                pendingProposals.entrySet().iterator(); i.hasNext();) {
+            Entry<Long, Proposal> entry = i.next();
+            long decreeNumber = entry.getKey().longValue();
+            Proposal proposal = entry.getValue();
             PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
                     PaxosMessage.PASS, decreeNumber, null, null, proposal);
             secretary.queueMessage(message);

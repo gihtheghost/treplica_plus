@@ -28,7 +28,7 @@ import java.io.Serializable;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class BallotNumber implements Serializable, Comparable {
+public class BallotNumber implements Serializable, Comparable<BallotNumber> {
     private static final long serialVersionUID = 538217829319657113L;
 
     private int paxosId;
@@ -111,8 +111,7 @@ public class BallotNumber implements Serializable, Comparable {
     /* (non-Javadoc)
      * @see Comparable#compareTo(Object)
      */
-    public int compareTo(Object o) {
-        BallotNumber ballot = (BallotNumber) o;
+    public int compareTo(BallotNumber ballot) {
         if (counter > ballot.counter) {
             return 1;
         } else if (counter < ballot.counter) {

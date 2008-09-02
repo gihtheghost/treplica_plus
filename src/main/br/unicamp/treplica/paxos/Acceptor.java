@@ -127,7 +127,7 @@ public class Acceptor {
         if (nextBallotInactive == null ||
             nextBallotInactive.compareTo(message.getBallotNumber()) < 0) {
             ledger.setInactiveNextBallot(message.getBallotNumber());
-            ArrayList messages = new ArrayList();
+            ArrayList<PaxosMessage> messages = new ArrayList<PaxosMessage>();
             for (long i = firstDecree; i <= ledger.lastActiveDecree(); i++) {
                 if (ledger.isDecided(i)) {
                     PaxosMessage reply =
@@ -143,7 +143,7 @@ public class Acceptor {
                     }
                 }
             }
-            HashMap extraData = new HashMap();
+            HashMap<Integer, Object> extraData = new HashMap<Integer, Object>();
             extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
             PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
                     PaxosMessage.LAST_VOTE_INACTIVE, Ledger.NULL_COUNTER,
