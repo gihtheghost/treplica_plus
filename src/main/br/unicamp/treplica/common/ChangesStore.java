@@ -69,12 +69,11 @@ public class ChangesStore {
     public void writeChange(long changeBlockId, Serializable change) {
         LinkedList<Serializable> changesLog = null;
 
-        Long longChangeId = new Long(changeBlockId);
-        if (changes.containsKey(longChangeId)) {
-            changesLog = changes.get(longChangeId);
+        if (changes.containsKey(changeBlockId)) {
+            changesLog = changes.get(changeBlockId);
         } else {
             changesLog = new LinkedList<Serializable>();
-            changes.put(longChangeId, changesLog);
+            changes.put(changeBlockId, changesLog);
         }
 
         changesLog.add(change);
@@ -94,10 +93,8 @@ public class ChangesStore {
 
         LinkedList<Serializable> auxChanges = null;
 
-        Long longChangeId = new Long(changeBlockId);
-
-        if (changes.containsKey(longChangeId)) {
-            auxChanges = changes.get(longChangeId);
+        if (changes.containsKey(changeBlockId)) {
+            auxChanges = changes.get(changeBlockId);
         }
 
         return auxChanges;
@@ -106,9 +103,8 @@ public class ChangesStore {
     public void deleteChanges(long changeBlockId)
             throws NoSuchElementException {
 
-        Long longChangeId = new Long(changeBlockId);
-        if (changes.containsKey(longChangeId)) {
-            changes.remove(longChangeId);
+        if (changes.containsKey(changeBlockId)) {
+            changes.remove(changeBlockId);
         } else {
             throw new NoSuchElementException();
         }

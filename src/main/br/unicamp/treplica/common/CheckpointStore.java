@@ -107,12 +107,11 @@ public class CheckpointStore {
         Iterator<Long> i = checkpointIds.iterator();
 
         long sentinelId = -1;
-        Long checkpointId = null;
 
         while (i.hasNext()) {
-            checkpointId = i.next();
-            if (checkpointId.longValue() > sentinelId)
-                sentinelId = checkpointId.longValue();
+            long checkpointId = i.next();
+            if (checkpointId > sentinelId)
+                sentinelId = checkpointId;
         }
 
         previousCheckpoint = checkpoints.get(sentinelId);
@@ -131,12 +130,11 @@ public class CheckpointStore {
         Iterator<Long> i = checkpointIds.iterator();
 
         long sentinelId = -1;
-        Long checkpointId = null;
 
         while (i.hasNext()) {
-            checkpointId = i.next();
-            if (checkpointId.longValue() > sentinelId) {
-                sentinelId = checkpointId.longValue();
+            long checkpointId = i.next();
+            if (checkpointId > sentinelId) {
+                sentinelId = checkpointId;
             }
         }
 

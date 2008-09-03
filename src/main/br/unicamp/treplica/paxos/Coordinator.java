@@ -149,7 +149,7 @@ public class Coordinator {
                         decreeNumber, null, null, ledger.read(decreeNumber));
             secretary.queueMessage(reply);
         } else {
-            CoordinatorBallot ballot = ballots.get(new Long(decreeNumber));
+            CoordinatorBallot ballot = ballots.get(decreeNumber);
             if (ballot == null) {
                 if (ledger.getInactiveLastTried().isFast()) {
                     startCompleteBallot(decreeNumber, message.getProposal());
@@ -173,7 +173,7 @@ public class Coordinator {
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         CoordinatorBallot ballot = 
             new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS, proposal);
-        ballots.put(new Long(decreeNumber), ballot);
+        ballots.put(decreeNumber, ballot);
         PaxosMessage reply =
             new PaxosMessage(secretary.getPaxosId(), PaxosMessage.BEGIN_BALLOT,
                     decreeNumber, ballotNumber, null, proposal);
@@ -195,7 +195,7 @@ public class Coordinator {
         ledger.setLastTried(decreeNumber, ballotNumber);
         CoordinatorBallot ballot =
             new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, proposal);
-        ballots.put(new Long(decreeNumber), ballot);
+        ballots.put(decreeNumber, ballot);
         PaxosMessage reply =
             new PaxosMessage(secretary.getPaxosId(), PaxosMessage.NEXT_BALLOT,
                     decreeNumber, ballotNumber, null, null);
@@ -214,7 +214,7 @@ public class Coordinator {
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         if (ballotNumber.equals(message.getBallotNumber())) {
-            CoordinatorBallot ballot = ballots.get(new Long(decreeNumber));
+            CoordinatorBallot ballot = ballots.get(decreeNumber);
             if (ballot != null &&
                 ballot.getState() == CoordinatorBallot.WAITING_LAST_VOTE) {
                 ballot.registerLastVote(message.getSender(), message.getVote());
@@ -274,7 +274,7 @@ public class Coordinator {
                     if (!ledger.isDecided(decreeNumber)) {
                         ledger.write(decreeNumber, messages[j].getProposal());
                     }
-                    ballots.remove(new Long(decreeNumber));
+                    ballots.remove(decreeNumber);
                 } else if (messages[j].getType() == PaxosMessage.LAST_VOTE) {
                     createBallotIfNecessary(decreeNumber);
                     processLastVote(messages[j]);
@@ -307,10 +307,10 @@ public class Coordinator {
      * @param decreeNumber the decree number of the ballot.
      */
     private void createBallotIfNecessary(long decreeNumber) {
-        CoordinatorBallot ballot = ballots.get(new Long(decreeNumber));
+        CoordinatorBallot ballot = ballots.get(decreeNumber);
         if (ballot == null) {
             ballot = new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE);
-            ballots.put(new Long(decreeNumber), ballot);
+            ballots.put(decreeNumber, ballot);
         }
     }
 

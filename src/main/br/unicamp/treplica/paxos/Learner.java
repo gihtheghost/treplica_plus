@@ -162,10 +162,10 @@ public class Learner {
                 return;
             }
             HashMap<BallotNumber, LearnerBallot> pendingBallotsForDecree = 
-                pendingBallots.get(new Long(decreeNumber));
+                pendingBallots.get(decreeNumber);
             if (pendingBallotsForDecree == null) {
                 pendingBallotsForDecree = new HashMap<BallotNumber, LearnerBallot>();
-                pendingBallots.put(new Long(decreeNumber), pendingBallotsForDecree);
+                pendingBallots.put(decreeNumber, pendingBallotsForDecree);
             }
             BallotNumber ballotNumber = message.getBallotNumber();
             LearnerBallot ballot = pendingBallotsForDecree.get(ballotNumber);
@@ -182,9 +182,9 @@ public class Learner {
             } else if (ballotNumber.isFast()) { /* Collision detection */
                 if ((maxProcesses - ballot.receivedVotes() +
                      ballot.getWinningQuorum()) < fastMajority &&
-                     pendingProposals.containsKey(new Long(decreeNumber))) {
+                     pendingProposals.containsKey(decreeNumber)) {
                     Proposal pending =
-                        pendingProposals.get(new Long(decreeNumber));
+                        pendingProposals.get(decreeNumber);
                     PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
                             PaxosMessage.PASS, decreeNumber, null, null, pending);
                     secretary.queueMessage(reply);
@@ -287,7 +287,7 @@ public class Learner {
     private long findNextDecree() {
         Ledger ledger = secretary.getLedger();
         long nextDecree = ledger.lastActiveDecree() + 1;
-        while (pendingProposals.containsKey(new Long(nextDecree))) {
+        while (pendingProposals.containsKey(nextDecree)) {
             nextDecree++;
         }
         return nextDecree;
@@ -303,7 +303,7 @@ public class Learner {
      */
     private void addPending(Proposal proposal, long nextDecree) {
         Ledger ledger = secretary.getLedger();
-        pendingProposals.put(new Long(nextDecree), proposal);
+        pendingProposals.put(nextDecree, proposal);
         PaxosMessage request;
         BallotNumber inactiveNextBallot = ledger.getInactiveNextBallot();
         if (any != null && (any.getDecreeNumber() <= nextDecree) &&
@@ -330,11 +330,11 @@ public class Learner {
      */
     private void removePending(long decreeNumber, Proposal proposal) {
         Proposal pendingProposal =
-            pendingProposals.remove(new Long(decreeNumber));
+            pendingProposals.remove(decreeNumber);
         if (pendingProposal != null && ! pendingProposal.equals(proposal)) {
             addPending(pendingProposal, findNextDecree());
         }
-        pendingBallots.remove(new Long(nextToDeliver));
+        pendingBallots.remove(nextToDeliver);
         processMessageWindow();
     }
     
@@ -379,7 +379,7 @@ public class Learner {
         Ledger ledger = secretary.getLedger();
         for (long i = nextToDeliver; i < ledger.lastDecidedDecree(); i++) {
             if (!ledger.isDecided(i) && 
-                !pendingProposals.containsKey(new Long(i))) {
+                !pendingProposals.containsKey(i)) {
                 PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
                         PaxosMessage.PASS, i, null, null, null);
                 secretary.queueMessage(message);
