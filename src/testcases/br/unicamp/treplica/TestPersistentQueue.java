@@ -33,8 +33,8 @@ import java.util.LinkedList;
 public class TestPersistentQueue implements PersistentQueue {
 
     private Serializable initialState;
-    private LinkedList initialQueue;
-    private LinkedList queue;
+    private LinkedList<Serializable> initialQueue;
+    private LinkedList<Serializable> queue;
     
     /**
      * Creates a new test persistent queue with previous state and
@@ -43,7 +43,8 @@ public class TestPersistentQueue implements PersistentQueue {
      * @param state the initial state.
      * @param messages a list of queued messages after the initial state.
      */
-    public TestPersistentQueue(Serializable state, LinkedList messages) {
+    public TestPersistentQueue(Serializable state, 
+            LinkedList<Serializable> messages) {
         initialState = state;
         initialQueue = messages;
         queue = null;
@@ -53,7 +54,7 @@ public class TestPersistentQueue implements PersistentQueue {
      * Creates a new empty test persistent queue with no previous state. <p> 
      */
     public TestPersistentQueue() {
-        this(null, new LinkedList());
+        this(null, new LinkedList<Serializable>());
     }
     
     /* (non-Javadoc)
@@ -66,7 +67,7 @@ public class TestPersistentQueue implements PersistentQueue {
         } else {
             manager.restoreCheckpoint(initialState);
         }
-        queue = new LinkedList(initialQueue);
+        queue = new LinkedList<Serializable>(initialQueue);
     }
     
     /* (non-Javadoc)
@@ -89,7 +90,7 @@ public class TestPersistentQueue implements PersistentQueue {
             } catch (InterruptedException e) {
             }
         }
-        return (Serializable) queue.removeFirst();
+        return queue.removeFirst();
     }
 
     /**

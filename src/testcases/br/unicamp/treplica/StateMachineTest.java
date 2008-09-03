@@ -46,7 +46,7 @@ public class StateMachineTest extends TestCase {
 
     public void testRecovery() throws TreplicaException {
         StringBuilder oldState = new StringBuilder("ab");
-        LinkedList messages = new LinkedList();
+        LinkedList<Serializable> messages = new LinkedList<Serializable>();
         messages.addLast(new SMMessage(200, new AppendAction("c")));
         messages.addLast(new SMMessage(201, new AppendAction("d")));
         TestPersistentQueue queue = new TestPersistentQueue(oldState, messages);

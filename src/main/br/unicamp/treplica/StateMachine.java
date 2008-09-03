@@ -49,7 +49,7 @@ public class StateMachine implements Runnable, StateManager {
     private PersistentQueue queue;
     private Serializable state;
     private Random random;
-    private HashMap waiting;
+    private HashMap<Integer, Object> waiting;
     
     /**
      * Creates a new state machine. If there isn't any previous
@@ -70,7 +70,7 @@ public class StateMachine implements Runnable, StateManager {
         this.state = state;
         this.queue.bind(this);
         random = new Random();
-        waiting = new HashMap();
+        waiting = new HashMap<Integer, Object>();
         Thread receiver = 
             new Thread(this, "StateMachine Receiver Thread");
         receiver.setDaemon(true);
@@ -171,7 +171,7 @@ public class StateMachine implements Runnable, StateManager {
      * @return the created monitor.
      */
     private Object createMonitor(int counter) {
-        Boolean monitor = new Boolean(true);
+        Object monitor = new Object();
         synchronized (waiting) {
             waiting.put(counter, monitor);
         }
