@@ -21,8 +21,6 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
-import java.util.LinkedList;
-
 import junit.framework.TestCase;
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
@@ -40,36 +38,36 @@ public class PaxosLoggingLedgerTest extends TestCase {
     public void testFlushLog1() {
         BallotNumber b = new BallotNumber(1, 23);
         
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(0, log.size());
+        LedgerChange[] log = l.flushLog();
+        assertEquals(0, log.length);
         l.setInactiveLastTried(b);
         l.setLastTried(0, b);
         log = l.flushLog();
-        assertEquals(2, log.size());
+        assertEquals(2, log.length);
         log = l.flushLog();
-        assertEquals(0, log.size());
+        assertEquals(0, log.length);
     }
 
     public void testFlushLog2() {
         BallotNumber b = new BallotNumber(1, 23);
         
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(0, log.size());
+        LedgerChange[] log = l.flushLog();
+        assertEquals(0, log.length);
         l.setInactiveLastTried(b);
         log = l.flushLog();
-        assertEquals(1, log.size());
+        assertEquals(1, log.length);
         l.setLastTried(0, b);
         log = l.flushLog();
-        assertEquals(1, log.size());
+        assertEquals(1, log.length);
         log = l.flushLog();
-        assertEquals(0, log.size());
+        assertEquals(0, log.length);
     }
 
     public void testReplayLog() {
         BallotNumber b = new BallotNumber(1, 23);
         l.setInactiveLastTried(b);
         l.setLastTried(0, b);
-        LinkedList<LedgerChange> log = l.flushLog();
+        LedgerChange[] log = l.flushLog();
         
         LoggingLedger copy = new LoggingLedger(1);
         copy.replayLog(log);
@@ -88,11 +86,11 @@ public class PaxosLoggingLedgerTest extends TestCase {
         assertTrue(b1.compareTo(b2) < 0);
         assertTrue(b2.compareTo(b3) < 0);
         
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(3, log.size());
-        assertTrue(log.removeFirst() instanceof GenerateNextClassicBallotNumber);
-        assertTrue(log.removeFirst() instanceof GenerateNextClassicBallotNumber);
-        assertTrue(log.removeFirst() instanceof GenerateNextFastBallotNumber);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(3, log.length);
+        assertTrue(log[0] instanceof GenerateNextClassicBallotNumber);
+        assertTrue(log[1] instanceof GenerateNextClassicBallotNumber);
+        assertTrue(log[2] instanceof GenerateNextFastBallotNumber);
     }
     
     public void testGenerateBallotWithReference() {
@@ -104,12 +102,12 @@ public class PaxosLoggingLedgerTest extends TestCase {
         l.ensureHigherBallotNumber(b2);
         assertTrue(b2.compareTo(l.generateNextClassicBallotNumber()) < 0);
         
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(4, log.size());
-        assertTrue(log.removeFirst() instanceof EnsureHigherBallotNumber);
-        assertTrue(log.removeFirst() instanceof GenerateNextClassicBallotNumber);
-        assertTrue(log.removeFirst() instanceof EnsureHigherBallotNumber);
-        assertTrue(log.removeFirst() instanceof GenerateNextClassicBallotNumber);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(4, log.length);
+        assertTrue(log[0] instanceof EnsureHigherBallotNumber);
+        assertTrue(log[1] instanceof GenerateNextClassicBallotNumber);
+        assertTrue(log[2] instanceof EnsureHigherBallotNumber);
+        assertTrue(log[3] instanceof GenerateNextClassicBallotNumber);
     }
 
     public void testLastTried() {
@@ -122,10 +120,10 @@ public class PaxosLoggingLedgerTest extends TestCase {
         assertEquals(b2, l.getLastTried(1));
         assertNull(l.getLastTried(3));
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(2, log.size());
-        assertTrue(log.removeFirst() instanceof SetLastTried);
-        assertTrue(log.removeFirst() instanceof SetLastTried);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(2, log.length);
+        assertTrue(log[0] instanceof SetLastTried);
+        assertTrue(log[1] instanceof SetLastTried);
     }
     
     public void testInactiveLastTried() {
@@ -143,11 +141,11 @@ public class PaxosLoggingLedgerTest extends TestCase {
         assertEquals(b2, l.getLastTried(2));
         assertEquals(b2, l.getLastTried(3));
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(3, log.size());
-        assertTrue(log.removeFirst() instanceof SetInactiveLastTried);
-        assertTrue(log.removeFirst() instanceof SetLastTried);
-        assertTrue(log.removeFirst() instanceof SetInactiveLastTried);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(3, log.length);
+        assertTrue(log[0] instanceof SetInactiveLastTried);
+        assertTrue(log[1] instanceof SetLastTried);
+        assertTrue(log[2] instanceof SetInactiveLastTried);
     }
     
     public void testNextBallot() {
@@ -160,10 +158,10 @@ public class PaxosLoggingLedgerTest extends TestCase {
         assertEquals(b2, l.getNextBallot(1));
         assertNull(l.getNextBallot(3));
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(2, log.size());
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(2, log.length);
+        assertTrue(log[0] instanceof SetNextBallot);
+        assertTrue(log[1] instanceof SetNextBallot);
     }
     
     public void testInactiveNextBallot() {
@@ -181,11 +179,11 @@ public class PaxosLoggingLedgerTest extends TestCase {
         assertEquals(b2, l.getNextBallot(2));
         assertEquals(b2, l.getNextBallot(3));
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(3, log.size());
-        assertTrue(log.removeFirst() instanceof SetInactiveNextBallot);
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
-        assertTrue(log.removeFirst() instanceof SetInactiveNextBallot);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(3, log.length);
+        assertTrue(log[0] instanceof SetInactiveNextBallot);
+        assertTrue(log[1] instanceof SetNextBallot);
+        assertTrue(log[2] instanceof SetInactiveNextBallot);
     }
 
     public void testPrevVote() {
@@ -199,10 +197,10 @@ public class PaxosLoggingLedgerTest extends TestCase {
         assertEquals(v2, l.getPrevVote(1));
         assertNull(l.getPrevVote(2));
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(2, log.size());
-        assertTrue(log.removeFirst() instanceof SetPrevVote);
-        assertTrue(log.removeFirst() instanceof SetPrevVote);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(2, log.length);
+        assertTrue(log[0] instanceof SetPrevVote);
+        assertTrue(log[1] instanceof SetPrevVote);
     }
     
     public void testReadWrite() {
@@ -218,11 +216,11 @@ public class PaxosLoggingLedgerTest extends TestCase {
         assertNull(l.read(0));
         assertNull(l.read(3));
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(3, log.size());
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof Write);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(3, log.length);
+        assertTrue(log[0] instanceof Write);
+        assertTrue(log[1] instanceof Write);
+        assertTrue(log[2] instanceof Write);
     }
 
     public void testActive() {
@@ -232,10 +230,10 @@ public class PaxosLoggingLedgerTest extends TestCase {
         l.setNextBallot(1, null);
         assertTrue(l.isActive(1));
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(2, log.size());
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(2, log.length);
+        assertTrue(log[0] instanceof SetNextBallot);
+        assertTrue(log[1] instanceof SetNextBallot);
     }
 
     public void testDecided() {
@@ -249,11 +247,11 @@ public class PaxosLoggingLedgerTest extends TestCase {
         l.write(2, null);
         assertTrue(l.isDecided(2));
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(3, log.size());
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
-        assertTrue(log.removeFirst() instanceof Write);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(3, log.length);
+        assertTrue(log[0] instanceof Write);
+        assertTrue(log[1] instanceof SetNextBallot);
+        assertTrue(log[2] instanceof Write);
     }
 
     public void testLastActive() {
@@ -276,13 +274,13 @@ public class PaxosLoggingLedgerTest extends TestCase {
         l.getPrevVote(23);
         assertEquals(8, l.lastActiveDecree());
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(5, log.size());
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof SetLastTried);
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof SetPrevVote);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(5, log.length);
+        assertTrue(log[0] instanceof SetNextBallot);
+        assertTrue(log[1] instanceof Write);
+        assertTrue(log[2] instanceof SetLastTried);
+        assertTrue(log[3] instanceof Write);
+        assertTrue(log[4] instanceof SetPrevVote);
     }
     
     public void testFirstUndecidedDecree() {
@@ -298,12 +296,12 @@ public class PaxosLoggingLedgerTest extends TestCase {
         l.write(Ledger.FIRST_COUNTER + 1, p);
         assertEquals(Ledger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(4, log.size());
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof Write);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(4, log.length);
+        assertTrue(log[0] instanceof SetNextBallot);
+        assertTrue(log[1] instanceof Write);
+        assertTrue(log[2] instanceof Write);
+        assertTrue(log[3] instanceof Write);
     }
     
     public void testLastDecidedDecree() {
@@ -319,11 +317,11 @@ public class PaxosLoggingLedgerTest extends TestCase {
         l.write(Ledger.FIRST_COUNTER + 4, p);
         assertEquals(Ledger.FIRST_COUNTER + 4, l.lastDecidedDecree());
 
-        LinkedList<LedgerChange> log = l.flushLog();
-        assertEquals(4, log.size());
-        assertTrue(log.removeFirst() instanceof SetNextBallot);
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof Write);
-        assertTrue(log.removeFirst() instanceof Write);
+        LedgerChange[] log = l.flushLog();
+        assertEquals(4, log.length);
+        assertTrue(log[0] instanceof SetNextBallot);
+        assertTrue(log[1] instanceof Write);
+        assertTrue(log[2] instanceof Write);
+        assertTrue(log[3] instanceof Write);
     }
 }

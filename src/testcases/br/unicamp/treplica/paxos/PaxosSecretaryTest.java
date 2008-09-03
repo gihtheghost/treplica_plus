@@ -22,7 +22,6 @@
 package br.unicamp.treplica.paxos;
 
 import java.util.LinkedList;
-import java.util.List;
 
 import junit.framework.TestCase;
 import br.unicamp.treplica.TestStateManager;
@@ -34,6 +33,7 @@ import br.unicamp.treplica.common.TestTransportId;
 import br.unicamp.treplica.paxos.ledger.GenerateNextClassicBallotNumber;
 import br.unicamp.treplica.paxos.ledger.GenerateNextFastBallotNumber;
 import br.unicamp.treplica.paxos.ledger.Ledger;
+import br.unicamp.treplica.paxos.ledger.LedgerChange;
 import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 import br.unicamp.treplica.paxos.ledger.SetInactiveLastTried;
 import br.unicamp.treplica.paxos.ledger.SetInactiveNextBallot;
@@ -132,10 +132,10 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
                 client.lastCheckpoint).getNextDecree());
         assertEquals(1, client.changes.size());
-        List changes = (List) client.changes.get(0);
-        assertEquals(2, changes.size());
-        assertTrue(changes.get(0) instanceof GenerateNextFastBallotNumber);
-        assertTrue(changes.get(1) instanceof SetInactiveLastTried);
+        LedgerChange[] changes = (LedgerChange[]) client.changes.get(0);
+        assertEquals(2, changes.length);
+        assertTrue(changes[0] instanceof GenerateNextFastBallotNumber);
+        assertTrue(changes[1] instanceof SetInactiveLastTried);
     }
     
     public void testLedger2() throws Exception {
@@ -154,14 +154,14 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
                 client.lastCheckpoint).getNextDecree());
         assertEquals(2, client.changes.size());
-        List changes = (List) client.changes.get(0);
-        assertEquals(2, changes.size());
-        assertTrue(changes.get(0) instanceof GenerateNextFastBallotNumber);
-        assertTrue(changes.get(1) instanceof SetInactiveLastTried);
-        changes = (List) client.changes.get(1);
-        assertEquals(2, changes.size());
-        assertTrue(changes.get(0) instanceof GenerateNextClassicBallotNumber);
-        assertTrue(changes.get(1) instanceof SetInactiveNextBallot);
+        LedgerChange[] changes = (LedgerChange[]) client.changes.get(0);
+        assertEquals(2, changes.length);
+        assertTrue(changes[0] instanceof GenerateNextFastBallotNumber);
+        assertTrue(changes[1] instanceof SetInactiveLastTried);
+        changes = (LedgerChange[]) client.changes.get(1);
+        assertEquals(2, changes.length);
+        assertTrue(changes[0] instanceof GenerateNextClassicBallotNumber);
+        assertTrue(changes[1] instanceof SetInactiveNextBallot);
     }
     
     public void testCheckpoint() throws Exception {
@@ -234,10 +234,10 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(2, ((PaxosCheckpoint) 
                 client.lastCheckpoint).getNextDecree());
         assertEquals(1, client.changes.size());
-        List changes = (List) client.changes.get(0);
-        assertEquals(2, changes.size());
-        assertTrue(changes.get(0) instanceof GenerateNextFastBallotNumber);
-        assertTrue(changes.get(1) instanceof SetInactiveLastTried);
+        LedgerChange[] changes = (LedgerChange[]) client.changes.get(0);
+        assertEquals(2, changes.length);
+        assertTrue(changes[0] instanceof GenerateNextFastBallotNumber);
+        assertTrue(changes[1] instanceof SetInactiveLastTried);
     }
     
     public void testRecoveryNoClientCheckpoint() throws Exception {

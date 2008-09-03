@@ -194,9 +194,9 @@ public class Secretary  {
                 flushedActionQueue.addLast(i.next());
             }
             actionQueue = new LinkedList<Action>();
-            for (Iterator<LedgerChange> i =
-                    ledger.flushLog().iterator(); i.hasNext(); ) {
-                flushedChangeQueue.addLast(i.next());
+            LedgerChange[] ledgerChanges = ledger.flushLog();
+            for (int i = 0; i < ledgerChanges.length; i++) {
+                flushedChangeQueue.addLast(ledgerChanges[i]);
             }
             flushedQueuesMonitor.notify();
         }
@@ -274,7 +274,9 @@ public class Secretary  {
         private void sync(List<LedgerChange> changes, LinkedList<Action> actions)
                 throws TreplicaIOException, TreplicaSerializationException {
             if (changes != null && changes.size() > 0) {
-                log.writeChange((Serializable) changes);
+                LedgerChange[] ledgerChanges = new LedgerChange[changes.size()];
+                ledgerChanges = changes.toArray(ledgerChanges);
+                log.writeChange(ledgerChanges);
             }
             if (actions != null) {
                 while (actions.size() > 0) {
@@ -379,7 +381,7 @@ public class Secretary  {
          * @see ChangeLogClient#processChange(Serializable)
          */
         public void processChange(Serializable change) {
-            ledger.replayLog((LinkedList) change);
+            ledger.replayLog((LedgerChange[]) change);
         }
 
         /* (non-Javadoc)

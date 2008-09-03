@@ -21,7 +21,6 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
-import java.util.Iterator;
 import java.util.LinkedList;
 
 import br.unicamp.treplica.paxos.BallotNumber;
@@ -55,8 +54,9 @@ public class LoggingLedger implements Ledger {
      * 
      * @return the current log of changes to this ledger.
      */
-    public LinkedList<LedgerChange> flushLog() {
-        LinkedList<LedgerChange> oldLog = log;
+    public LedgerChange[] flushLog() {
+        LedgerChange[] oldLog = new LedgerChange[log.size()];
+        oldLog = log.toArray(oldLog);
         log = new LinkedList<LedgerChange>();
         return oldLog;
     }
@@ -66,12 +66,11 @@ public class LoggingLedger implements Ledger {
      * replayed operations won't appear in the current log of changes of this
      * ledger.<p>
      * 
-     * @param changeLog a list of changes to be replayed.
+     * @param changeLog a log of changes to be replayed.
      */
-    public void replayLog(LinkedList<LedgerChange> changeLog) {
-        for (Iterator<LedgerChange> i = changeLog.iterator(); i.hasNext(); ) {
-            LedgerChange change = i.next();
-            change.executeOnLedger(ledger);
+    public void replayLog(LedgerChange[] changeLog) {
+        for (int i = 0; i < changeLog.length; i++) {
+            changeLog[i].executeOnLedger(ledger);
         }
     }
     
