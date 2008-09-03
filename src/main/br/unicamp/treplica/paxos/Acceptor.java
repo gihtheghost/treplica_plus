@@ -22,7 +22,6 @@
 package br.unicamp.treplica.paxos;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 
 import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
@@ -143,11 +142,11 @@ public class Acceptor {
                     }
                 }
             }
-            HashMap<Integer, Object> extraData = new HashMap<Integer, Object>();
-            extraData.put(PaxosMessage.EXTRA_MESSAGES, messages);
+            PaxosMessage[] extraMessages = new PaxosMessage[messages.size()];
+            extraMessages = messages.toArray(extraMessages);
             PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
                     PaxosMessage.LAST_VOTE_INACTIVE, Ledger.NULL_COUNTER,
-                    message.getBallotNumber(), null, null, extraData);
+                    message.getBallotNumber(), null, null, extraMessages);
             secretary.queueMessage(reply, sender);
         } else if (nextBallotInactive.getPaxosId() != 
                    message.getBallotNumber().getPaxosId()) {

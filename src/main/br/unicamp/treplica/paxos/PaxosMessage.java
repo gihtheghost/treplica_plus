@@ -22,7 +22,6 @@
 package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
-import java.util.Map;
 
 /**
  * This class implements all messages sent by the Paxos protocol. <p>
@@ -43,8 +42,6 @@ public class PaxosMessage implements Serializable {
     public static final int SUCCESS              = 8;
     public static final int LARGER_BALLOT        = 9;
     public static final int ANY                  = 10;
-    
-    public static final Integer EXTRA_MESSAGES = new Integer(0);
 
     private int sender;
     private int type;
@@ -52,10 +49,10 @@ public class PaxosMessage implements Serializable {
     private BallotNumber ballotNumber;
     private Vote vote;
     private Proposal proposal;
-    private Map<Integer, Object> extraData;
+    private PaxosMessage[] extraMessages;
    
     /**
-     * Creates a Paxos message with extra data. <p>
+     * Creates a Paxos message with extra messages. <p>
      * 
      * @param sender the Paxos id of this message sender.
      * @param type the type of this message.
@@ -63,22 +60,22 @@ public class PaxosMessage implements Serializable {
      * @param ballotNumber the ballot number, if applicable.
      * @param vote the vote, if applicable.
      * @param proposal the proposal, if applicable.
-     * @param extraData a map holding extra data, if applicable.
+     * @param extraMessages an array of extra messages, if applicable.
      */
     public PaxosMessage(int sender, int type, long decreeNumber, 
             BallotNumber ballotNumber, Vote vote, Proposal proposal,
-            Map<Integer, Object> extraData) {
+            PaxosMessage[] extraMessages) {
         this.sender = sender;
         this.type = type;
         this.decreeNumber = decreeNumber;
         this.ballotNumber = ballotNumber;
         this.vote = vote;
         this.proposal = proposal;
-        this.extraData = extraData;
+        this.extraMessages = extraMessages;
     }
 
     /**
-     * Creates a Paxos message without extra data. <p>
+     * Creates a Paxos message without extra messages. <p>
      * 
      * @param sender the Paxos id of this message sender.
      * @param type the type of this message.
@@ -150,13 +147,13 @@ public class PaxosMessage implements Serializable {
    }
 
    /**
-    * Returns the extra data, if applicable. <p>
+    * Returns the extra messages, if applicable. <p>
     * 
-    * @return a map holding extra data; <code>null</code> if this type of
-    *         message doesn't hold extra data.
+    * @return an array of extra messages; <code>null</code> if this type of
+    *         message doesn't hold extra messages.
     */
-    public Map<Integer, Object> getExtraData() {
-        return extraData;
+    public PaxosMessage[] getExtraMessages() {
+        return extraMessages;
     }
 
     /* (non-Javadoc)
@@ -166,7 +163,7 @@ public class PaxosMessage implements Serializable {
     public String toString() {
         return Integer.toHexString(sender) + ":" + type + ":" + decreeNumber
             + ":" + ballotNumber + ":" + vote + ":" + proposal + ":"
-            + extraData;
+            + extraMessages;
     }
 
 }

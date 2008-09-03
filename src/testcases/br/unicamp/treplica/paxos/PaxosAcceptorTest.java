@@ -21,9 +21,6 @@
 
 package br.unicamp.treplica.paxos;
 
-import java.util.List;
-import java.util.Map;
-
 import junit.framework.TestCase;
 import br.unicamp.treplica.TestStateManager;
 import br.unicamp.treplica.TreplicaException;
@@ -173,23 +170,21 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(b3, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
-        Map<Integer, Object> extraData = m.getExtraData();
-        List<PaxosMessage> messages =
-            (List<PaxosMessage>) extraData.get(PaxosMessage.EXTRA_MESSAGES);
-        assertEquals(3, messages.size());
-        m = messages.get(0);
+        PaxosMessage[] messages = m.getExtraMessages();
+        assertEquals(3, messages.length);
+        m = messages[0];
         assertEquals(PaxosMessage.SUCCESS, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertNull(m.getBallotNumber());
         assertNull(m.getVote());
         assertEquals(p1, m.getProposal());
-        m = messages.get(1);
+        m = messages[1];
         assertEquals(PaxosMessage.LAST_VOTE, m.getType());
         assertEquals(2, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
         assertEquals(v, m.getVote());
         assertNull(m.getProposal());
-        m = messages.get(2);
+        m = messages[2];
         assertEquals(PaxosMessage.LAST_VOTE, m.getType());
         assertEquals(3, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
@@ -207,13 +202,12 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(b4, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
-        extraData = m.getExtraData();
-        messages = (List) extraData.get(PaxosMessage.EXTRA_MESSAGES);
-        assertEquals(2, messages.size());
-        m = messages.get(0);
+        messages = m.getExtraMessages();
+        assertEquals(2, messages.length);
+        m = messages[0];
         assertEquals(PaxosMessage.LAST_VOTE, m.getType());
         assertEquals(2, m.getDecreeNumber());
-        m = messages.get(1);
+        m = messages[1];
         assertEquals(PaxosMessage.LAST_VOTE, m.getType());
         assertEquals(3, m.getDecreeNumber());
         assertEquals(b4, l.getInactiveNextBallot());
@@ -228,9 +222,8 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(b5, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
-        extraData = m.getExtraData();
-        messages = (List) extraData.get(PaxosMessage.EXTRA_MESSAGES);
-        assertEquals(0, messages.size());
+        messages = m.getExtraMessages();
+        assertEquals(0, messages.length);
         assertEquals(b5, l.getInactiveNextBallot());
 
         m = new PaxosMessage(s.getPaxosId(), PaxosMessage.NEXT_BALLOT, 1, b3,
@@ -279,11 +272,9 @@ public class PaxosAcceptorTest extends TestCase {
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
         assertEquals(b2, m.getBallotNumber());
-        Map<Integer, Object> extraData = m.getExtraData();
-        List<PaxosMessage> messages = 
-            (List) extraData.get(PaxosMessage.EXTRA_MESSAGES);
-        assertEquals(1, messages.size());
-        m = messages.get(0);
+        PaxosMessage[] messages = m.getExtraMessages(); 
+        assertEquals(1, messages.length);
+        m = messages[0];
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
         assertEquals(5, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());

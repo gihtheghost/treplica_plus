@@ -23,8 +23,6 @@ package br.unicamp.treplica.paxos;
 
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
 import java.util.Map.Entry;
 
 import br.unicamp.treplica.paxos.ledger.Ledger;
@@ -266,25 +264,23 @@ public class Coordinator {
         for (Iterator<Entry<Integer, PaxosMessage>> i =
                 activationAnswers.entrySet().iterator(); i.hasNext(); ) {
             Entry<Integer, PaxosMessage> entry = i.next();
-            List<PaxosMessage> messages = (List<PaxosMessage>) entry.getValue().
-                getExtraData().get(PaxosMessage.EXTRA_MESSAGES);
-            for (Iterator<PaxosMessage> j = messages.iterator(); j.hasNext(); ) {
-                PaxosMessage message = j.next();
-                long decreeNumber = message.getDecreeNumber();
+            PaxosMessage[] messages = entry.getValue().getExtraMessages();
+            for (int j = 0; j < messages.length; j++) {
+                long decreeNumber = messages[j].getDecreeNumber();
                 if (decreeNumber > lastUsedDecree) {
                     lastUsedDecree = decreeNumber;
                 }
-                if (message.getType() == PaxosMessage.SUCCESS) {
+                if (messages[j].getType() == PaxosMessage.SUCCESS) {
                     if (!ledger.isDecided(decreeNumber)) {
-                        ledger.write(decreeNumber, message.getProposal());
+                        ledger.write(decreeNumber, messages[j].getProposal());
                     }
                     ballots.remove(new Long(decreeNumber));
-                } else if (message.getType() == PaxosMessage.LAST_VOTE) {
+                } else if (messages[j].getType() == PaxosMessage.LAST_VOTE) {
                     createBallotIfNecessary(decreeNumber);
-                    processLastVote(message);
-                } else if (message.getType() == PaxosMessage.LARGER_BALLOT) {
+                    processLastVote(messages[j]);
+                } else if (messages[j].getType() == PaxosMessage.LARGER_BALLOT) {
                     createBallotIfNecessary(decreeNumber);
-                    ledger.ensureHigherBallotNumber(message.getBallotNumber());
+                    ledger.ensureHigherBallotNumber(messages[j].getBallotNumber());
                 }
             }
         }
