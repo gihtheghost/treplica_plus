@@ -21,6 +21,8 @@
 
 package br.unicamp.treplica.examples;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Collections;
@@ -35,7 +37,10 @@ import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 
 /**
- * This class... <p>
+ * This class implements a replicated and persistent map using Treplica. <p>
+ * 
+ * This map implements all operations of a map, but changes can only be made
+ * to the map itself and not to the keys, values or entries collections. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  * 
@@ -169,7 +174,8 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         return getUnmodifiableMap().values();
     }
 
-    protected static abstract class MapAction<K, V> implements Action {
+    protected static abstract class MapAction<K, V> 
+            implements Action, Serializable {
 
         @SuppressWarnings("unchecked")
         public void executeOn(Object stateMachine) {
@@ -181,7 +187,8 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     }
     
     protected static class ClearAction<K, V> extends MapAction<K, V> {
-        
+        private static final long serialVersionUID = 2254640730942764981L;
+
         @Override
         public void executeOnMap(Map<K, V> map) {
             map.clear();
@@ -190,6 +197,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     }
     
     protected static class PutAction<K, V> extends MapAction<K, V> {
+        private static final long serialVersionUID = 5571337399619932368L;
         
         private K key;
         private V value;
@@ -207,6 +215,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     }
 
     protected static class PutAllAction<K, V> extends MapAction<K, V> {
+        private static final long serialVersionUID = -6483055420159223231L;
         
         private Map<? extends K, ? extends V> m;
         
@@ -222,6 +231,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     }
 
     protected static class RemoveAction<K, V> extends MapAction<K, V> {
+        private static final long serialVersionUID = 2851481535406574278L;
         
         private Object key;
         
@@ -236,4 +246,49 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         
     }
 
+    public static void main(String[] args) throws Exception {
+
+        if (args.length != 2) {
+            System.out.println(
+             "Usage: ReplicatedMap <nprocess> <stablemedia>\n" +
+             "       <nprocess>    - number of replicas\n" +
+             "       <stablemedia> - where state is saved");
+            System.exit(0);
+        }
+
+        Map<String, String> map =
+            new ReplicatedMap<String, String>(Integer.parseInt(args[0]), args[1]);
+        BufferedReader terminal =
+            new BufferedReader(new InputStreamReader(System.in));
+        while (true) {
+            System.out.print("> ");
+            String command = terminal.readLine();
+            if (command == null || command.length() == 0) {
+                continue;
+            }
+            if ("q".equals(command)) {
+                System.exit(0);
+            } else if ('g' == command.charAt(0) && command.length() > 2) {
+                String key = command.split(" ")[1];
+                System.out.println(map.get(key));
+            } else if ('p' == command.charAt(0) && command.length() > 2) {
+                String key = command.split(" ")[1];
+                String value = command.split(" ", 3)[2];
+                map.put(key, value);
+                System.out.println("Key added.");
+            } else if ('r' == command.charAt(0) && command.length() > 2) {
+                String key = command.split(" ")[1];
+                map.remove(key);
+                System.out.println("Key removed.");
+            } else if ("c".equals(command)) {
+                map.clear();
+                System.out.println("All keys removed.");
+            } else if ("l".equals(command)) {
+                for (Entry<String, String> entry : map.entrySet()) {
+                    System.out.println(entry.getKey() + ": " + entry.getValue());
+                }
+            }
+        }
+    }
+    
 }
