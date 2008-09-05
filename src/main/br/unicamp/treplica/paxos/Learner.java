@@ -392,9 +392,7 @@ public class Learner {
      * proposals. <p>
      */
     private void retryProposals() {
-        for (Iterator<Entry<Long, Proposal>> i = 
-                pendingProposals.entrySet().iterator(); i.hasNext();) {
-            Entry<Long, Proposal> entry = i.next();
+        for (Entry<Long, Proposal> entry : pendingProposals.entrySet()) {
             long decreeNumber = entry.getKey().longValue();
             Proposal proposal = entry.getValue();
             PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),

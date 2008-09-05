@@ -22,7 +22,6 @@
 package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
-import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -190,8 +189,8 @@ public class Secretary  {
      */
     public void flush() {
         synchronized (flushedQueuesMonitor) {
-            for (Iterator<Action> i = actionQueue.iterator(); i.hasNext(); ) {
-                flushedActionQueue.addLast(i.next());
+            for (Action action : actionQueue) {
+                flushedActionQueue.addLast(action);
             }
             actionQueue = new LinkedList<Action>();
             LedgerChange[] ledgerChanges = ledger.flushLog();

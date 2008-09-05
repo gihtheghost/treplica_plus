@@ -261,9 +261,7 @@ public class Coordinator {
     private void processMessages() {
         Ledger ledger = secretary.getLedger();
         long lastUsedDecree = Ledger.FIRST_COUNTER - 1;
-        for (Iterator<Entry<Integer, PaxosMessage>> i =
-                activationAnswers.entrySet().iterator(); i.hasNext(); ) {
-            Entry<Integer, PaxosMessage> entry = i.next();
+        for (Entry<Integer, PaxosMessage> entry : activationAnswers.entrySet()) {
             PaxosMessage[] messages = entry.getValue().getExtraMessages();
             for (int j = 0; j < messages.length; j++) {
                 long decreeNumber = messages[j].getDecreeNumber();

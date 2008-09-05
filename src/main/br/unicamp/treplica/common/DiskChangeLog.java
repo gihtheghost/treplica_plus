@@ -30,7 +30,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.util.Iterator;
 import java.util.TreeMap;
 import java.util.Map.Entry;
 
@@ -209,10 +208,8 @@ public class DiskChangeLog implements ChangeLog {
         }
         if (changeBlocks.size() > 0) {
             long sequence = -1;
-            for (Iterator<Entry<Long,File>> i = 
-                    changeBlocks.entrySet().iterator(); i.hasNext(); ) {
-                Entry<Long,File> entry = i.next();
-                sequence = entry.getKey().longValue();
+            for (Entry<Long,File> entry : changeBlocks.entrySet()) {
+                sequence = entry.getKey();
                 try {
                     ObjectInputStream stream = new ObjectInputStream(
                             new FileInputStream(entry.getValue()));
