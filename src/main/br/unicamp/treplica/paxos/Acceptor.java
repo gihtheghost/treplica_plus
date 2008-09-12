@@ -97,7 +97,11 @@ public class Acceptor {
         Ledger ledger = secretary.getLedger();
         BallotNumber nextBallot = ledger.getNextBallot(decree);
         PaxosMessage reply = null;
-        if (nextBallot == null || nextBallot.compareTo(ballot) < 0) {
+        if (ledger.isDecided(decree)) {
+            reply = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.SUCCESS, decree, null, null, 
+                    ledger.read(decree));
+        } else if (nextBallot == null || nextBallot.compareTo(ballot) < 0) {
             ledger.setNextBallot(decree, ballot);
             reply = new PaxosMessage(secretary.getPaxosId(),
                     PaxosMessage.LAST_VOTE, decree, ballot, 
@@ -128,13 +132,7 @@ public class Acceptor {
             ledger.setInactiveNextBallot(message.getBallotNumber());
             ArrayList<PaxosMessage> messages = new ArrayList<PaxosMessage>();
             for (long i = firstDecree; i <= ledger.lastActiveDecree(); i++) {
-                if (ledger.isDecided(i)) {
-                    PaxosMessage reply =
-                        new PaxosMessage(secretary.getPaxosId(),
-                                PaxosMessage.SUCCESS, i, null, null, 
-                                ledger.read(i));
-                    messages.add(reply);
-                } else if (ledger.isActive(i)) {
+                if (ledger.isActive(i)) {
                     PaxosMessage reply =
                         replyNextBallot(i, message.getBallotNumber());
                     if (reply != null) {

@@ -98,6 +98,32 @@ public class PaxosAcceptorTest extends TestCase {
     }
 
     /*
+     * Sends a next ballot message for a decided decree.
+     */
+    public void testNextBallotSucess() {
+        Proposal p = new Proposal(1, new byte[][] {{69}});
+        l.write(0, p);
+        BallotNumber b = l.generateNextClassicBallotNumber();
+        Acceptor acceptor = new Acceptor(s);
+        
+        PaxosMessage m = new PaxosMessage(s.getPaxosId(), 
+                PaxosMessage.NEXT_BALLOT, 0, b, null, null);
+        acceptor.processMessage(m, t.getId());
+        s.synchronousFlush();
+        Message reply = t.popMemory();
+        assertEquals(t.getId(), reply.getSender());
+        m = (PaxosMessage) reply.getPayload();
+        assertEquals(PaxosMessage.SUCCESS, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertNull(m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p, m.getProposal());
+        assertEquals(69, m.getProposal().getMessages()[0][0]);
+        
+        assertNull(l.getNextBallot(0));
+    }
+    
+    /*
      * Sends two ballots from different processes to test the larger ballot
      * message. First b2 is sent, with a last vote response, then
      * b1 triggers a larger ballot response.
