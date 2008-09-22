@@ -22,6 +22,7 @@
 package br.unicamp.treplica.paxos;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map.Entry;
 
@@ -47,8 +48,9 @@ public class Coordinator {
     private int fastMajority;
     private int roundtrip;
     private HashMap<Long, CoordinatorBallot> ballots;
-    private HashMap<Integer, PaxosMessage> activationAnswers;
+    private HashSet<Integer> activationAnswers;
     private long activationTimestamp;
+    private long activationPoint;
     private boolean useFast;
     
     /**
@@ -151,7 +153,8 @@ public class Coordinator {
         } else {
             CoordinatorBallot ballot = ballots.get(decreeNumber);
             if (ballot == null) {
-                if (ledger.getInactiveLastTried().isFast()) {
+                if (ledger.getInactiveLastTried().isFast() ||
+                        decreeNumber < activationPoint) {
                     startCompleteBallot(decreeNumber, message.getProposal());
                 } else {
                     startPresetBallot(decreeNumber, message.getProposal());
@@ -241,59 +244,27 @@ public class Coordinator {
         Ledger ledger = secretary.getLedger();
         BallotNumber ballotNumber = ledger.getInactiveLastTried();
         if (ballotNumber.equals(message.getBallotNumber())) {
-            activationAnswers.put(message.getSender(), message);
+            activationAnswers.add(message.getSender());
+            if (activationPoint < message.getDecreeNumber()) {
+                activationPoint = message.getDecreeNumber();
+            }
             activationTimestamp = System.currentTimeMillis();
         }
         int majority = ballotNumber.isFast() ? fastMajority : classicMajority;
         if (activationAnswers.size() >= majority) {
-            processMessages();
+            for (long i = ledger.firstUndecidedDecree(); i < activationPoint; i++) {
+                if (!ledger.isDecided(i)) {
+                    createBallotIfNecessary(i);
+                }
+            }
+            if (ledger.getInactiveLastTried().isFast()) {
+                PaxosMessage any =
+                    new PaxosMessage(secretary.getPaxosId(), PaxosMessage.ANY,
+                            activationPoint, ledger.getInactiveLastTried(),
+                            null, null);
+                secretary.queueMessage(any);
+            }
             state = ACTIVE;
-        }
-    }
-
-    /**
-     * Processes all messages received during activation. This method
-     * should be called after a majority is reached. It will update
-     * the ledger with all SUCCESS messages received and will create
-     * and update ballots with the LAST_VOTE and LARGER_BALLOT messages
-     * received. <p>
-     */
-    private void processMessages() {
-        Ledger ledger = secretary.getLedger();
-        long lastUsedDecree = Ledger.FIRST_COUNTER - 1;
-        for (Entry<Integer, PaxosMessage> entry : activationAnswers.entrySet()) {
-            PaxosMessage[] messages = entry.getValue().getExtraMessages();
-            for (int j = 0; j < messages.length; j++) {
-                long decreeNumber = messages[j].getDecreeNumber();
-                if (decreeNumber > lastUsedDecree) {
-                    lastUsedDecree = decreeNumber;
-                }
-                if (messages[j].getType() == PaxosMessage.SUCCESS) {
-                    if (!ledger.isDecided(decreeNumber)) {
-                        ledger.write(decreeNumber, messages[j].getProposal());
-                    }
-                    ballots.remove(decreeNumber);
-                } else if (messages[j].getType() == PaxosMessage.LAST_VOTE) {
-                    createBallotIfNecessary(decreeNumber);
-                    processLastVote(messages[j]);
-                } else if (messages[j].getType() == PaxosMessage.LARGER_BALLOT) {
-                    createBallotIfNecessary(decreeNumber);
-                    ledger.ensureHigherBallotNumber(messages[j].getBallotNumber());
-                }
-            }
-        }
-        for (long i = ledger.firstUndecidedDecree();
-             i <= ledger.lastActiveDecree(); i++) {
-            if (!ledger.isDecided(i)) {
-                createBallotIfNecessary(i);
-            }
-        }
-        if (ledger.getInactiveLastTried().isFast()) {
-            PaxosMessage message =
-                new PaxosMessage(secretary.getPaxosId(), PaxosMessage.ANY,
-                        lastUsedDecree + 1, ledger.getInactiveLastTried(),
-                        null, null);
-            secretary.queueMessage(message);
         }
     }
 
@@ -349,23 +320,18 @@ public class Coordinator {
      */
     private void startActivation() {
         Ledger ledger = secretary.getLedger();
-        if ((System.currentTimeMillis() - activationTimestamp) > roundtrip*20) {
+        if ((System.currentTimeMillis() - activationTimestamp) > roundtrip) {
             ballots = new HashMap<Long, CoordinatorBallot>();
-            activationAnswers = new HashMap<Integer, PaxosMessage>();
+            activationAnswers = new HashSet<Integer>();
+            activationPoint = ledger.lastActiveDecree() + 1;
             BallotNumber ballot = useFast ?
                                   ledger.generateNextFastBallotNumber() : 
                                   ledger.generateNextClassicBallotNumber();
-            for (long i = ledger.firstUndecidedDecree();
-                 i <= ledger.lastActiveDecree(); i++) {
-                if (ledger.isActive(i)) {
-                    ledger.setLastTried(i, ballot);
-                }
-            }
             ledger.setInactiveLastTried(ballot);
             PaxosMessage message =
                 new PaxosMessage(secretary.getPaxosId(), 
                         PaxosMessage.NEXT_BALLOT_INACTIVE,
-                        ledger.firstUndecidedDecree(), 
+                        Ledger.NULL_COUNTER, 
                         ledger.getInactiveLastTried(), null, null);
             secretary.queueMessage(message);
             activationTimestamp = System.currentTimeMillis();
@@ -382,7 +348,7 @@ public class Coordinator {
         for (Iterator<Entry<Long,CoordinatorBallot>> i =
                 ballots.entrySet().iterator(); i.hasNext(); ) {
             Entry<Long,CoordinatorBallot> entry = i.next();
-            long decreeNumber = entry.getKey().longValue();
+            long decreeNumber = entry.getKey();
             CoordinatorBallot ballot = entry.getValue();
             if (ledger.isDecided(decreeNumber)) {
                 i.remove();

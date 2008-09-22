@@ -332,7 +332,7 @@ public class PaxosAcceptorTest extends TestCase {
      * a begin ballot message with a ballot number larger than the
      * next ballot promise. In both cases a voted message is sent.
      * Finally a begin ballot message with a smaller ballot number is
-     * sent and ignored. 
+     * sent and answered with a larger ballot message. 
      */
     public void testBeginBallot() {
         BallotNumber b1 = l.generateNextFastBallotNumber();
