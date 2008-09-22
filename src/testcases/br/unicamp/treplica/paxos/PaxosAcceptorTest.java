@@ -161,10 +161,9 @@ public class PaxosAcceptorTest extends TestCase {
     
     /*
      * For a given ledger, check if the last vote inactive message
-     * is correct for different starting decrees. After that, send two
-     * next ballots to see if the last vote promise is upheld. Finally,
-     * send two next ballot inactives to further check the promises not
-     * to vote. 
+     * is correct. After that, send two next ballots to see if the last vote
+     * promise is upheld. Finally, send two next ballot inactives to further
+     * check the promises not to vote. 
      */
     public void testNextBallotInactive() {
         BallotNumber b1 = l.generateNextFastBallotNumber();
@@ -172,8 +171,7 @@ public class PaxosAcceptorTest extends TestCase {
         BallotNumber b3 = l.generateNextFastBallotNumber();
         BallotNumber b4 = l.generateNextClassicBallotNumber();
         BallotNumber b5 = l.generateNextFastBallotNumber();
-        BallotNumber b6 = l.generateNextFastBallotNumber();
-        BallotNumber b7 = l.generateNextClassicBallotNumber();
+        BallotNumber b6 = l.generateNextClassicBallotNumber();
         Proposal p1 = new Proposal(1, new byte[][] {{69}});
         Proposal p2 = new Proposal(2, new byte[][] {{42}});
         Vote v = new Vote(b1, p2);
@@ -181,76 +179,33 @@ public class PaxosAcceptorTest extends TestCase {
         l.setNextBallot(2, b1);
         l.setPrevVote(2, v);
         l.setNextBallot(3, b2);
-        l.setNextBallot(5, b7);
+        l.setNextBallot(5, b6);
         Acceptor acceptor = new Acceptor(s);
         
-        PaxosMessage m = new PaxosMessage(s.getPaxosId(), 
-                PaxosMessage.NEXT_BALLOT_INACTIVE, 0, b3, null, null);
+        PaxosMessage m =
+            new PaxosMessage(s.getPaxosId(), PaxosMessage.NEXT_BALLOT_INACTIVE,
+                    Ledger.NULL_COUNTER, b3, null, null);
         acceptor.processMessage(m, t.getId());
         s.synchronousFlush();
         Message reply = t.popMemory();
         assertEquals(t.getId(), reply.getSender());
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
-        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(6, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
-        PaxosMessage[] messages = m.getExtraMessages();
-        assertEquals(3, messages.length);
-        m = messages[0];
-        assertEquals(PaxosMessage.SUCCESS, m.getType());
-        assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
-        assertNull(m.getVote());
-        assertEquals(p1, m.getProposal());
-        m = messages[1];
-        assertEquals(PaxosMessage.LAST_VOTE, m.getType());
-        assertEquals(2, m.getDecreeNumber());
-        assertEquals(b3, m.getBallotNumber());
-        assertEquals(v, m.getVote());
-        assertNull(m.getProposal());
-        m = messages[2];
-        assertEquals(PaxosMessage.LAST_VOTE, m.getType());
-        assertEquals(3, m.getDecreeNumber());
-        assertEquals(b3, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
-        assertEquals(b3, l.getInactiveNextBallot());
         
-        m = new PaxosMessage(s.getPaxosId(),
-                PaxosMessage.NEXT_BALLOT_INACTIVE, 2, b4, null, null);
+        m = new PaxosMessage(s.getPaxosId(), PaxosMessage.NEXT_BALLOT_INACTIVE,
+                    Ledger.NULL_COUNTER, b4, null, null);
         acceptor.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
-        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(6, m.getDecreeNumber());
         assertEquals(b4, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
-        messages = m.getExtraMessages();
-        assertEquals(2, messages.length);
-        m = messages[0];
-        assertEquals(PaxosMessage.LAST_VOTE, m.getType());
-        assertEquals(2, m.getDecreeNumber());
-        m = messages[1];
-        assertEquals(PaxosMessage.LAST_VOTE, m.getType());
-        assertEquals(3, m.getDecreeNumber());
-        assertEquals(b4, l.getInactiveNextBallot());
-
-        m = new PaxosMessage(s.getPaxosId(), 
-                PaxosMessage.NEXT_BALLOT_INACTIVE, 4, b5, null, null);
-        acceptor.processMessage(m, t.getId());
-        s.synchronousFlush();
-        m = (PaxosMessage) t.popMemory().getPayload();
-        assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
-        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
-        assertEquals(b5, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
-        messages = m.getExtraMessages();
-        assertEquals(0, messages.length);
-        assertEquals(b5, l.getInactiveNextBallot());
 
         m = new PaxosMessage(s.getPaxosId(), PaxosMessage.NEXT_BALLOT, 1, b3,
                              null, null);
@@ -259,56 +214,46 @@ public class PaxosAcceptorTest extends TestCase {
         assertNull(t.popMemory());
         
         m = new PaxosMessage(s.getPaxosId(), PaxosMessage.NEXT_BALLOT_INACTIVE,
-                0, b1, null, null);
+                Ledger.NULL_COUNTER, b1, null, null);
         acceptor.processMessage(m, t.getId());
         s.synchronousFlush();
         assertNull(t.popMemory());
         m = new PaxosMessage(s.getPaxosId(), PaxosMessage.NEXT_BALLOT_INACTIVE,
-                3, b6, null, null);
+                Ledger.NULL_COUNTER, b5, null, null);
         acceptor.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
-        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
-        assertEquals(b6, m.getBallotNumber());
+        assertEquals(6, m.getDecreeNumber());
+        assertEquals(b5, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
     }
     
     /*
      * Sends two next ballot inactive from different processes to test the
-     * larger ballot message. First b2 is sent, with a last vote inactive
-     * response containing a larger ballot, then b1 triggers a larger ballot
+     * larger ballot message. First b2 is sent, then b1 triggers a larger ballot
      * response.
      */
     public void testNextBallotInactiveLargerBallot() {
         TransportId p2 = new TestTransportId(2);
         BallotNumber b1 = new BallotNumber(1, 5, true);
         BallotNumber b2 = new BallotNumber(2, 23, true);
-        BallotNumber b3 = new BallotNumber(1, 42, true);
-        l.setNextBallot(5, b3);
         Acceptor acceptor = new Acceptor(s);
 
         PaxosMessage m = new PaxosMessage(2, PaxosMessage.NEXT_BALLOT_INACTIVE,
-                                          0, b2, null, null);
+                                          Ledger.NULL_COUNTER, b2, null, null);
         acceptor.processMessage(m, p2);
         s.synchronousFlush();
         Message reply = t.popMemory();
         assertEquals(t.getId(), reply.getSender());
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
+        assertEquals(0, m.getDecreeNumber());
         assertEquals(b2, m.getBallotNumber());
-        PaxosMessage[] messages = m.getExtraMessages(); 
-        assertEquals(1, messages.length);
-        m = messages[0];
-        assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
-        assertEquals(5, m.getDecreeNumber());
-        assertEquals(b3, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
 
-        m = new PaxosMessage(s.getPaxosId(),
-                PaxosMessage.NEXT_BALLOT_INACTIVE, 0, b1, null, null);
+        m = new PaxosMessage(s.getPaxosId(), PaxosMessage.NEXT_BALLOT_INACTIVE, 
+                Ledger.NULL_COUNTER, b1, null, null);
         acceptor.processMessage(m, t.getId());
         s.synchronousFlush();
         reply = t.popMemory();
