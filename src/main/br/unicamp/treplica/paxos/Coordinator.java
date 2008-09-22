@@ -349,7 +349,7 @@ public class Coordinator {
      */
     private void startActivation() {
         Ledger ledger = secretary.getLedger();
-        if ((System.currentTimeMillis() - activationTimestamp) > roundtrip) {
+        if ((System.currentTimeMillis() - activationTimestamp) > roundtrip*20) {
             ballots = new HashMap<Long, CoordinatorBallot>();
             activationAnswers = new HashMap<Integer, PaxosMessage>();
             BallotNumber ballot = useFast ?
