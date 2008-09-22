@@ -208,7 +208,7 @@ public class UDPTransport implements Transport {
      */
     private class Receiver implements Runnable {
 
-        private final static int CACHE_SIZE = 10; 
+        private final static int CACHE_SIZE = 30;
         
         private DatagramSocket socket;
         private UDPTransportId receiver;
