@@ -125,9 +125,24 @@ public class Learner {
      * @param message the message received.
      */
     private void processAny(PaxosMessage message) {
-        if (any == null || 
-            (any.getBallotNumber().compareTo(message.getBallotNumber()) < 0)) {
+        Ledger ledger = secretary.getLedger();
+        BallotNumber inactiveNextBallot = ledger.getInactiveNextBallot();
+        if ((any == null || 
+             ! (any.getBallotNumber().compareTo(message.getBallotNumber()) > 0))
+            && (inactiveNextBallot == null ||
+                ! (inactiveNextBallot.compareTo(message.getBallotNumber()) > 0))) {
             any = message;
+        } else {
+            BallotNumber larger = inactiveNextBallot;
+            if (larger == null
+                || (any != null
+                    && larger.compareTo(any.getBallotNumber()) < 0)) {
+                larger = any.getBallotNumber();
+            }
+            PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
+                    PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
+                    larger, null, null);
+            secretary.queueMessage(reply);
         }
     }
     

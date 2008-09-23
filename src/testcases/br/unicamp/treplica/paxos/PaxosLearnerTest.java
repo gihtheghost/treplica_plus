@@ -798,6 +798,8 @@ public class PaxosLearnerTest extends TestCase {
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
                                           ballot, null, null);
         learner.processMessage(m);
+        s.synchronousFlush();
+        assertNull(t.popMemory());
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -821,6 +823,8 @@ public class PaxosLearnerTest extends TestCase {
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 10,
                 ballot, null, null);
         learner.processMessage(m);
+        s.synchronousFlush();
+        assertNull(t.popMemory());
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -835,16 +839,25 @@ public class PaxosLearnerTest extends TestCase {
     /*
      * Sees if the messages required to order a proposal are sent after a
      * correct choice of classic or fast ballots. In this case the ANY message
-     * received contains a smaller ballot that the next ballot inactive.
+     * received contains a smaller ballot that the next ballot inactive and
+     * should be answered with a LARGER_BALLOT message.
      */
     public void testOrderFastOrClassic4() {
         Learner learner = new Learner(s, 3, 2, 3, 10, 0);
-        BallotNumber ballot = l.generateNextFastBallotNumber();
-        l.setInactiveNextBallot(l.generateNextFastBallotNumber());
+        BallotNumber ballot1 = l.generateNextFastBallotNumber();
+        BallotNumber ballot2 = l.generateNextFastBallotNumber();
+        l.setInactiveNextBallot(ballot2);
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
-                ballot, null, null);
+                ballot1, null, null);
         learner.processMessage(m);
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(ballot2, m.getBallotNumber());
+        assertNull(m.getProposal());
+        assertNull(m.getVote());
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -860,7 +873,7 @@ public class PaxosLearnerTest extends TestCase {
      * Sees if the messages required to order a proposal are sent after a
      * correct choice of classic or fast ballots. In this case if two ANY
      * messages are received, only the one with the larger ballot should
-     * count.
+     * count the other should be answered with a LARGER_BALLOT message.
      */
     public void testOrderFastOrClassic5() {
         Learner learner = new Learner(s, 3, 2, 3, 10, 0);
@@ -873,6 +886,13 @@ public class PaxosLearnerTest extends TestCase {
         m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
                 ballot1, null, null);
         learner.processMessage(m);
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
+        assertEquals(Ledger.NULL_COUNTER, m.getDecreeNumber());
+        assertEquals(ballot2, m.getBallotNumber());
+        assertNull(m.getProposal());
+        assertNull(m.getVote());
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -880,6 +900,34 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertEquals(ballot2, m.getBallotNumber());
+        assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
+        assertNull(m.getVote());
+    }
+    
+    /*
+     * Sees if the messages required to order a proposal are sent after a
+     * correct choice of classic or fast ballots. In this case if two 
+     * identical ANY messages are received, the second is ignored.
+     */
+    public void testOrderFastOrClassic6() {
+        Learner learner = new Learner(s, 3, 2, 3, 10, 0);
+        BallotNumber ballot = l.generateNextFastBallotNumber();
+        
+        PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
+                ballot, null, null);
+        learner.processMessage(m);
+        m = new PaxosMessage(s.getPaxosId(), PaxosMessage.ANY, 0,
+                ballot, null, null);
+        learner.processMessage(m);
+        s.synchronousFlush();
+        assertNull(t.popMemory());
+        
+        learner.order(APP_MESSAGE_1);
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(ballot, m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
         assertNull(m.getVote());
     }
