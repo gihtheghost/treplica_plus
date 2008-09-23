@@ -580,6 +580,37 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
+     * This test checks if the coordinator regularly renews the activation
+     * for fast ballots.
+     */
+    public void testActivationRenewFast() 
+            throws InterruptedException {
+        Coordinator coordinator = activate(t, s, 2, 3, 1, true);
+
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.ANY, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(l.getInactiveLastTried(), m.getBallotNumber());
+    }
+    
+    /*
+     * This test checks if the coordinator don't regularly renew the activation
+     * for classic ballots.
+     */
+    public void testActivationRenewClassic() 
+            throws InterruptedException {
+        Coordinator coordinator = activate(t, s, 2, 3, 1, false);
+
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        assertNull(t.popMemory());
+    }
+    
+    /*
      * This test shows the behavior of the PASS message received while the
      * coordinator holds a classic last tried inactive. A PASS sent for
      * decree 0 (decided) creates a SUCCESS message, for decree 1 (active,

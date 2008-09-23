@@ -52,6 +52,8 @@ public class Coordinator {
     private long activationTimestamp;
     private long activationPoint;
     private boolean useFast;
+    private PaxosMessage any;
+    private long anyTimestamp;
     
     /**
      * Creates a coordinator that accesses the ledger and sends messages through
@@ -75,6 +77,7 @@ public class Coordinator {
         this.fastMajority = fastMajority;
         this.roundtrip = roundtrip;
         this.useFast = useFast;
+        any = null;
     }
     
     /**
@@ -258,11 +261,11 @@ public class Coordinator {
                 }
             }
             if (ledger.getInactiveLastTried().isFast()) {
-                PaxosMessage any =
-                    new PaxosMessage(secretary.getPaxosId(), PaxosMessage.ANY,
-                            activationPoint, ledger.getInactiveLastTried(),
-                            null, null);
+                any = new PaxosMessage(secretary.getPaxosId(),
+                        PaxosMessage.ANY, activationPoint,
+                        ledger.getInactiveLastTried(), null, null);
                 secretary.queueMessage(any);
+                anyTimestamp = System.currentTimeMillis();
             }
             state = ACTIVE;
         }
@@ -312,6 +315,11 @@ public class Coordinator {
             startActivation();
         } else if (state == ACTIVE) {
             restartBallots();
+            if (secretary.getLedger().getInactiveLastTried().isFast() &&
+                (System.currentTimeMillis() - anyTimestamp) > 10 * roundtrip) {
+                secretary.queueMessage(any);
+                anyTimestamp = System.currentTimeMillis();
+            }
         }
     }
 
