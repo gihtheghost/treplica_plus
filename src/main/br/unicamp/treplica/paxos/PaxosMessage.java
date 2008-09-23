@@ -29,7 +29,7 @@ import java.io.Serializable;
  * @author Gustavo Maciel Dias Vieira
  */
 public class PaxosMessage implements Serializable {
-    private static final long serialVersionUID = 2378059232461128664L;
+    private static final long serialVersionUID = -7879617906791748788L;
     
     public static final int LEADER               = 0;
     public static final int PASS                 = 1;
@@ -49,33 +49,9 @@ public class PaxosMessage implements Serializable {
     private BallotNumber ballotNumber;
     private Vote vote;
     private Proposal proposal;
-    private PaxosMessage[] extraMessages;
    
     /**
-     * Creates a Paxos message with extra messages. <p>
-     * 
-     * @param sender the Paxos id of this message sender.
-     * @param type the type of this message.
-     * @param decreeNumber the decree number this message refers to.
-     * @param ballotNumber the ballot number, if applicable.
-     * @param vote the vote, if applicable.
-     * @param proposal the proposal, if applicable.
-     * @param extraMessages an array of extra messages, if applicable.
-     */
-    public PaxosMessage(int sender, int type, long decreeNumber, 
-            BallotNumber ballotNumber, Vote vote, Proposal proposal,
-            PaxosMessage[] extraMessages) {
-        this.sender = sender;
-        this.type = type;
-        this.decreeNumber = decreeNumber;
-        this.ballotNumber = ballotNumber;
-        this.vote = vote;
-        this.proposal = proposal;
-        this.extraMessages = extraMessages;
-    }
-
-    /**
-     * Creates a Paxos message without extra messages. <p>
+     * Creates a Paxos message. <p>
      * 
      * @param sender the Paxos id of this message sender.
      * @param type the type of this message.
@@ -86,7 +62,12 @@ public class PaxosMessage implements Serializable {
      */
     public PaxosMessage(int sender, int type, long decreeNumber, 
             BallotNumber ballotNumber, Vote vote, Proposal proposal) {
-        this(sender, type, decreeNumber, ballotNumber, vote, proposal, null);
+        this.sender = sender;
+        this.type = type;
+        this.decreeNumber = decreeNumber;
+        this.ballotNumber = ballotNumber;
+        this.vote = vote;
+        this.proposal = proposal;
     }
 
     /**
@@ -142,28 +123,17 @@ public class PaxosMessage implements Serializable {
     * @return the proposal; <code>null</code> if this type of message
     *         doesn't hold a proposal.
     */
-  public Proposal getProposal() {
+   public Proposal getProposal() {
        return proposal;
    }
 
-   /**
-    * Returns the extra messages, if applicable. <p>
-    * 
-    * @return an array of extra messages; <code>null</code> if this type of
-    *         message doesn't hold extra messages.
+   /* (non-Javadoc)
+    * @see Object#toString()
     */
-    public PaxosMessage[] getExtraMessages() {
-        return extraMessages;
-    }
-
-    /* (non-Javadoc)
-     * @see Object#toString()
-     */
-    @Override
-    public String toString() {
-        return Integer.toHexString(sender) + ":" + type + ":" + decreeNumber
-            + ":" + ballotNumber + ":" + vote + ":" + proposal + ":"
-            + extraMessages;
-    }
+   @Override
+   public String toString() {
+       return Integer.toHexString(sender) + ":" + type + ":" + decreeNumber
+       + ":" + ballotNumber + ":" + vote + ":" + proposal;
+   }
 
 }

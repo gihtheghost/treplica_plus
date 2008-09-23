@@ -164,13 +164,13 @@ public class PaxosDataStructuresTest extends TestCase {
         Proposal p = new Proposal(1, new byte[][] {{5}});
         Vote v = new Vote(b, p);
         
-        assertEquals("1:10:0:1|2(c):40001:1:null", 
+        assertEquals("1:10:0:1|2(c):40001:1", 
                 new PaxosMessage(1, PaxosMessage.ANY, 0, b, v, p).toString());
-        assertEquals("1:10:0:1|2(c):40001:null:null", 
+        assertEquals("1:10:0:1|2(c):40001:null", 
                 new PaxosMessage(1, PaxosMessage.ANY, 0, b, v, null).toString());
-        assertEquals("1:10:0:1|2(c):null:null:null", 
+        assertEquals("1:10:0:1|2(c):null:null", 
                 new PaxosMessage(1, PaxosMessage.ANY, 0, b, null, null).toString());
-        assertEquals("1:10:0:null:null:null:null", 
+        assertEquals("1:10:0:null:null:null", 
                 new PaxosMessage(1, PaxosMessage.ANY, 0, null, null, null).toString());
     }
 
