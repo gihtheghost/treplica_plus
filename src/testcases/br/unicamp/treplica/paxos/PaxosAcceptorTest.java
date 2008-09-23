@@ -270,14 +270,11 @@ public class PaxosAcceptorTest extends TestCase {
     
     
     /*
-     * Using a properly initiated ledger, this test sends begin
-     * ballot messages and expects the correct answers. For decree
-     * 0 two conflicting begin ballot messages are sent and just the
-     * first should be answered. Then both decrees 0 and 1 receive
-     * a begin ballot message with a ballot number larger than the
-     * next ballot promise. In both cases a voted message is sent.
-     * Finally a begin ballot message with a smaller ballot number is
-     * sent and answered with a larger ballot message. 
+     * Using a properly initiated ledger, this test sends begin ballot messages
+     * and expects the correct answers. For decree 0 two conflicting begin
+     * ballot messages are sent and just the first should be answered. Then
+     * decree 0 receives a begin ballot message with a ballot number larger than
+     * the next ballot promise and a voted message is sent.
      */
     public void testBeginBallot() {
         BallotNumber b1 = l.generateNextFastBallotNumber();
@@ -320,29 +317,59 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(b2, l.getNextBallot(0));
         assertEquals(b2, l.getPrevVote(0).getBallotNumber());
         assertEquals(p1, l.getPrevVote(0).getProposal());
+    }
+    
+    /*
+     * Using a properly initiated ledger, this test sends begin ballot messages
+     * and expects the correct answers. Decree 0 receives a begin ballot message
+     * with a ballot number larger than the next ballot promise and a voted
+     * message is sent. Then two begin ballot messages are sent, both with a
+     * ballot number smaller than the one a vote was cast. Only the classic
+     * ballot is answered with a larger ballot message.
+     */
+    public void testBeginBallotLargerBallot() {
+        BallotNumber b1 = l.generateNextFastBallotNumber();
+        BallotNumber b2 = l.generateNextClassicBallotNumber();
+        BallotNumber b3 = l.generateNextClassicBallotNumber();
+        l.setInactiveNextBallot(b1);
+        Acceptor acceptor = new Acceptor(s);
+        Proposal p1 = new Proposal(1, new byte[][] {{69}});
+        Proposal p2 = new Proposal(2, new byte[][] {{42}});
         
-        m = new PaxosMessage(4, PaxosMessage.BEGIN_BALLOT, 1, b2, null, p2);
+        PaxosMessage m = new PaxosMessage(2, PaxosMessage.BEGIN_BALLOT, 0, b3,
+                                          null, p1);
+        acceptor.processMessage(m, new TestTransportId(2));
+        s.synchronousFlush();
+        Message reply = t.popMemory();
+        assertEquals(t.getId(), reply.getSender());
+        m = (PaxosMessage) reply.getPayload();
+        assertEquals(PaxosMessage.VOTED, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(b3, m.getBallotNumber());
+        assertNull(m.getVote());
+        assertEquals(p1, m.getProposal());
+
+        m = new PaxosMessage(3, PaxosMessage.BEGIN_BALLOT, 0, b1, null, p2);
+        acceptor.processMessage(m, new TestTransportId(3));
+        s.synchronousFlush();
+        assertNull(t.popMemory());
+        assertEquals(b3, l.getNextBallot(0));
+        assertEquals(b3, l.getPrevVote(0).getBallotNumber());
+        assertEquals(p1, l.getPrevVote(0).getProposal());
+        
+        
+        m = new PaxosMessage(4, PaxosMessage.BEGIN_BALLOT, 0, b2, null, p2);
         acceptor.processMessage(m, new TestTransportId(4));
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
-        assertEquals(PaxosMessage.VOTED, m.getType());
-        assertEquals(1, m.getDecreeNumber());
-        assertEquals(b2, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertEquals(p2, m.getProposal());
-        
-        m = new PaxosMessage(5, PaxosMessage.BEGIN_BALLOT, 1, b1, null, p1);
-        acceptor.processMessage(m, new TestTransportId(5));
-        s.synchronousFlush();
-        m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
-        assertEquals(1, m.getDecreeNumber());
-        assertEquals(b2, m.getBallotNumber());
+        assertEquals(0, m.getDecreeNumber());
+        assertEquals(b3, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
-        assertEquals(b2, l.getNextBallot(1));
-        assertEquals(b2, l.getPrevVote(1).getBallotNumber());
-        assertEquals(p2, l.getPrevVote(1).getProposal());
+        assertEquals(b3, l.getNextBallot(0));
+        assertEquals(b3, l.getPrevVote(0).getBallotNumber());
+        assertEquals(p1, l.getPrevVote(0).getProposal());
     }
     
     /*

@@ -157,7 +157,8 @@ public class Acceptor {
                     PaxosMessage.VOTED, decreeNumber, ballot, null,
                     proposalReference);
             secretary.queueMessage(reply);
-        } else if (nextBallot != null && nextBallot.compareTo(ballot) > 0) {
+        } else if (nextBallot != null && nextBallot.compareTo(ballot) > 0 &&
+                ! ballot.isFast()) {
             PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
                     PaxosMessage.LARGER_BALLOT, decreeNumber, nextBallot, null,
                     null);
