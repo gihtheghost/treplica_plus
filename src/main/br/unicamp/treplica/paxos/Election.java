@@ -23,7 +23,6 @@ package br.unicamp.treplica.paxos;
 
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
-import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements a leader election service. This service is a
@@ -35,18 +34,19 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  * 
  * FIXME: It might be interesting to completely implement Chen's algorithm
  *        with delta and ni, to determine QoS for this failure detector.
- * FIXME: Implement a basic form of stability using uptimes in leader messages. 
  * 
  * @author Gustavo Maciel Dias Vieira
  */
 public class Election  {
     
-    protected Secretary secretary;
-    protected int delta;
-    protected ElectionClient client;
-    protected int leader;
-    protected boolean knowsLeader;
-    protected long leaderTimestamp;
+    private Secretary secretary;
+    private int delta;
+    private ElectionClient client;
+    private long myCounter;
+    private int leader;
+    private long leaderCounter;
+    private boolean knowsLeader;
+    private long leaderTimestamp;
 
     /**
      * Creates a leader election service that sends messages through the
@@ -60,7 +60,9 @@ public class Election  {
         this.secretary = secretary;
         this.delta = delta;
         this.client = client;
+        myCounter = 0;
         leader = 0;
+        leaderCounter = 0;
         knowsLeader = false;
         leaderTimestamp = System.currentTimeMillis();
     }
@@ -97,13 +99,17 @@ public class Election  {
      */
     public void processMessage(PaxosMessage message)
             throws TreplicaIOException, TreplicaSerializationException {
-        if ((!knowsLeader && message.getSender() > secretary.getPaxosId())
-                || (knowsLeader && message.getSender() > leader)) {
+        if (! knowsLeader 
+                || (message.getDecreeNumber() > leaderCounter 
+                        && message.getSender() != leader) 
+                || (message.getDecreeNumber() == leaderCounter 
+                        && message.getSender() > leader)) {
             leader = message.getSender();
             knowsLeader = true;
             client.leaderChange(leader);
         }
         if (message.getSender() == leader) {
+            leaderCounter = message.getDecreeNumber();
             leaderTimestamp = System.currentTimeMillis();
         }
     }
@@ -121,10 +127,12 @@ public class Election  {
         if (secretary.getPaxosId() == leader) {
             PaxosMessage message =
                 new PaxosMessage(secretary.getPaxosId(), PaxosMessage.LEADER,
-                        Ledger.NULL_COUNTER, null, null, null);
+                        ++myCounter, null, null, null);
+            leaderCounter = myCounter;
             secretary.queueMessage(message);
         } else if ((System.currentTimeMillis() - leaderTimestamp) > delta) {
             leader = secretary.getPaxosId();
+            leaderCounter = myCounter;
             knowsLeader = true;
             client.leaderChange(leader);
         }
