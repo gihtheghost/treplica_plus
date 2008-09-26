@@ -87,16 +87,17 @@ public class PaxosPersistentQueueTest extends TestCase {
         TestTransport t = new TestTransport();
         TestChangeLog l = new TestChangeLog();
         PaxosPersistentQueue paxos = 
-            new PaxosPersistentQueue(10, 1, true, t, l);
+            new PaxosPersistentQueue(20, 1, true, t, l);
         paxos.bind(new TestStateManager());
-        Thread.sleep(20);
+        Thread.sleep(40);
         paxos.enqueue("hello1");
-        Thread.sleep(20);
+        Thread.sleep(40);
         paxos.enqueue("hello2");
         assertEquals("hello1", paxos.dequeue());
+        Thread.sleep(40);
         paxos.takeCheckpoint();
         paxos.enqueue("hello3");
-        Thread.sleep(20);
+        Thread.sleep(40);
         
         Secretary secretary = new Secretary(l.copy(), null, null);
         assertEquals(1, secretary.bind(10, new TestStateManager()));
@@ -107,6 +108,7 @@ public class PaxosPersistentQueueTest extends TestCase {
                 "hello2");
         assertEquals(Marshall.unmarshall(ledger.read(2).getMessages()[0]), 
                 "hello3");
+        assertNull(ledger.read(3));
         TestChangeLogClient client = new TestChangeLogClient();
         l.copy().open(client);
         assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 

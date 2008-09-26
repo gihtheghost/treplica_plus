@@ -98,10 +98,6 @@ public class UDPTransportTest extends TestCase {
         Message m = t2.receiveMessage();
         assertNotNull(m);
         assertEquals(100000, ((byte[]) m.getPayload()).length);
-        t1.sendMessage(new byte[200000]);
-        m = t2.receiveMessage();
-        assertNotNull(m);
-        assertEquals(200000, ((byte[]) m.getPayload()).length);
     }
     
     public void testAdressing() throws TreplicaException {

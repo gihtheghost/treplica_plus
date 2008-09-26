@@ -70,14 +70,12 @@ public class PaxosElectionTest extends TestCase {
         assertEquals(1, ec.counter);
     }
     
-    public void testNewLeader1()
-            throws InterruptedException, TreplicaException {
+    public void testNewLeader1() throws TreplicaException {
         int leader = 1;
         e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
                 1, null, null, null));
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
-        Thread.sleep(5);
         e.processTick();
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
@@ -88,14 +86,12 @@ public class PaxosElectionTest extends TestCase {
         assertEquals(1, ec.counter);
     }
 
-    public void testNewLeader2()
-            throws InterruptedException, TreplicaException {
+    public void testNewLeader2() throws TreplicaException {
         int leader = 3;
         e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
                 0, null, null, null));
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
-        Thread.sleep(5);
         e.processTick();
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
