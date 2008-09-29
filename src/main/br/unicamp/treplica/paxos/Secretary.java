@@ -66,7 +66,6 @@ public class Secretary  {
     protected Object flushedQueuesMonitor;
     protected LinkedList<LedgerChange> flushedChangeQueue;
     protected LinkedList<Action> flushedActionQueue;
-    protected Object synchronousFlushMonitor;
     
     /**
      * Creates a new secretary that handles ledger changes through the
@@ -87,7 +86,6 @@ public class Secretary  {
         flushedQueuesMonitor = new Object();
         flushedChangeQueue = new LinkedList<LedgerChange>();
         flushedActionQueue = new LinkedList<Action>();
-        synchronousFlushMonitor = new Object();
         Thread writer = new Thread(new IOWriter(), "Paxos I/O Thread");
         writer.setDaemon(true);
         writer.start();
@@ -206,17 +204,11 @@ public class Secretary  {
      * immediately dequeues and performs all actions queued up to now. <p>
      */
     public void synchronousFlush() {
-        synchronized (synchronousFlushMonitor) {
+        synchronized (flushedQueuesMonitor) {
             flush();
-            while (true) {
-                try {
-                    synchronousFlushMonitor.wait();
-                } catch (InterruptedException e) {
-                }
-                if (flushedChangeQueue.size() == 0 && 
-                    flushedActionQueue.size() == 0) {
-                    break;
-                }
+            try {
+                flushedQueuesMonitor.wait();
+            } catch (InterruptedException e) {
             }
         }
     }
@@ -236,6 +228,7 @@ public class Secretary  {
                         if (flushedChangeQueue.size() == 0 && 
                             flushedActionQueue.size() == 0) {
                             try {
+                                flushedQueuesMonitor.notify();
                                 flushedQueuesMonitor.wait();
                             } catch (InterruptedException e) {
                             }
@@ -249,10 +242,7 @@ public class Secretary  {
                             flushedActionQueue = new LinkedList<Action>();
                         }
                     }
-                    synchronized (synchronousFlushMonitor) {
-                        sync(changes, actions);
-                        synchronousFlushMonitor.notify();
-                    }
+                    sync(changes, actions);
                 } catch (TreplicaException e) {
                     throw new RuntimeException(
                             "Exception in Secretary I/O thread. "
