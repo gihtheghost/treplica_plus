@@ -25,6 +25,9 @@ import java.io.Serializable;
 import java.util.LinkedList;
 import java.util.Random;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.StateManager;
 import br.unicamp.treplica.TreplicaException;
@@ -44,6 +47,7 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  */
 public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
+    protected Logger logger = LoggerFactory.getLogger(this.getClass());
     protected int roundtrip;
     private int maxProcesses;
     private boolean fast;
@@ -213,7 +217,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             TransportId sender = message.getSender();
             PaxosMessage payload = (PaxosMessage) message.getPayload();
             if (payload.getType() != PaxosMessage.LEADER) {
-                System.out.println("Received message: " + payload + " From: " + sender);
+                logger.debug("Received message: {} From: {}", payload, sender);
+            } else {
+                logger.trace("Received message: {} From: {}", payload, sender);
             }
             synchronized (secretary) {
                 switch (payload.getType()) {

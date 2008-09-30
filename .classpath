@@ -4,5 +4,7 @@
 	<classpathentry kind="src" path="src/testcases"/>
 	<classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
 	<classpathentry kind="con" path="org.eclipse.jdt.junit.JUNIT_CONTAINER/3"/>
+	<classpathentry kind="lib" path="lib/slf4j-api.jar"/>
+	<classpathentry kind="lib" path="lib/slf4j-nop.jar"/>
 	<classpathentry kind="output" path="build/eclipse"/>
 </classpath>
