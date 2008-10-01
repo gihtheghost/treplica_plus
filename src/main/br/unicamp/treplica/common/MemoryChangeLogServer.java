@@ -31,10 +31,15 @@ import java.net.Socket;
 import java.util.HashMap;
 import java.util.NoSuchElementException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import br.unicamp.treplica.TreplicaIOException;
 
 public class MemoryChangeLogServer extends Thread {
 
+    protected Logger logger;
+    
     private static int DEFAULT_TCP_PORT = 6667;
     private ServerSocket server;
 
@@ -57,6 +62,10 @@ public class MemoryChangeLogServer extends Thread {
             System.out.println("Server IP entered: " + args[0]);
         }
 
+        System.out.println("Treplica Main-Memory Store");
+        System.out.println("--------------------------");
+        System.out.println();
+
         try {
             new MemoryChangeLogServer(serverPort);
         } catch (TreplicaIOException e) {
@@ -65,13 +74,11 @@ public class MemoryChangeLogServer extends Thread {
     }
 
     MemoryChangeLogServer(int serverPort) throws TreplicaIOException {
-        System.out.println("Treplica Main-Memory Store");
-        System.out.println("--------------------------");
-        System.out.println();
-
+        logger = LoggerFactory.getLogger(this.getClass());
+        
         try {
             server = new ServerSocket(serverPort);
-            System.out.println("Listening on port: " + serverPort);
+            logger.info("Listening on port: {}", serverPort);
         } catch (IOException e) {
             throw new TreplicaIOException(e);
         }
@@ -83,14 +90,14 @@ public class MemoryChangeLogServer extends Thread {
         while (true) {
             try {
                 Socket aClient = server.accept();
-                System.out.println("Connection accepted [client: "
-                        + aClient.getInetAddress() + " ].");
+                logger.info("Connection accepted [client: {} ].",
+                        aClient.getInetAddress());
 
                 // Spawns a thread per request accepted
                 Thread persistor = new Thread(new Persistor(aClient));
                 persistor.start();
             } catch (IOException e) {
-                System.out.println("Method run of MemoryChangeLogServer: " + e);
+                logger.error("Method run of MemoryChangeLogServer: ", e);
                 return;
             }
         }
@@ -101,8 +108,6 @@ public class MemoryChangeLogServer extends Thread {
     }
 
     private class Persistor implements Runnable {
-
-        private final boolean DEBUG = true;
 
         ChangeLogHistory thisHistory = null;
 
@@ -137,7 +142,7 @@ public class MemoryChangeLogServer extends Thread {
                 fromClient = new ObjectInputStream(client.getInputStream());
 
             } catch (Exception se) {
-                System.out.println(se.getMessage());
+                logger.error(se.getMessage(), se);
             }
 
         }
@@ -159,12 +164,11 @@ public class MemoryChangeLogServer extends Thread {
                     processId = fromClient.readInt();
                 } catch (EOFException e0) {
                     if (client.isInputShutdown()) {
-                        System.out.println("Client closed its output stream.");
+                        logger.error("Client closed its output stream.");
                     }
                     break outerloop;
                 } catch (IOException e2) {
-                    System.out.println("IOException returned: "
-                            + e2.getMessage());
+                    logger.error("IOException returned: ", e2);
                     break outerloop;
                 }
 
@@ -172,19 +176,16 @@ public class MemoryChangeLogServer extends Thread {
                     action = (ServerAction) fromClient.readObject();
                 } catch (EOFException e0) {
                     if (client.isInputShutdown()) {
-                        System.out.println("Client closed its output stream.");
+                        logger.error("Client closed its output stream.");
                     } else {
-                        System.out.println("EOFException returned: "
-                                + e0.getMessage());
+                        logger.error("EOFException returned: ", e0);
                     }
                     break outerloop;
                 } catch (ClassNotFoundException e1) {
-                    System.out.println("ClassNotFoundException returned: "
-                            + e1.getMessage());
+                    logger.error("ClassNotFoundException returned: ", e1);
                     break outerloop;
                 } catch (IOException e2) {
-                    System.out.println("IOException returned: "
-                            + e2.getMessage());
+                    logger.error("IOException returned: ", e2);
                     break outerloop;
                 }
 
@@ -194,8 +195,7 @@ public class MemoryChangeLogServer extends Thread {
                 } catch (EOFException e0) {
                     break outerloop;
                 } catch (IOException e1) {
-                    System.out.println("IOException writeObject processId");
-                    System.out.println(e1.getMessage());
+                    logger.error("IOException writeObject processId", e1);
                     break outerloop;
                 }
                 // end: identification, action
@@ -211,19 +211,15 @@ public class MemoryChangeLogServer extends Thread {
                      * FIXME: Recovery should be treated here in the near future
                      */
 
-                    if (DEBUG) {
-                        System.out.println("INIT: BEGIN");
-                    }
+                    logger.debug("INIT: BEGIN");
 
                     activeCheckpoint = UNKNOWN_VALUE;
                     activeChangeBlock = UNKNOWN_VALUE;
 
-                    if (DEBUG) {
-                        System.out.println("INIT: activeCheckpoint : "
-                                + activeCheckpoint);
-                        System.out.println("INIT: activeChangeBlock : "
-                                + activeChangeBlock);
-                    }
+                    logger.debug("INIT: activeCheckpoint : {}",
+                            activeCheckpoint);
+                    logger.debug("INIT: activeChangeBlock : {}",
+                            activeChangeBlock);
 
                     // ***** IMPORTANT *****
                     // Exceptional processing.
@@ -238,18 +234,14 @@ public class MemoryChangeLogServer extends Thread {
                         histories.put(processId, thisHistory);
                     }
 
-                    if (DEBUG) {
-                        System.out.println("INIT:   END");
-                    }
+                    logger.debug("INIT:   END");
 
                     break;
                 }
 
                 case LOAD_LAST_CHECKPOINT: {
 
-                    if (DEBUG) {
-                        System.out.println("LOAD_LAST_CHECKPOINT: BEGIN");
-                    }
+                    logger.debug("LOAD_LAST_CHECKPOINT: BEGIN");
 
                     Serializable checkpoint = null;
 
@@ -261,20 +253,17 @@ public class MemoryChangeLogServer extends Thread {
                     activeCheckpoint = thisHistory.mostRecentCheckpoint();
                     checkpoint = thisHistory.readMostRecentCheckpoint();
 
-                    if (DEBUG) {
-                        System.out
-                                .println("LOAD_LAST_CHECKPOINT: activeCheckpoint: "
-                                        + activeCheckpoint);
-                        System.out.println("LOAD_LAST_CHECKPOINT: checkpoint: "
-                                + checkpoint);
-                    }
+                    logger.debug("LOAD_LAST_CHECKPOINT: activeCheckpoint: {}",
+                            activeCheckpoint);
+                    logger.debug("LOAD_LAST_CHECKPOINT: checkpoint: {}",
+                            checkpoint);
 
                     try {
                         toClient.writeLong(activeCheckpoint);
                         toClient.flush();
                     } catch (IOException e) {
-                        System.out.println("LOAD_LAST_CHECKPOINT: writeLong: "
-                                + activeCheckpoint);
+                        logger.error("LOAD_LAST_CHECKPOINT: writeLong: {}",
+                                activeCheckpoint);
                         break outerloop;
                     }
 
@@ -286,17 +275,14 @@ public class MemoryChangeLogServer extends Thread {
                         toClient.writeObject(checkpoint);
                         toClient.flush();
                     } catch (IOException e) {
-                        System.out.println("LOAD_LAST_CHECKPOINT: writeLong: "
-                                + activeCheckpoint);
+                        logger.error("LOAD_LAST_CHECKPOINT: writeLong: {}",
+                                activeCheckpoint);
                         break outerloop;
                     }
 
-                    if (DEBUG) {
-                        System.out
-                                .println("LOAD_LAST_CHECKPOINT: activeCheckpoint : "
-                                        + activeCheckpoint);
-                        System.out.println("LOAD_LAST_CHECKPOINT: END");
-                    }
+                    logger.debug("LOAD_LAST_CHECKPOINT: activeCheckpoint : {}",
+                            activeCheckpoint);
+                    logger.debug("LOAD_LAST_CHECKPOINT: END");
 
                     break;
                 }
@@ -304,41 +290,34 @@ public class MemoryChangeLogServer extends Thread {
                 case LOAD_CHANGE_BLOCKS: {
                     Serializable change = null;
 
-                    System.out.println("LOAD_CHANGE_BLOCS: BEGIN");
+                    logger.debug("LOAD_CHANGE_BLOCS: BEGIN");
 
                     long numberOfChangeBlocks = 0;
 
                     try {
                         activeCheckpoint = fromClient.readLong();
                     } catch (EOFException e0) {
-                        System.out.println("EOFException message: "
-                                + e0.getMessage());
+                        logger.error("EOFException message: ", e0);
                         break outerloop;
                     } catch (IOException e1) {
-                        System.out.println("IOException message: "
-                                + e1.getMessage());
+                        logger.error("IOException message: ", e1);
                         break outerloop;
                     }
 
                     numberOfChangeBlocks = thisHistory
                             .changesStoreReset(activeCheckpoint);
 
-                    if (DEBUG) {
-                        System.out
-                                .println("LOAD_CHANGE_BLOCKS: activeCheckpoint :"
-                                        + activeCheckpoint);
-                        System.out
-                                .println("LOAD_CHANGE_BLOCKS: numberOfChangeBlocks : "
-                                        + numberOfChangeBlocks);
-                    }
+                    logger.debug("LOAD_CHANGE_BLOCKS: activeCheckpoint : {}",
+                            activeCheckpoint);
+                    logger.debug("LOAD_CHANGE_BLOCKS: numberOfChangeBlocks : {}",
+                            numberOfChangeBlocks);
 
                     try {
                         toClient.writeLong(numberOfChangeBlocks);
                         toClient.flush();
                     } catch (IOException e) {
-                        System.out
-                                .println("LOAD_CHANGE_BLOCKS: writeLong: numberOfChangeBlocks: "
-                                        + numberOfChangeBlocks);
+                        logger.error("LOAD_CHANGE_BLOCKS: writeLong: numberOfChangeBlocks: {}",
+                                numberOfChangeBlocks);
                         break outerloop;
                     }
 
@@ -349,11 +328,8 @@ public class MemoryChangeLogServer extends Thread {
                             change = thisHistory
                                     .changesStoreNextChange(activeCheckpoint);
 
-                            if (DEBUG) {
-                                System.out
-                                        .println("LOAD_CHANGE_BLOCKS: change : "
-                                                + change);
-                            }
+                            logger.debug("LOAD_CHANGE_BLOCKS: change : {}",
+                                    change);
 
                         } catch (NoSuchElementException e) {
                             break outerloop;
@@ -364,18 +340,15 @@ public class MemoryChangeLogServer extends Thread {
                             toClient.flush();
 
                         } catch (IOException e1) {
-                            System.out.println(e1.getMessage());
+                            logger.error(e1.getMessage(), e1);
                             break outerloop;
                         }
 
                     }
 
-                    if (DEBUG) {
-                        System.out
-                                .println("LOAD_CHANGE_BLOCS: nextChangeBlock : "
-                                        + activeChangeBlock);
-                        System.out.println("LOAD_CHANGE_BLOCS:   END");
-                    }
+                    logger.debug("LOAD_CHANGE_BLOCS: nextChangeBlock : {}",
+                            activeChangeBlock);
+                    logger.debug("LOAD_CHANGE_BLOCS:   END");
 
                     break;
                 }
@@ -383,54 +356,46 @@ public class MemoryChangeLogServer extends Thread {
                 case WRITE_CHANGE: {
                     Serializable change = null;
 
-                    if (DEBUG) {
-                        System.out.println("WRITE_CHANGE: BEGIN");
-                    }
+                    logger.debug("WRITE_CHANGE: BEGIN");
 
                     try {
                         activeCheckpoint = fromClient.readLong();
                     } catch (EOFException e0) {
-                        System.out.println("EOFException message: "
-                                + e0.getMessage());
+                        logger.error("EOFException message: ", e0);
                         break outerloop;
                     } catch (IOException e1) {
-                        System.out.println("IOException message: "
-                                + e1.getMessage());
+                        logger.error("IOException message: ", e1);
                         break outerloop;
                     }
 
                     try {
                         activeChangeBlock = fromClient.readLong();
                     } catch (EOFException e0) {
-                        System.out.println("EOFException message: "
-                                + e0.getMessage());
+                        logger.error("EOFException message: ", e0);
                         break outerloop;
                     } catch (IOException e1) {
-                        System.out.println("IOException message: "
-                                + e1.getMessage());
+                        logger.error("IOException message: ", e1);
                         break outerloop;
                     }
 
                     try {
                         change = (Serializable) fromClient.readObject();
                     } catch (EOFException e0) {
-                        System.out.println(e0.getMessage());
+                        logger.error(e0.getMessage(), e0);
                         break outerloop;
                     } catch (ClassNotFoundException e1) {
-                        System.out.println(e1.getMessage());
+                        logger.error(e1.getMessage(), e1);
                         break outerloop;
                     } catch (IOException e2) {
-                        System.out.println(e2.getMessage());
+                        logger.error(e2.getMessage(), e2);
                         break outerloop;
                     }
 
-                    if (DEBUG) {
-                        System.out.println("WRITE_CHANGE: nextCheckpoint : "
-                                + activeCheckpoint);
-                        System.out.println("WRITE_CHANGE: nextChangeBlock: "
-                                + activeChangeBlock);
-                        System.out.println("WRITE_CHANGE: change : " + change);
-                    }
+                    logger.debug("WRITE_CHANGE: nextCheckpoint : {}",
+                            activeCheckpoint);
+                    logger.debug("WRITE_CHANGE: nextChangeBlock: {}",
+                            activeChangeBlock);
+                    logger.debug("WRITE_CHANGE: change : {}", change);
 
                     thisHistory.writeChange(activeCheckpoint,
                             activeChangeBlock, change);
@@ -439,13 +404,11 @@ public class MemoryChangeLogServer extends Thread {
                         toClient.writeLong(activeChangeBlock);
                         toClient.flush();
                     } catch (IOException e) {
-                        System.out.println(e.getMessage());
+                        logger.error(e.getMessage(), e);
                         break outerloop;
                     }
 
-                    if (DEBUG) {
-                        System.out.println("WRITE_CHANGE: END");
-                    }
+                    logger.debug("WRITE_CHANGE: END");
 
                     break;
                 }
@@ -453,24 +416,22 @@ public class MemoryChangeLogServer extends Thread {
                 case WRITE_CHECKPOINT: {
                     Serializable checkpoint = null;
 
-                    if (DEBUG) {
-                        System.out.println("WRITE_CHECKPOINT: BEGIN");
-                    }
+                    logger.debug("WRITE_CHECKPOINT: BEGIN");
 
                     try {
                         activeCheckpoint = fromClient.readLong();
                     } catch (IOException e) {
-                        System.out.println(e.getMessage());
+                        logger.error(e.getMessage(), e);
                         break outerloop;
                     }
 
                     try {
                         checkpoint = (Serializable) fromClient.readObject();
                     } catch (IOException e) {
-                        System.out.println(e.getMessage());
+                        logger.error(e.getMessage(), e);
                         break outerloop;
                     } catch (ClassNotFoundException e1) {
-                        System.out.println(e1.getMessage());
+                        logger.error(e1.getMessage(), e1);
                         break outerloop;
                     }
 
@@ -480,34 +441,22 @@ public class MemoryChangeLogServer extends Thread {
                         toClient.writeLong(activeCheckpoint);
                         toClient.flush();
                     } catch (IOException e) {
-                        System.out.println("writeLong IOException: "
-                                + e.getMessage());
+                        logger.error("writeLong IOException: ", e);
                         break outerloop;
                     }
 
-                    if (DEBUG) {
-                        System.out
-                                .println("WRITE_CHECKPOINT: activeCheckpoint : "
-                                        + activeCheckpoint);
-                    }
-
-                    if (DEBUG) {
-                        System.out
-                                .println("WRITE_CHECKPOINT: activeCheckpoint : "
-                                        + activeCheckpoint);
-                        System.out
-                                .println("WRITE_CHECKPOINT: nextChangeBlock: "
-                                        + activeChangeBlock);
-                        System.out.println("WRITE_CHECKPOINT: END");
-                    }
+                    logger.debug("WRITE_CHECKPOINT: activeCheckpoint: {}",
+                            activeCheckpoint);
+                    logger.debug("WRITE_CHECKPOINT: nextChangeBlock: {}",
+                            activeChangeBlock);
+                    logger.debug("WRITE_CHECKPOINT: END");
 
                     break;
 
                 }
 
                 default: {
-                    System.out
-                            .println("Persistor: Unexpected persistor state.");
+                    logger.error("Persistor: Unexpected persistor state.");
                 }
                 }
 

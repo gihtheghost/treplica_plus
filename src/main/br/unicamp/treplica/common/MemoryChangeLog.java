@@ -30,6 +30,9 @@ import java.net.InetAddress;
 import java.net.Socket;
 import java.util.StringTokenizer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import br.unicamp.treplica.TreplicaIOException;
 
 /**
@@ -43,6 +46,8 @@ import br.unicamp.treplica.TreplicaIOException;
  * @author Luiz Eduardo Buzato
  */
 public class MemoryChangeLog implements ChangeLog {
+
+    private Logger logger;
 
     private final long UNKNOWN_CHECKPOINT = -1;
     private final long UNKNOWN_CHANGE_BLOCK = -1;
@@ -67,6 +72,7 @@ public class MemoryChangeLog implements ChangeLog {
      *                <ip>:<port> of the MemoryChangeLogServer
      */
     public MemoryChangeLog(String stableMedia) {
+        logger = LoggerFactory.getLogger(this.getClass());
         // Parse the IP and port of the server.
         try {
             StringTokenizer serverAddress = new StringTokenizer(stableMedia,
@@ -74,9 +80,8 @@ public class MemoryChangeLog implements ChangeLog {
             serverIP = new String(serverAddress.nextToken());
             serverPort = (Integer.parseInt(serverAddress.nextToken()));
         } catch (Exception e) {
-            System.out.println("Parameter persistor <ip><port> malformed.");
-            System.out.println("Message returned by exception: "
-                    + e.getMessage());
+            logger.error("Parameter persistor <ip><port> malformed.");
+            logger.error("Message returned by exception: ", e);
         }
     }
 
@@ -95,12 +100,10 @@ public class MemoryChangeLog implements ChangeLog {
         try { /* create a client socket */
             this.theServer = new Socket(InetAddress.getByName(serverIP),
                     serverPort);
-            System.out.println("Connect to server at: " + serverIP + ":"
-                    + serverPort);
+            logger.debug("Connect to server at: {}:{}", serverIP, serverPort);
         } catch (IOException e) {
-            System.out.println("Socket connection failed.");
-            System.out.println("Message returned by exception: "
-                    + e.getMessage());
+            logger.error("Socket connection failed.");
+            logger.error("Message returned by exception: ", e);
         }
 
         /*
@@ -119,9 +122,8 @@ public class MemoryChangeLog implements ChangeLog {
             toServer.writeObject(ServerAction.INIT);
             toServer.flush();
         } catch (IOException e) {
-            System.out
-                    .println("serverOutStream or serverInStream setup failed.");
-            System.out.println("IOException returned: " + e.getMessage());
+            logger.error("serverOutStream or serverInStream setup failed.");
+            logger.error("IOException returned: ", e);
         }
 
         int ackProcessId;
@@ -130,22 +132,19 @@ public class MemoryChangeLog implements ChangeLog {
             ackProcessId = fromServer.readInt();
 
             if (processId != ackProcessId) {
-                System.out
-                        .println("Inconsistent ProcessId returned by server.");
+                logger.error("Inconsistent ProcessId returned by server.");
                 close();
             }
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("readObject isInputShutdown: "
-                        + e0.getMessage());
+                logger.error("readObject isInputShutdown: ", e0);
                 close();
             } else {
-                System.out.println("readObject EOFException: "
-                        + e0.getMessage());
+                logger.error("readObject EOFException: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("readObject IOException: " + e2.getMessage());
+            logger.error("readObject IOException: ", e2);
             close();
         }
         // end: identification, action
@@ -155,10 +154,10 @@ public class MemoryChangeLog implements ChangeLog {
         nextChangeBlock = UNKNOWN_CHANGE_BLOCK;
 
         loadLastCheckpoint(client);
-        System.out.println("[after INIT] nextCheckpoint= " + nextCheckpoint);
+        logger.debug("[after INIT] nextCheckpoint= {}", nextCheckpoint);
 
         loadChangeBlocks(client);
-        System.out.println("[after INIT] nextChangeBlock= " + nextChangeBlock);
+        logger.debug("[after INIT] nextChangeBlock= {}", nextChangeBlock);
 
     }
 
@@ -168,7 +167,7 @@ public class MemoryChangeLog implements ChangeLog {
             fromServer.close();
             theServer.close();
         } catch (IOException e) {
-            System.out.println("closeChangeLog close: " + e.getMessage());
+            logger.error("closeChangeLog close: ", e);
         }
     }
 
@@ -194,28 +193,27 @@ public class MemoryChangeLog implements ChangeLog {
             toServer.writeObject(ServerAction.LOAD_LAST_CHECKPOINT);
             toServer.flush();
         } catch (IOException e) {
-            System.out.println("IOException returned: " + e.getMessage());
+            logger.error("IOException returned: ", e);
         }
 
         try {
             ackProcessId = fromServer.readInt();
 
             if (processId != ackProcessId) {
-                System.out
-                        .println("Inconsistent ProcessId returned by server.");
+                logger.error("Inconsistent ProcessId returned by server.");
                 close();
             }
 
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
         // end: identification, action
@@ -226,14 +224,14 @@ public class MemoryChangeLog implements ChangeLog {
 
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
 
@@ -247,18 +245,17 @@ public class MemoryChangeLog implements ChangeLog {
             }
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (ClassNotFoundException e1) {
-            System.out.println("ClassNotFoundException returned: "
-                    + e1.getMessage());
+            logger.error("ClassNotFoundException returned: ", e1);
             close();
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
 
@@ -278,28 +275,27 @@ public class MemoryChangeLog implements ChangeLog {
             toServer.writeObject(ServerAction.LOAD_CHANGE_BLOCKS);
             toServer.flush();
         } catch (IOException e) {
-            System.out.println("IOException returned: " + e.getMessage());
+            logger.error("IOException returned: ", e);
         }
 
         try {
             ackProcessId = fromServer.readInt();
 
             if (processId != ackProcessId) {
-                System.out
-                        .println("Inconsistent ProcessId returned by server.");
+                logger.error("Inconsistent ProcessId returned by server.");
                 close();
             }
 
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
         // end: identification, action
@@ -310,33 +306,31 @@ public class MemoryChangeLog implements ChangeLog {
             toServer.writeLong(nextCheckpoint);
             toServer.flush();
         } catch (IOException e) {
-            System.out.println("writeLong IOException " + e.getMessage());
+            logger.error("writeLong IOException ", e);
             close();
         }
 
         try {
             numberOfChangeBlocks = fromServer.readLong();
             if (numberOfChangeBlocks < 0) {
-                System.out
-                        .println("Server returned inconsistent numberOfChangeBlocks.");
+                logger.error("Server returned inconsistent numberOfChangeBlocks.");
                 close();
             }
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
 
-        System.out
-                .println("LOAD_CHANGE_BLOCKS: readLong: numberOfChangeBlocks: "
-                        + numberOfChangeBlocks);
+        logger.debug("LOAD_CHANGE_BLOCKS: readLong: numberOfChangeBlocks: {}",
+                     numberOfChangeBlocks);
 
         long numberOfReceivedBlocks = 0;
         while (numberOfReceivedBlocks < numberOfChangeBlocks) {
@@ -345,20 +339,18 @@ public class MemoryChangeLog implements ChangeLog {
                 change = (Serializable) fromServer.readObject();
             } catch (EOFException e0) {
                 if (theServer.isInputShutdown()) {
-                    System.out.println("Server closed its output stream.");
+                    logger.error("Server closed its output stream.");
                 } else {
-                    System.out.println("EOFException returned: "
-                            + e0.getMessage());
+                    logger.error("EOFException returned: ", e0);
                 }
                 close();
                 break;
             } catch (ClassNotFoundException e1) {
-                System.out.println("ClassNotFoundException returned: "
-                        + e1.getMessage());
+                logger.error("ClassNotFoundException returned: ", e1);
                 close();
                 break;
             } catch (IOException e2) {
-                System.out.println("IOException returned: " + e2.getMessage());
+                logger.error("IOException returned: ", e2);
                 close();
                 break;
             }
@@ -384,7 +376,7 @@ public class MemoryChangeLog implements ChangeLog {
             toServer.writeObject(ServerAction.WRITE_CHANGE);
             toServer.flush();
         } catch (IOException e) {
-            System.out.println("writeObject IOException" + e.getMessage());
+            logger.error("writeObject IOException", e);
             close();
         }
 
@@ -392,20 +384,19 @@ public class MemoryChangeLog implements ChangeLog {
             ackProcessId = fromServer.readInt();
 
             if (processId != ackProcessId) {
-                System.out
-                        .println("Inconsistent ProcessId returned by server.");
+                logger.error("Inconsistent ProcessId returned by server.");
                 close();
             }
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
         // end: identification, action
@@ -420,27 +411,26 @@ public class MemoryChangeLog implements ChangeLog {
             toServer.writeObject(change);
             toServer.flush();
         } catch (IOException e) {
-            System.out.println("writeObject IOException " + e.getMessage());
+            logger.error("writeObject IOException", e);
             close();
         }
 
         try {
             ackNextChangeBlock = fromServer.readLong();
             if (ackNextChangeBlock != nextChangeBlock) {
-                System.out
-                        .println("Server returned inconsistent numberOfChangeBlocks.");
+                logger.error("Server returned inconsistent numberOfChangeBlocks.");
                 close();
             }
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
         // end: WRITE_CHANGE
@@ -459,7 +449,7 @@ public class MemoryChangeLog implements ChangeLog {
             toServer.writeObject(ServerAction.WRITE_CHECKPOINT);
             toServer.flush();
         } catch (IOException e) {
-            System.out.println("writeObject IOException: " + e.getMessage());
+            logger.error("writeObject IOException", e);
             close();
         }
 
@@ -467,20 +457,19 @@ public class MemoryChangeLog implements ChangeLog {
             ackProcessId = fromServer.readInt();
 
             if (processId != ackProcessId) {
-                System.out
-                        .println("Inconsistent ProcessId returned by server.");
+                logger.error("Inconsistent ProcessId returned by server.");
                 close();
             }
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
         // end: identification, action
@@ -493,27 +482,26 @@ public class MemoryChangeLog implements ChangeLog {
             toServer.writeObject(checkpoint);
             toServer.flush();
         } catch (IOException e) {
-            System.out.println("writeObject IOException: " + e.getMessage());
+            logger.error("writeObject IOException", e);
             close();
         }
 
         try {
             ackNextCheckpoint = fromServer.readLong();
             if (ackNextCheckpoint != nextCheckpoint) {
-                System.out
-                        .println("Server returned inconsistent nextCheckpoint.");
+                logger.error("Server returned inconsistent nextCheckpoint.");
                 close();
             }
         } catch (EOFException e0) {
             if (theServer.isInputShutdown()) {
-                System.out.println("Server closed its output stream.");
+                logger.error("Server closed its output stream.");
                 close();
             } else {
-                System.out.println("EOFException returned: " + e0.getMessage());
+                logger.error("EOFException returned: ", e0);
                 close();
             }
         } catch (IOException e2) {
-            System.out.println("IOException returned: " + e2.getMessage());
+            logger.error("IOException returned: ", e2);
             close();
         }
 

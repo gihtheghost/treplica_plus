@@ -47,7 +47,7 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  */
 public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
 
-    protected Logger logger = LoggerFactory.getLogger(this.getClass());
+    protected Logger logger;
     protected int roundtrip;
     private int maxProcesses;
     private boolean fast;
@@ -74,6 +74,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
      */
     public PaxosPersistentQueue(int roundtrip, int maxProcesses, boolean fast,
                                 Transport transport, ChangeLog log) {
+        logger = LoggerFactory.getLogger(this.getClass());
         this.roundtrip = roundtrip;
         this.maxProcesses = maxProcesses;
         this.fast = fast;
