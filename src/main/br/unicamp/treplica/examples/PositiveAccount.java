@@ -38,7 +38,7 @@ public class PositiveAccount implements Serializable {
         return balance;
     }
     
-    public void deposit(int amount) {
+    public void deposit(int amount) throws NoYouDontException {
         if (amount >= 0) {
             balance += amount;
             System.out.println("Deposited: " + amount + " Balance: " + balance);
@@ -50,7 +50,7 @@ public class PositiveAccount implements Serializable {
         }
     }
     
-    public void withdraw(int amount) {
+    public void withdraw(int amount) throws NoYouDontException {
         if (amount >= 0 && balance - amount >= 0) {
             balance -= amount;
             System.out.println("Withdrawn: " + amount + " Balance: " + balance);
@@ -59,7 +59,7 @@ public class PositiveAccount implements Serializable {
         }
     }
 
-    public static class NoYouDontException extends RuntimeException {
+    public static class NoYouDontException extends Exception {
         private static final long serialVersionUID = -7981519790371392230L;
         public NoYouDontException(String description) {
             super(description);
@@ -74,11 +74,11 @@ public class PositiveAccount implements Serializable {
             this.amount = amount;
         }
         
-        public void executeOn(Object root) {
-            executeOnAccount((PositiveAccount) root);
+        public Object executeOn(Object root) throws NoYouDontException {
+            return executeOnAccount((PositiveAccount) root);
         }
 
-        protected abstract void executeOnAccount(PositiveAccount pacc)
+        protected abstract Object executeOnAccount(PositiveAccount pacc)
                 throws NoYouDontException;
     }
 
@@ -91,8 +91,10 @@ public class PositiveAccount implements Serializable {
         }
         
         @Override
-        protected void executeOnAccount(PositiveAccount pacc) {
+        protected Object executeOnAccount(PositiveAccount pacc) 
+                throws NoYouDontException {
             pacc.deposit(amount);
+            return null;
         }
     }
 
@@ -104,8 +106,10 @@ public class PositiveAccount implements Serializable {
         }
         
         @Override
-        protected void executeOnAccount(PositiveAccount pacc) {
+        protected Object executeOnAccount(PositiveAccount pacc)
+                throws NoYouDontException {
             pacc.withdraw(amount);
+            return null;
         }
     }
 }

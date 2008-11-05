@@ -36,15 +36,26 @@ public class StateMachineTest extends TestCase {
     protected void tearDown() {
     }
 
-    public void testNoRecovery() throws TreplicaException {
+    public void testSimpleOperation() throws Exception {
         TestPersistentQueue queue = new TestPersistentQueue();
         StateMachine sm = new StateMachine(new StringBuilder("a"), queue);
-        sm.execute(new AppendAction("b"));
-        sm.execute(new AppendAction("c"));
+        assertEquals("ab", sm.execute(new AppendAction("b")));
+        assertEquals("abc", sm.execute(new AppendAction("c")));
         assertEquals("abc", sm.getState().toString());
     }
+    
+    public void testException() throws Exception {
+        TestPersistentQueue queue = new TestPersistentQueue();
+        StateMachine sm = new StateMachine(new StringBuilder("a"), queue);
+        try {
+            sm.execute(new AppendAction(""));
+            fail("Exception not thrown");
+        } catch (AppendException e) {
+        }
+        assertEquals("a", sm.getState().toString());
+    } 
 
-    public void testRecovery() throws TreplicaException {
+    public void testRecovery() throws Exception {
         StringBuilder oldState = new StringBuilder("ab");
         LinkedList<Serializable> messages = new LinkedList<Serializable>();
         messages.addLast(new SMMessage(200, new AppendAction("c")));
@@ -64,9 +75,17 @@ public class StateMachineTest extends TestCase {
             this.value = value;
         }
         
-        public void executeOn(Object stateMachine) {
+        public Object executeOn(Object stateMachine) throws AppendException {
+            if ("".equals(value)) {
+                throw new AppendException();
+            }
             StringBuilder string = (StringBuilder) stateMachine;
             string.append(value);
+            return string.toString();
         }
+    }
+    
+    public static class AppendException extends Exception {
+        private static final long serialVersionUID = 494473551250681118L;
     }
 }

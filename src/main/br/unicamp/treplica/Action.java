@@ -32,7 +32,9 @@ public interface Action {
      * Executes this action on the provided state machine. <p>
      *  
      * @param stateMachine the state machine.
+     * @return the result of the execution of this action.
+     * @throws Exception if an exception occurs in this action.
      */
-    void executeOn(Object stateMachine);
+    Object executeOn(Object stateMachine) throws Exception;
 
 }

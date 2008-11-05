@@ -32,7 +32,6 @@ import java.util.Set;
 
 import br.unicamp.treplica.Action;
 import br.unicamp.treplica.StateMachine;
-import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
 
@@ -41,6 +40,9 @@ import br.unicamp.treplica.TreplicaSerializationException;
  * 
  * This map implements all operations of a map, but changes can only be made
  * to the map itself and not to the keys, values or entries collections. <p>
+ * 
+ * FIXME: Revise and check return values and exceptions, now that Treplica
+ * supports them.
  *
  * @author Gustavo Maciel Dias Vieira
  * 
@@ -78,7 +80,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     public void clear() {
         try {
             stateMachine.execute(new ClearAction<K, V>());
-        } catch (TreplicaException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
@@ -131,7 +133,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     public V put(K key, V value) {
         try {
             stateMachine.execute(new PutAction<K, V>(key, value));
-        } catch (TreplicaException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
         return null;
@@ -143,7 +145,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     public void putAll(Map<? extends K, ? extends V> m) {
         try {
             stateMachine.execute(new PutAllAction<K, V>(m));
-        } catch (TreplicaException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
@@ -154,7 +156,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     public V remove(Object key) {
         try {
             stateMachine.execute(new RemoveAction<K, V>(key));
-        } catch (TreplicaException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
         return null;
@@ -178,11 +180,11 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
             implements Action, Serializable {
 
         @SuppressWarnings("unchecked")
-        public void executeOn(Object stateMachine) {
-            executeOnMap((Map<K, V>) stateMachine);
+        public Object executeOn(Object stateMachine) {
+            return executeOnMap((Map<K, V>) stateMachine);
         }
         
-        public abstract void executeOnMap(Map<K, V> map);
+        public abstract Object executeOnMap(Map<K, V> map);
         
     }
     
@@ -190,8 +192,9 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         private static final long serialVersionUID = 2254640730942764981L;
 
         @Override
-        public void executeOnMap(Map<K, V> map) {
+        public Object executeOnMap(Map<K, V> map) {
             map.clear();
+            return null;
         }
         
     }
@@ -208,8 +211,9 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         }
         
         @Override
-        public void executeOnMap(Map<K, V> map) {
+        public Object executeOnMap(Map<K, V> map) {
             map.put(key, value);
+            return null;
         }
         
     }
@@ -224,8 +228,9 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         }
         
         @Override
-        public void executeOnMap(Map<K, V> map) {
+        public Object executeOnMap(Map<K, V> map) {
             map.putAll(m);
+            return null;
         }
         
     }
@@ -240,8 +245,9 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         }
         
         @Override
-        public void executeOnMap(Map<K, V> map) {
+        public Object executeOnMap(Map<K, V> map) {
             map.remove(key);
+            return null;
         }
         
     }

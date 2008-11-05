@@ -57,12 +57,12 @@ public class BankRun implements Runnable {
             } else if ("ad".equals(type)) {
                 autoDepositBank();
             }
-        } catch (TreplicaException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
     
-    private void normalBank() throws TreplicaException {
+    private void normalBank() throws Exception {
         BufferedReader terminal =
             new BufferedReader(new InputStreamReader(System.in));
         while (true) {
@@ -94,7 +94,7 @@ public class BankRun implements Runnable {
         }
     }
 
-    private void autoWithdrawBank() throws TreplicaException {
+    private void autoWithdrawBank() throws Exception {
         int change = new Random().nextInt(100) + 1;
         System.out.println("My change is: " + change);
         while (true) {
@@ -112,7 +112,7 @@ public class BankRun implements Runnable {
         }
     }
 
-    private void autoDepositBank() throws TreplicaException {
+    private void autoDepositBank() throws Exception {
         for (int i = 0; i < 200; i++) {
             Action a = new PositiveAccount.DepositAction(1000);
             stateMachine.execute(a);
