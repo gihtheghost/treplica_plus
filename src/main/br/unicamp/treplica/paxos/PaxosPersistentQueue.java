@@ -156,7 +156,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     public void checkpoint() {
         synchronized (messageQueue) {
             synchronized (secretary) {
-                secretary.queueCheckpoint(applicationState.takeCheckpoint(),
+                secretary.queueCheckpoint(applicationState.getState(),
                         nextDecree);
                 secretary.synchronousFlush();
             }

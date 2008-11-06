@@ -36,17 +36,17 @@ public class TestStateManager implements StateManager {
     public String state = INITIAL;
     
     /* (non-Javadoc)
-     * @see StateManager#takeCheckpoint()
+     * @see StateManager#getState()
      */
-    public Serializable takeCheckpoint() {
+    public Serializable getState() {
         return state;
     }
     
     /* (non-Javadoc)
-     * @see StateManager#restoreCheckpoint(Serializable)
+     * @see StateManager#setState(Serializable)
      */
-    public void restoreCheckpoint(Serializable checkpoint) {
-        state = (String) checkpoint;
+    public void setState(Serializable state) {
+        this.state = (String) state;
     }
     
 }

@@ -111,7 +111,7 @@ public class Secretary  {
         log.open(client);
         actionQueue = new LinkedList<Action>();
         if (!client.checkpointRestored) {
-            queueCheckpoint(state.takeCheckpoint(), client.nextDecree);
+            queueCheckpoint(state.getState(), client.nextDecree);
             synchronousFlush();
         }
         return client.nextDecree;
@@ -378,7 +378,7 @@ public class Secretary  {
          */
         public void processCheckpoint(Serializable checkpoint) {
             PaxosCheckpoint paxosCkpt = (PaxosCheckpoint) checkpoint;
-            appState.restoreCheckpoint(paxosCkpt.getApplication());
+            appState.setState(paxosCkpt.getApplication());
             ledger = paxosCkpt.getLedger();
             nextDecree = paxosCkpt.getNextDecree();
             checkpointRestored = true;

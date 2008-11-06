@@ -164,7 +164,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         StateManager state = new TestStateManager();
         paxos.bind(state);
         Thread.sleep(20);
-        assertEquals("checkpoint", state.takeCheckpoint());
+        assertEquals("checkpoint", state.getState());
         assertEquals("hello2", paxos.dequeue());
     }
 
@@ -188,7 +188,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         StateManager state = new TestStateManager();
         paxos.bind(state);
         Thread.sleep(20);
-        assertEquals("checkpoint", state.takeCheckpoint());
+        assertEquals("checkpoint", state.getState());
         assertEquals("hello2", paxos.dequeue());
         assertEquals("hello3", paxos.dequeue());
     }

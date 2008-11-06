@@ -77,27 +77,18 @@ public class StateMachine implements Runnable, StateManager {
         receiver.start();
     }
     
-    /**
-     * Returns the local state. <p>
-     * 
-     * @return the local state.
+    /* (non-Javadoc)
+     * @see StateManager#getState()
      */
     public Serializable getState() {
         return state;
     }
     
     /* (non-Javadoc)
-     * @see StateManager#takeCheckpoint()
+     * @see StateManager#setState(Serializable)
      */
-    public Serializable takeCheckpoint() {
-        return getState();
-    }
-    
-    /* (non-Javadoc)
-     * @see StateManager#restoreCheckpoint(Serializable)
-     */
-    public void restoreCheckpoint(Serializable checkpoint) {
-        state = checkpoint; 
+    public void setState(Serializable state) {
+        this.state = state; 
     }
 
     /**
