@@ -96,8 +96,8 @@ public class TestPersistentQueue implements PersistentQueue {
         return queue.removeFirst();
     }
 
-    /**
-     * Forces a checkpoint in this test persistent queue. <p>
+    /* (non-Javadoc)
+     * @see PersistentQueue#checkpoint()
      */
     public synchronized void checkpoint() {
         initialState = stateManager.takeCheckpoint();

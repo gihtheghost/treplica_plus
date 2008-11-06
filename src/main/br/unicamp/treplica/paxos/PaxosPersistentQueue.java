@@ -151,6 +151,19 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     }
 
     /* (non-Javadoc)
+     * @see PersistentQueue#checkpoint()
+     */
+    public void checkpoint() {
+        synchronized (messageQueue) {
+            synchronized (secretary) {
+                secretary.queueCheckpoint(applicationState.takeCheckpoint(),
+                        nextDecree);
+                secretary.synchronousFlush();
+            }
+        }
+    }
+    
+    /* (non-Javadoc)
      * @see ElectionClient#leaderChange(ProcessId)
      */
     public void leaderChange(int newLeader)
@@ -162,19 +175,6 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         }
     }
 
-    /**
-     * Takes a checkpoint of the application and of the Paxos ledger. <p>
-     */
-    protected void takeCheckpoint() {
-        synchronized (messageQueue) {
-            synchronized (secretary) {
-                secretary.queueCheckpoint(applicationState.takeCheckpoint(),
-                        nextDecree);
-                secretary.synchronousFlush();
-            }
-        }
-    }
-    
     /**
      * This class implements the main loop for this Paxos persistent
      * queue. It listens to messages, receives them, and forwards them to

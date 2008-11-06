@@ -86,4 +86,13 @@ public interface PersistentQueue {
      */
     Serializable dequeue()
         throws TreplicaIOException, TreplicaSerializationException;
+    
+    /**
+     * Saves a current checkpoint of the underlying state managed by this queue,
+     * potentially speeding recovery. This method is provided so the client of
+     * the persistent queue can influence the checkpointing process, but the
+     * queue implementation is free to implement its own checkpointing policy.
+     * <p>
+     */
+    void checkpoint();
 }

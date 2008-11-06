@@ -95,7 +95,7 @@ public class PaxosPersistentQueueTest extends TestCase {
         paxos.enqueue("hello2");
         assertEquals("hello1", paxos.dequeue());
         Thread.sleep(40);
-        paxos.takeCheckpoint();
+        paxos.checkpoint();
         paxos.enqueue("hello3");
         Thread.sleep(40);
         
