@@ -119,6 +119,35 @@ public class StateMachine implements Runnable, StateManager {
         }
         return monitor.returnValue;
     }
+
+    /**
+     * Saves a checkpoint of the state to stable storage for faster recovery.
+     * <p>
+     * 
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
+     */
+    public void checkpoint()
+            throws TreplicaIOException, TreplicaSerializationException {
+       queue.checkpoint(); 
+    }
+    
+    /**
+     * This class needs a thread executing this method to listen for messages
+     * of the broadcast primitive. This thread is created by the constructor,
+     * this method should not be called from clients of this class. <p>
+     */
+    public void run() {
+        try {
+            while (true) {
+                SMMessage message = (SMMessage) queue.dequeue();
+                executeOrdered(message.getAction(), message.getId());
+            }
+        } catch (TreplicaException e) {
+            throw new RuntimeException("Exception in message receiver thread. "
+                                       + "Thread stopped!", e);
+        }
+    }
     
     /**
      * Executes an already ordered action in the local state. <p>
@@ -146,23 +175,6 @@ public class StateMachine implements Runnable, StateManager {
         }
     }
 
-    /**
-     * This class needs a thread executing this method to listen for messages
-     * of the broadcast primitive. This thread is created by the constructor,
-     * this method should not be called from clients of this class. <p>
-     */
-    public void run() {
-        try {
-            while (true) {
-                SMMessage message = (SMMessage) queue.dequeue();
-                executeOrdered(message.getAction(), message.getId());
-            }
-        } catch (TreplicaException e) {
-            throw new RuntimeException("Exception in message receiver thread. "
-                                       + "Thread stopped!", e);
-        }
-    }
-    
     /**
      * This class is used as a monitor to synchronize a thread while it
      * waits for the operation it started to execute, and also holds a

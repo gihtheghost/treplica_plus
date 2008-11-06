@@ -55,6 +55,16 @@ public class StateMachineTest extends TestCase {
         assertEquals("a", sm.getState().toString());
     } 
 
+    public void testCheckpoint() throws Exception {
+        TestPersistentQueue queue = new TestPersistentQueue();
+        StateMachine sm = new StateMachine(new StringBuilder("a"), queue);
+        sm.execute(new AppendAction("b"));
+        sm.checkpoint();
+        sm.execute(new AppendAction("c"));
+        assertEquals("ab", queue.initialState.toString());
+        assertEquals(1, queue.initialQueue.size());
+    }
+    
     public void testRecovery() throws Exception {
         StringBuilder oldState = new StringBuilder("ab");
         LinkedList<Serializable> messages = new LinkedList<Serializable>();

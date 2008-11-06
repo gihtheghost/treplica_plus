@@ -24,6 +24,8 @@ package br.unicamp.treplica;
 import java.io.Serializable;
 import java.util.LinkedList;
 
+import br.unicamp.treplica.common.Marshall;
+
 /**
  * This class implements a test persistent queue using a simple local
  * queue. <p>
@@ -32,8 +34,8 @@ import java.util.LinkedList;
  */
 public class TestPersistentQueue implements PersistentQueue {
 
-    private Serializable initialState;
-    private LinkedList<Serializable> initialQueue;
+    public Serializable initialState;
+    public LinkedList<Serializable> initialQueue;
     private LinkedList<Serializable> queue;
     private StateManager stateManager;
     
@@ -65,9 +67,10 @@ public class TestPersistentQueue implements PersistentQueue {
     public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
         if (initialState == null && initialQueue.isEmpty()) {
-            initialState = manager.getState();
+            initialState =
+                Marshall.unmarshall(Marshall.marshall(manager.getState()));
         } else {
-            manager.setState(initialState);
+            manager.setState(Marshall.unmarshall(Marshall.marshall(initialState)));
         }
         queue = new LinkedList<Serializable>(initialQueue);
         stateManager = manager;
@@ -99,8 +102,8 @@ public class TestPersistentQueue implements PersistentQueue {
     /* (non-Javadoc)
      * @see PersistentQueue#checkpoint()
      */
-    public synchronized void checkpoint() {
-        initialState = stateManager.getState();
+    public synchronized void checkpoint() throws TreplicaSerializationException {
+        initialState = Marshall.unmarshall(Marshall.marshall(stateManager.getState()));
         initialQueue = new LinkedList<Serializable>(queue);
     }
 }
