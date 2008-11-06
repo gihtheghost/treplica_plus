@@ -35,6 +35,7 @@ public class TestPersistentQueue implements PersistentQueue {
     private Serializable initialState;
     private LinkedList<Serializable> initialQueue;
     private LinkedList<Serializable> queue;
+    private StateManager stateManager;
     
     /**
      * Creates a new test persistent queue with previous state and
@@ -48,6 +49,7 @@ public class TestPersistentQueue implements PersistentQueue {
         initialState = state;
         initialQueue = messages;
         queue = null;
+        stateManager = null;
     }
 
     /**
@@ -68,6 +70,7 @@ public class TestPersistentQueue implements PersistentQueue {
             manager.restoreCheckpoint(initialState);
         }
         queue = new LinkedList<Serializable>(initialQueue);
+        stateManager = manager;
     }
     
     /* (non-Javadoc)
@@ -96,7 +99,8 @@ public class TestPersistentQueue implements PersistentQueue {
     /**
      * Forces a checkpoint in this test persistent queue. <p>
      */
-    public void checkpoint() {
-        /* Take a checkpoint and replace initial state and messages. */
+    public synchronized void checkpoint() {
+        initialState = stateManager.takeCheckpoint();
+        initialQueue = new LinkedList<Serializable>(queue);
     }
 }
