@@ -93,6 +93,10 @@ public interface PersistentQueue {
      * the persistent queue can influence the checkpointing process, but the
      * queue implementation is free to implement its own checkpointing policy.
      * <p>
+     * 
+     * @throws TreplicaIOException if an I/O error occurs.
+     * @throws TreplicaSerializationException if a serialization error occurs.
      */
-    void checkpoint();
+    void checkpoint() 
+        throws TreplicaIOException, TreplicaSerializationException;
 }
