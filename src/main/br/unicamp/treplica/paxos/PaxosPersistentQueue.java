@@ -137,7 +137,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             throws TreplicaIOException, TreplicaSerializationException {
         Delivery delivery;
         synchronized (messageQueue) {
-            if (messageQueue.size() == 0) {
+            while (messageQueue.size() == 0) {
                 try {
                     messageQueue.wait();
                 } catch (InterruptedException e) {
