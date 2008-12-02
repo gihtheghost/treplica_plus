@@ -392,14 +392,15 @@ public class Learner {
      */
     private void findGaps() {
         Ledger ledger = secretary.getLedger();
-        for (long i = nextToDeliver, j = 0;
-             i < ledger.lastDecidedDecree() && j < 100; i++) {
+        int sent = 0;
+        for (long i = nextToDeliver;
+             i < ledger.lastDecidedDecree() && sent < 100; i++) {
             if (!ledger.isDecided(i) && 
                 !pendingProposals.containsKey(i)) {
                 PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
                         PaxosMessage.PASS, i, null, null, null);
                 secretary.queueMessage(message);
-                j++;
+                sent++;
             }
         }
     }
