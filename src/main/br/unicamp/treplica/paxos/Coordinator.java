@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map.Entry;
 
+import br.unicamp.treplica.common.TransportId;
 import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
@@ -104,12 +105,13 @@ public class Coordinator {
      * Processes a coordinator message received by the protocol. <p>
      * 
      * @param message the message received.
+     * @param sender the message sender.
      */
-    public void processMessage(PaxosMessage message) {
+    public void processMessage(PaxosMessage message, TransportId sender) {
         if (state == ACTIVE) {
             switch (message.getType()) {
             case PaxosMessage.PASS:
-                processPass(message);
+                processPass(message, sender);
                 break;
             case PaxosMessage.LAST_VOTE:
                 processLastVote(message);
@@ -144,15 +146,16 @@ public class Coordinator {
      * to start the final phase of the protocol. <p>
      * 
      * @param message the message received.
+     * @param sender the message sender.
      */
-    private void processPass(PaxosMessage message) {
+    private void processPass(PaxosMessage message, TransportId sender) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         if (ledger.isDecided(decreeNumber)) {
             PaxosMessage reply =
                 new PaxosMessage(secretary.getPaxosId(), PaxosMessage.SUCCESS,
                         decreeNumber, null, null, ledger.read(decreeNumber));
-            secretary.queueMessage(reply);
+            secretary.queueMessage(reply, sender);
         } else {
             CoordinatorBallot ballot = ballots.get(decreeNumber);
             if (ballot == null) {

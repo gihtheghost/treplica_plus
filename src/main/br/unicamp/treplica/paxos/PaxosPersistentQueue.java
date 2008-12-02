@@ -231,7 +231,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 case PaxosMessage.LAST_VOTE:
                 case PaxosMessage.LAST_VOTE_INACTIVE:
                 case PaxosMessage.LARGER_BALLOT:
-                    coordinator.processMessage(payload);
+                    coordinator.processMessage(payload, sender);
                     break;
                 case PaxosMessage.NEXT_BALLOT:
                 case PaxosMessage.NEXT_BALLOT_INACTIVE:

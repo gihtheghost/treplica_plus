@@ -183,14 +183,14 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(1, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         Proposal p = new Proposal(1, APP_MESSAGES_1);
         m = new PaxosMessage(s.getPaxosId(), PaxosMessage.PASS, 0,
                 null, null, p);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -219,15 +219,15 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(1, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         assertNull(t.popMemory());
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         
         m = (PaxosMessage) t.popMemory().getPayload();
@@ -303,10 +303,10 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE_INACTIVE, 1, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(4, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         
         Thread.sleep(20);
         coordinator.processTick();
@@ -334,15 +334,15 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE_INACTIVE, 1, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(4, PaxosMessage.LAST_VOTE_INACTIVE, 1, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         assertNull(t.popMemory());
         m = new PaxosMessage(5, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
 
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
@@ -377,10 +377,10 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(4, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         
         Thread.sleep(20);
         coordinator.processTick();
@@ -410,15 +410,15 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(4, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         assertNull(t.popMemory());
         m = new PaxosMessage(5, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
 
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
@@ -453,7 +453,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(2, PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
                              b, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
 
         m = (PaxosMessage) t.popMemory().getPayload();
@@ -466,7 +466,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(2, PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
                 b, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         assertNull(t.popMemory());
     }
@@ -487,7 +487,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(2, PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
                              b, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
 
         m = (PaxosMessage) t.popMemory().getPayload();
@@ -500,7 +500,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(2, PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
                 b, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         assertNull(t.popMemory());
     }
@@ -542,14 +542,14 @@ public class PaxosCoordinatorTest extends TestCase {
 
         m = new PaxosMessage(1, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         Thread.sleep(60);
         coordinator.processTick();
         s.synchronousFlush();
         assertNull(t.popMemory());
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         Thread.sleep(60);
         coordinator.processTick();
         s.synchronousFlush();
@@ -626,7 +626,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         PaxosMessage m = 
             new PaxosMessage(1, PaxosMessage.PASS, 0, null, null, p2);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.SUCCESS, m.getType());
@@ -636,12 +636,12 @@ public class PaxosCoordinatorTest extends TestCase {
         assertEquals(p1, m.getProposal());
         
         m = new PaxosMessage(1, PaxosMessage.PASS, 1, null, null, p2);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         assertNull(t.popMemory());
 
         m = new PaxosMessage(1, PaxosMessage.PASS, 2, null, null, p2);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -667,7 +667,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         PaxosMessage m = 
             new PaxosMessage(1, PaxosMessage.PASS, 0, null, null, p2);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.SUCCESS, m.getType());
@@ -677,12 +677,12 @@ public class PaxosCoordinatorTest extends TestCase {
         assertEquals(p1, m.getProposal());
         
         m = new PaxosMessage(1, PaxosMessage.PASS, 1, null, null, p2);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         assertNull(t.popMemory());
 
         m = new PaxosMessage(1, PaxosMessage.PASS, 2, null, null, p2);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
@@ -708,7 +708,7 @@ public class PaxosCoordinatorTest extends TestCase {
         l.setLastTried(1, l.getLastTried(1));
         
         PaxosMessage m = new PaxosMessage(1, PaxosMessage.PASS, 0, null, null, p);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         assertNull(t.popMemory());
 
@@ -724,7 +724,7 @@ public class PaxosCoordinatorTest extends TestCase {
         assertNull(m.getProposal());
 
         m = new PaxosMessage(1, PaxosMessage.PASS, 1, null, null, p);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -747,7 +747,7 @@ public class PaxosCoordinatorTest extends TestCase {
         l.setLastTried(0, l.getLastTried(0));
         
         PaxosMessage m = new PaxosMessage(1, PaxosMessage.PASS, 0, null, null, p);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
@@ -784,9 +784,9 @@ public class PaxosCoordinatorTest extends TestCase {
         Vote v = new Vote(previousBallot, p);
 
         m = new PaxosMessage(1, PaxosMessage.LAST_VOTE, 0, nextBallot, v, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -824,11 +824,11 @@ public class PaxosCoordinatorTest extends TestCase {
         Vote v2 = new Vote(previousBallot, p2);
 
         m = new PaxosMessage(1, PaxosMessage.LAST_VOTE, 0, nextBallot, v1, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot, v1, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE, 0, nextBallot, v2, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -860,9 +860,9 @@ public class PaxosCoordinatorTest extends TestCase {
         assertTrue(nextBallot.compareTo(previousBallot) > 0);
 
         m = new PaxosMessage(1, PaxosMessage.LAST_VOTE, 0, nextBallot, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -894,11 +894,11 @@ public class PaxosCoordinatorTest extends TestCase {
         assertTrue(nextBallot.compareTo(previousBallot) > 0);
 
         m = new PaxosMessage(1, PaxosMessage.LAST_VOTE, 0, nextBallot, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE, 0, nextBallot, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -936,10 +936,10 @@ public class PaxosCoordinatorTest extends TestCase {
         Proposal p = new Proposal(1, APP_MESSAGES_1);
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot,
                              new Vote(previousBallot, p), null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -966,14 +966,14 @@ public class PaxosCoordinatorTest extends TestCase {
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.PASS, 0,
                 null, null, p);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         assertTrue(b.compareTo(m.getBallotNumber()) > 0);
 
         m = new PaxosMessage(2, PaxosMessage.LARGER_BALLOT, 0, b, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
 
         m = (PaxosMessage) t.popMemory().getPayload();
@@ -984,7 +984,7 @@ public class PaxosCoordinatorTest extends TestCase {
         assertNull(m.getProposal());
         
         m = new PaxosMessage(2, PaxosMessage.LARGER_BALLOT, 0, b, null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         assertNull(t.popMemory());
     }
@@ -1002,7 +1002,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.PASS, 0,
                 null, null, p);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1036,13 +1036,13 @@ public class PaxosCoordinatorTest extends TestCase {
         Proposal p = new Proposal(1, APP_MESSAGES_1);
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot,
                              new Vote(previousBallot, p), null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(4, PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1060,7 +1060,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.PASS, 0,
                 null, null, p);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1076,10 +1076,10 @@ public class PaxosCoordinatorTest extends TestCase {
         
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         m = new PaxosMessage(3, PaxosMessage.LAST_VOTE, 0, nextBallot,
                 null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1099,7 +1099,7 @@ public class PaxosCoordinatorTest extends TestCase {
         
         PaxosMessage m = new PaxosMessage(s.getPaxosId(), PaxosMessage.PASS, 0,
                 null, null, p);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, t.getId());
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1116,7 +1116,7 @@ public class PaxosCoordinatorTest extends TestCase {
         assertNull(t.popMemory());
         m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot,
                              null, null);
-        coordinator.processMessage(m);
+        coordinator.processMessage(m, null);
         Thread.sleep(60);
         coordinator.processTick();
         s.synchronousFlush();
@@ -1141,7 +1141,7 @@ public class PaxosCoordinatorTest extends TestCase {
         for (int i = 1; i <= majority; i++) {
             m = new PaxosMessage(i, PaxosMessage.LAST_VOTE_INACTIVE,
                     0, m.getBallotNumber(), null, null);
-            coordinator.processMessage(m);
+            coordinator.processMessage(m, null);
         }
         secretary.synchronousFlush();
         if (fast) {
