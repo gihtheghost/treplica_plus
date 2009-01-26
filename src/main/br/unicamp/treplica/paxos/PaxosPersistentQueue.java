@@ -103,6 +103,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 messageQueue.clear();
                 int classicMajority = (maxProcesses / 2) + 1;
                 int fastMajority = maxProcesses - (maxProcesses / 4);
+//                int classicMajority = ((2 * maxProcesses) / 3) + 1;
+//                int fastMajority = classicMajority;
                 election = new Election(secretary, 2 * roundtrip, this);
                 coordinator = new Coordinator(secretary, classicMajority,
                         fastMajority, 2 * roundtrip, fast);
