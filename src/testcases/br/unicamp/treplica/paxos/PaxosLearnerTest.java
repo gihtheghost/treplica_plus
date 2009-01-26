@@ -456,7 +456,7 @@ public class PaxosLearnerTest extends TestCase {
         p = new Proposal(23, APP_MESSAGES_1);
         m = new PaxosMessage(1, PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p);
         learner.processMessage(m);
-        for (byte i = 0; i < 12; i++) {
+        for (byte i = 0; i < 18; i++) {
             p = new Proposal(i, new byte[][] {{i}});
             m = new PaxosMessage(1, PaxosMessage.BEGIN_BALLOT, i + 1, ballot, null, p);
             learner.processMessage(m);
@@ -494,7 +494,7 @@ public class PaxosLearnerTest extends TestCase {
         p = new Proposal(23, APP_MESSAGES_1);
         m = new PaxosMessage(1, PaxosMessage.BEGIN_BALLOT, 0, ballot, null, p);
         learner.processMessage(m);
-        for (byte i = 0; i < 12; i++) {
+        for (byte i = 0; i < 18; i++) {
             p = new Proposal(i, new byte[][] {{i}});
             m = new PaxosMessage(1, PaxosMessage.BEGIN_BALLOT, i + 1, ballot, null, p);
             learner.processMessage(m);
