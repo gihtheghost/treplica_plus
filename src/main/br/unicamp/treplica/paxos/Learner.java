@@ -87,7 +87,7 @@ public class Learner {
         proposalMaxSize = 10000;
         random = new Random();
         pendingBallots = new HashMap<Long, HashMap<BallotNumber, LearnerBallot>>();
-        knownProposalsMaxSize = proposalWindowSize * fastMajority * 2;
+        knownProposalsMaxSize = proposalWindowSize * fastMajority * fastMajority;
         knownProposals = new LRUHashMap<Proposal, Proposal>(knownProposalsMaxSize);
         this.nextToDeliver = nextToDeliver;
         this.maxProcesses = maxProcesses;
