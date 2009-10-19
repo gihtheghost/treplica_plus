@@ -356,8 +356,9 @@ public class Coordinator {
     private void restartBallots() {
         Ledger ledger = secretary.getLedger();
         long now = System.currentTimeMillis();
+        int sent = 0;
         for (Iterator<Entry<Long,CoordinatorBallot>> i =
-                ballots.entrySet().iterator(); i.hasNext(); ) {
+                ballots.entrySet().iterator(); i.hasNext() && sent < 100; ) {
             Entry<Long,CoordinatorBallot> entry = i.next();
             long decreeNumber = entry.getKey();
             CoordinatorBallot ballot = entry.getValue();
@@ -365,6 +366,7 @@ public class Coordinator {
                 i.remove();
             } else if ((now - ballot.getTimestamp()) > roundtrip) {
                 startCompleteBallot(decreeNumber, ballot.getWinningProposal());
+                sent++;
             }
         }
     }
