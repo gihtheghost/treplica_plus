@@ -178,6 +178,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
 
     protected static abstract class MapAction<K, V> 
             implements Action, Serializable {
+        private static final long serialVersionUID = -6869113999902100650L;
 
         @SuppressWarnings("unchecked")
         public Object executeOn(Object stateMachine) {

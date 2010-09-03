@@ -124,9 +124,6 @@ public class MemoryChangeLogServer extends Thread {
         private ServerAction action;
         private int processId;
 
-        public Persistor() {
-        }
-
         public Persistor(Socket client) {
 
             this.client = client;
