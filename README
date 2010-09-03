@@ -1,8 +1,29 @@
 
-Treplica - I/O Optimized Replication Middleware
-===============================================
+Treplica - Paxos-based Replication Middleware
+=============================================
 
-Treplica is...
+Treplica is a replication library that implements Paxos-based active
+replication, offering the application developers a very simple
+programming model based on an object-oriented specification for
+replication. Treplica has been designed to be resilient, transparent
+and efficient. Resiliency means that Treplica implements at its core
+the Paxos algorithm that gives applications the ability of tolerating
+crashes and recoveries of a subset of their replicated components
+without having to worry about the consistency of the replicated state.
+Transparency guarantees that programmers can develop replicated
+distributed applications without having to be concerned about how
+replication is actually implemented. In fact, application programmers
+can program their stateful applications as a set of stateless
+objects. Concerning efficiency, Treplica can provide the necessary
+processing capacity to guarantee very good application response times.
+Treplica stands in the middle ground between the low level flexibility
+of message-based group communication toolkits and the extensive data
+processing capabilities of databases.
+
+An overview of Treplica, its software architecture and programming
+abstraction can be found in the paper "Implementation of an
+Object-Oriented Specification for Active Replication Using Consensus",
+technical report IC-10-26, Instituto de Computação, Unicamp, 2010.
 
 Treplica is free software, licensed under the GNU GPL (see the file
 "COPYING", or visit the site http://www.gnu.org/licenses/).
@@ -38,6 +59,9 @@ Follow these steps to compile Treplica:
 
 5) (Optional) To test Treplica in your setup, run: 
    $ ant test
+   
+   The tests require a properly configured multicast route for the address
+   225.0.0.0. See next section for more info.
 
 6) (Optional) To generate the javadocs, run:
    $ ant javadoc
@@ -52,13 +76,54 @@ to platform. In general, it is only necessary to put treplica-x.y.z.jar and all
 its runtime dependencies in your CLASSPATH. For a Unix like environment using
 the Sun JVM this would look something like:
 
-   $ export CLASSPATH=dist/treplica-x.y.z.jar
+   $ export CLASSPATH=dist/treplica-x.y.z.jar:lib/slf4j-api.jar:lib/slf4j-nop.jar
+
+Treplica uses SLF4J for its logging in order to match the logging framework
+used by the application. The example above uses the NULL framework. If your
+application uses Log4J, the CLASSPATH should be something like:
+
+   $ export CLASSPATH=dist/treplica-x.y.z.jar:lib/slf4j-api.jar:lib/slf4j-log4j.jar:lib/log4j.jar
+
+Check the SLF4J manual for details.
 
 
 Running
 -------
 
-   $ java -cp build/eclipse/ br.unicamp.treplica.examples.BankRun normal
+Treplica is a library, so it can't be run. However, there are some sample
+applications provides to test your installation. Inspect the source code
+of this applications to see how to create your own.
+
+For a set of replicas to communicate using Treplica it is necessary to
+configure a multicast route. See the UDPTransport class Javadoc for more
+information. Briefly, if your machine has one interface and no firewall you
+should be ok. You may need to disable your firewall or allow UDP packets.
+If necessary, you can set an explicit route in Linux this way:  
+
+   $ route add -net 224.0.0.0/4 eth0
+
+Now you can fire up the replicas. For each one, create a separate empty
+directory to be used as persistent store. For example, to run 3 replicas
+in the same host, run:
+
+   $ mkdir /var/tmp/replica1 /var/tmp/replica2 /var/tmp/replica3
+   $ java br.unicamp.treplica.examples.ReplicatedMap 3 /var/tmp/replica1
+   $ java br.unicamp.treplica.examples.ReplicatedMap 3 /var/tmp/replica2
+   $ java br.unicamp.treplica.examples.ReplicatedMap 3 /var/tmp/replica3
+
+This will start a replicated hash table that shows a simple prompt in all
+replicas. You can use any replica to operate on the hash table. You can
+put values with:
+   
+   > p key value
+   
+And list all keys and values with:
+
+   > l
+   
+Once the application is running you can stop and restart any replica, in any
+number or order. If a minimum number of replicas is active, new operations
+will be processed.
 
 
   Copyright © 2010 Gustavo Maciel Dias Vieira

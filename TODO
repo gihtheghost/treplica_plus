@@ -1,5 +1,14 @@
 
-* Paxos: The concept of process id must be tied to the persistent storage and
-  not to the network endpoint.
-  
-* 
+Treplica - Paxos-based Replication Middleware
+=============================================
+
+TODO
+----
+
+* Fill TODO items.
+
+  Copyright © 2010 Gustavo Maciel Dias Vieira
+
+  Copying and distribution of this file, with or without modification,
+  are permitted in any medium without royalty provided the copyright
+  notice and this notice are preserved. 

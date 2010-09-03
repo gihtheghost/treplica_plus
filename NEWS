@@ -1,0 +1,18 @@
+
+Treplica - Paxos-based Replication Middleware
+=============================================
+
+Treplica 1.0 "Freedom", 2010-??-??
+----------------------------------
+
+* First release.
+* Implemented all features described in the paper "Implementation of an
+Object-Oriented Specification for Active Replication Using Consensus",
+technical report IC-10-26, Instituto de Computação, Unicamp, 2010.
+
+
+  Copyright © 2010 Gustavo Maciel Dias Vieira
+
+  Copying and distribution of this file, with or without modification,
+  are permitted in any medium without royalty provided the copyright
+  notice and this notice are preserved.

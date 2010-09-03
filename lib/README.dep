@@ -1,24 +1,33 @@
 
-Treplica - I/O Optimized Replication Middleware
-===============================================
+Treplica - Paxos-based Replication Middleware
+=============================================
 
 Dependencies
 ------------
 
 Treplica requires the following software to run:
 
- * J2SE JRE >= 1.4
+ * Java SE JRE >= 1.5
+   URL: http://java.sun.com/
+   
+ * SLF4J
+   URL: http://www.slf4j.org/
+
+Treplica requires the additional software to compile:
+
+ * Java SE SDK >= 1.5
    URL: http://java.sun.com/
 
-Treplica requires the aditional software to compile:
-
- * J2SE SDK >= 1.4
-   URL: http://java.sun.com/
-
- * Ant >= 1.6.2
-   Notes: Older versions may work.
+ * Ant
    URL: http://ant.apache.org/
 
- * JUnit >= 3.8.1
+ * JUnit >= 3.8.1, < 4
    Notes: For the tests only.
    URL: http://www.junit.org/
+
+
+  Copyright © 2010 Gustavo Maciel Dias Vieira
+
+  Copying and distribution of this file, with or without modification,
+  are permitted in any medium without royalty provided the copyright
+  notice and this notice are preserved.
