@@ -61,7 +61,7 @@ Running
    $ java -cp build/eclipse/ br.unicamp.treplica.examples.BankRun normal
 
 
-  Copyright © 2008 Gustavo Maciel Dias Vieira
+  Copyright © 2010 Gustavo Maciel Dias Vieira
 
   Copying and distribution of this file, with or without modification,
   are permitted in any medium without royalty provided the copyright

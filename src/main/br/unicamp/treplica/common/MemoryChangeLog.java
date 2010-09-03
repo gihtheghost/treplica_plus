@@ -1,7 +1,7 @@
 /*
  * Treplica - I/O Optimized Replication Middleware
  *
- * Copyright © 2008 Luiz Eduardo Buzato
+ * Copyright © 2010 Luiz Eduardo Buzato
  *
  * This file is part of Treplica.
  *

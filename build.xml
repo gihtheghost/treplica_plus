@@ -3,7 +3,7 @@
 <!--
  Treplica - I/O Optimized Replication Middleware
 
- Copyright © 2008 Gustavo Maciel Dias Vieira
+ Copyright © 2010 Gustavo Maciel Dias Vieira
 
  This file is part of Treplica.
 
@@ -145,7 +145,7 @@
              windowtitle="${Name} API"
              doctitle="${Name} API"
              charset="UTF-8">
-      <bottom><![CDATA[<i>Copyright &#169; 2008 Gustavo Maciel Dias Vieira</i>]]></bottom>
+      <bottom><![CDATA[<i>Copyright &#169; 2010 Gustavo Maciel Dias Vieira</i>]]></bottom>
     </javadoc>
   </target>
 
