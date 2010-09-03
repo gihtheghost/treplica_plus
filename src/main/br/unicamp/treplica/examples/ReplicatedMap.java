@@ -60,7 +60,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
 
     public ReplicatedMap(Map<K, V> map, int nProcesses, String stableMedia) 
             throws TreplicaIOException, TreplicaSerializationException {
-        stateMachine = StateMachine.createPaxosSM((Serializable) map, 50, 
+        stateMachine = StateMachine.createPaxosSM((Serializable) map, 200, 
                 nProcesses, false, stableMedia);
     }
 
