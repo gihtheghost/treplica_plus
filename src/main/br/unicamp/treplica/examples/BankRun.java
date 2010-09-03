@@ -40,7 +40,7 @@ public class BankRun implements Runnable {
             throws TreplicaException {
         this.type = type;
         stateMachine = StateMachine.createPaxosSM(new PositiveAccount(),
-                50, nProcesses, true, stableMedia);
+                50, nProcesses, false, stableMedia);
         account = (PositiveAccount) stateMachine.getState();
     }
     
