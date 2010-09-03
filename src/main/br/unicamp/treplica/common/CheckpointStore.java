@@ -1,5 +1,5 @@
 /*
- * Treplica - I/O Optimized Replication Middleware
+ * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Luiz Eduardo Buzato
  *
