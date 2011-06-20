@@ -28,10 +28,14 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.MulticastSocket;
 import java.net.NetworkInterface;
+import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.util.Enumeration;
 import java.util.LinkedList;
 import java.util.Random;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
@@ -65,6 +69,7 @@ public class UDPTransport implements Transport {
     private static final String DEFAULT_MULT_IP = "225.0.0.0";
     private static final int DEFAULT_MULT_PORT = 6666;
     
+    private Logger logger;
     private String mIP;
     private int mPort;
     private DatagramSocket uSocket;
@@ -80,6 +85,7 @@ public class UDPTransport implements Transport {
      */
     public UDPTransport() throws TreplicaIOException {
         this(DEFAULT_MULT_IP, DEFAULT_MULT_PORT);
+        
     }
 
     /**
@@ -90,6 +96,7 @@ public class UDPTransport implements Transport {
      * @throws TreplicaIOException if an I/O error occurs.
      */
     public UDPTransport(String address, int port) throws TreplicaIOException {
+        logger = LoggerFactory.getLogger(this.getClass());
         try {
             mIP = address;
             mPort = port;
@@ -154,26 +161,46 @@ public class UDPTransport implements Transport {
     /* (non-Javadoc)
      * @see Transport#sendMessage(Serializable, TransportId)
      */
-    public void sendMessage(Serializable message, TransportId destination)
-            throws TreplicaIOException, TreplicaSerializationException {
-        try {
-            InetAddress address = InetAddress.getByName(mIP);
+    public void sendMessage(Serializable message, TransportId destination) throws
+    TreplicaIOException, TreplicaSerializationException {
+        InetAddress address=null;
+        try{
+            address = InetAddress.getByName(mIP);
+        }
+        catch(UnknownHostException e){
+                throw new TreplicaIOException(e);
+                
+            }
             int port = mPort;
             if (destination != null) {
                 UDPTransportId destId = (UDPTransportId) destination;
+                try{
                 address = InetAddress.getByAddress(destId.getAddress());
+                }
+                catch(UnknownHostException e){
+                    throw new TreplicaIOException(e);
+                }
                 port = destId.getPort();
             }
-            byte[][] fragments = fragment(Marshall.marshall(message));
+
+            byte[][] fragments=null;
+            try{
+            fragments = fragment(Marshall.marshall(message));
+            }catch(TreplicaSerializationException e){
+                throw new TreplicaSerializationException(e);
+            }
             for (int i = 0; i < fragments.length; i++) {
                 DatagramPacket packet = 
                     new DatagramPacket(fragments[i], fragments[i].length,
                                        address, port);
-                uSocket.send(packet);
+                try{
+                    uSocket.send(packet);
+                }
+                catch(IOException e){
+                    logger.warn("I/O exception sending message", e);
+                    break;
+                }
             }
-        } catch (IOException e) {
-            throw new TreplicaIOException(e);
-        }
     }
     
     /**
