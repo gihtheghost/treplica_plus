@@ -1,7 +1,8 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2011 Gustavo Maciel Dias Vieira
+ * Copyright © 2011 Vinícius Lopes da Silva
  *
  * This file is part of Treplica.
  *
@@ -76,7 +77,6 @@ public class UDPTransport implements Transport {
     private MulticastSocket mSocket;
     private UDPTransportId id;
     protected LinkedList<UDPMessage> messageQueue;
-
     
     /**
      * Creates a new UDP transport with a default multicast IP and port. <p>
@@ -85,7 +85,6 @@ public class UDPTransport implements Transport {
      */
     public UDPTransport() throws TreplicaIOException {
         this(DEFAULT_MULT_IP, DEFAULT_MULT_PORT);
-        
     }
 
     /**
@@ -161,46 +160,37 @@ public class UDPTransport implements Transport {
     /* (non-Javadoc)
      * @see Transport#sendMessage(Serializable, TransportId)
      */
-    public void sendMessage(Serializable message, TransportId destination) throws
-    TreplicaIOException, TreplicaSerializationException {
-        InetAddress address=null;
-        try{
+    public void sendMessage(Serializable message, TransportId destination)
+            throws TreplicaIOException, TreplicaSerializationException {
+        InetAddress address = null;
+        try {
             address = InetAddress.getByName(mIP);
+        } catch (UnknownHostException e) {
+            throw new TreplicaIOException(e);
         }
-        catch(UnknownHostException e){
-                throw new TreplicaIOException(e);
-                
-            }
-            int port = mPort;
-            if (destination != null) {
-                UDPTransportId destId = (UDPTransportId) destination;
-                try{
+        int port = mPort;
+        if (destination != null) {
+            UDPTransportId destId = (UDPTransportId) destination;
+            try {
                 address = InetAddress.getByAddress(destId.getAddress());
-                }
-                catch(UnknownHostException e){
-                    throw new TreplicaIOException(e);
-                }
-                port = destId.getPort();
+            } catch (UnknownHostException e) {
+                throw new TreplicaIOException(e);
             }
+            port = destId.getPort();
+        }
 
-            byte[][] fragments=null;
-            try{
-            fragments = fragment(Marshall.marshall(message));
-            }catch(TreplicaSerializationException e){
-                throw new TreplicaSerializationException(e);
+        byte[][] fragments = fragment(Marshall.marshall(message));
+        for (int i = 0; i < fragments.length; i++) {
+            DatagramPacket packet =
+                new DatagramPacket(fragments[i], fragments[i].length,
+                                   address, port);
+            try {
+                uSocket.send(packet);
+            } catch (IOException e) {
+                logger.warn("I/O exception sending message", e);
+                break;
             }
-            for (int i = 0; i < fragments.length; i++) {
-                DatagramPacket packet = 
-                    new DatagramPacket(fragments[i], fragments[i].length,
-                                       address, port);
-                try{
-                    uSocket.send(packet);
-                }
-                catch(IOException e){
-                    logger.warn("I/O exception sending message", e);
-                    break;
-                }
-            }
+        }
     }
     
     /**
