@@ -70,8 +70,8 @@ public class UDPTransport implements Transport {
     private static final String DEFAULT_MULT_IP = "225.0.0.0";
     private static final int DEFAULT_MULT_PORT = 6666;
     
-    private Logger logger;
-    private String mIP;
+    protected Logger logger;
+    private InetAddress mIP;
     private int mPort;
     private DatagramSocket uSocket;
     private MulticastSocket mSocket;
@@ -97,11 +97,11 @@ public class UDPTransport implements Transport {
     public UDPTransport(String address, int port) throws TreplicaIOException {
         logger = LoggerFactory.getLogger(this.getClass());
         try {
-            mIP = address;
+            mIP = InetAddress.getByName(address);
             mPort = port;
             uSocket = new DatagramSocket();
             mSocket = new MulticastSocket(mPort);
-            mSocket.joinGroup(InetAddress.getByName(mIP));
+            mSocket.joinGroup(mIP);
             id = discoverTransportId();
             messageQueue = new LinkedList<UDPMessage>();
             Thread t = new Thread(new Receiver(uSocket, id),
@@ -162,12 +162,7 @@ public class UDPTransport implements Transport {
      */
     public void sendMessage(Serializable message, TransportId destination)
             throws TreplicaIOException, TreplicaSerializationException {
-        InetAddress address = null;
-        try {
-            address = InetAddress.getByName(mIP);
-        } catch (UnknownHostException e) {
-            throw new TreplicaIOException(e);
-        }
+        InetAddress address = mIP;
         int port = mPort;
         if (destination != null) {
             UDPTransportId destId = (UDPTransportId) destination;
@@ -187,7 +182,7 @@ public class UDPTransport implements Transport {
             try {
                 uSocket.send(packet);
             } catch (IOException e) {
-                logger.warn("I/O exception sending message", e);
+                logger.warn("I/O exception sending message.", e);
                 break;
             }
         }
@@ -261,7 +256,7 @@ public class UDPTransport implements Transport {
                             "Exception in UDPTransport message receiver thread. "
                             + "Thread stopped!", e);
                 } catch (TreplicaSerializationException e) {
-                    /* Corrupted message: discard. */
+                    logger.warn("Corrupted message discarded.", e);
                 }
             }
         }
@@ -371,9 +366,8 @@ public class UDPTransport implements Transport {
             port = new Random().nextInt(28000) + 2000;
         }
         MulticastSocket dummy = new MulticastSocket(port);
-        dummy.joinGroup(InetAddress.getByName(mIP));
-        Thread t = new Thread(new UDPSpammer(uSocket, 
-                InetAddress.getByName(mIP), port));
+        dummy.joinGroup(mIP);
+        Thread t = new Thread(new UDPSpammer(uSocket, mIP, port));
         t.start();
         byte[] dummyBuffer = new byte[16];
         DatagramPacket dummyPacket =
