@@ -53,14 +53,14 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     
     private StateMachine stateMachine;
     
-    public ReplicatedMap(int nProcesses, String stableMedia) 
+    public ReplicatedMap(int nProcesses, int rtt, String stableMedia) 
             throws TreplicaIOException, TreplicaSerializationException {
-        this(new HashMap<K, V>(), nProcesses, stableMedia);
+        this(new HashMap<K, V>(), nProcesses, rtt, stableMedia);
     }
 
-    public ReplicatedMap(Map<K, V> map, int nProcesses, String stableMedia) 
+    public ReplicatedMap(Map<K, V> map, int nProcesses, int rtt, String stableMedia) 
             throws TreplicaIOException, TreplicaSerializationException {
-        stateMachine = StateMachine.createPaxosSM((Serializable) map, 200, 
+        stateMachine = StateMachine.createPaxosSM((Serializable) map, rtt, 
                 nProcesses, false, stableMedia);
     }
 
@@ -255,16 +255,18 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
 
     public static void main(String[] args) throws Exception {
 
-        if (args.length != 2) {
+        if (args.length != 3) {
             System.out.println(
-             "Usage: ReplicatedMap <nprocess> <stablemedia>\n" +
+             "Usage: ReplicatedMap <nprocess> <rtt> <stablemedia>\n" +
              "       <nprocess>    - number of replicas\n" +
+             "       <rtt>         - message round trip time\n" +
              "       <stablemedia> - where state is saved");
             System.exit(0);
         }
 
         Map<String, String> map =
-            new ReplicatedMap<String, String>(Integer.parseInt(args[0]), args[1]);
+            new ReplicatedMap<String, String>(Integer.parseInt(args[0]),
+                    Integer.parseInt(args[1]), args[2]);
         BufferedReader terminal =
             new BufferedReader(new InputStreamReader(System.in));
         while (true) {
