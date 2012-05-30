@@ -40,6 +40,7 @@
   <property name="debug" value="true"/>
   <property name="deprecation" value="false"/>
   <property name="optimize" value="true"/>
+  <property name="build.sysclasspath" value="ignore"/>
 
   <!-- Set JUnit properties -->
   <property name="testcase" value="br.unicamp.treplica.TreplicaTestSuite"/>
