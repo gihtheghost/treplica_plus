@@ -508,9 +508,9 @@ public class PaxosCoordinatorTest extends TestCase {
     /*
      * Test creation of ballots for undecided but active decrees. In this
      * test we have decrees: 0) inactive, 1) decided, 2) active, undecided,
-     * this should generate two new ballots.
+     * this should generate two new ballots, lowest decree first.
      */
-    public void testActivationUndecided() throws InterruptedException {
+    public void testActivationUndecidedFast() throws InterruptedException {
         l.write(1, null);
         l.setLastTried(2, l.generateNextClassicBallotNumber());
         Coordinator coordinator = activate(t, s, 2, 3, 10, true);
@@ -520,15 +520,35 @@ public class PaxosCoordinatorTest extends TestCase {
         s.synchronousFlush();
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
-        long decreeNumber1 = m.getDecreeNumber();
+        assertEquals(0, m.getDecreeNumber());
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
-        long decreeNumber2 = m.getDecreeNumber();
-        assertTrue((decreeNumber1 == 0 && decreeNumber2 == 2)
-                   || (decreeNumber1 == 2 && decreeNumber2 == 0));
+        assertEquals(2, m.getDecreeNumber());
         assertNull(t.popMemory());
     }
     
+    /*
+     * Test creation of ballots for undecided but active decrees. In this
+     * test we have decrees: 0) inactive, 1) decided, 2) active, undecided,
+     * this should generate two new ballots, lowest decree first.
+     */
+    public void testActivationUndecidedClassic() throws InterruptedException {
+        l.write(1, null);
+        l.setLastTried(2, l.generateNextClassicBallotNumber());
+        Coordinator coordinator = activate(t, s, 2, 3, 10, false);
+    
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(2, m.getDecreeNumber());
+        assertNull(t.popMemory());
+    }
+
     /*
      * This test checks if each message received during activation affects
      * activation restart.
@@ -1127,6 +1147,70 @@ public class PaxosCoordinatorTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         assertTrue(nextBallot.compareTo(m.getBallotNumber()) < 0);
+    }
+    
+    /*
+     * Test restart order of ballots created before and after activation. 
+     */
+    public void testRestartPendingFast() throws InterruptedException {
+        l.setLastTried(0, l.generateNextClassicBallotNumber());
+        Coordinator coordinator = activate(t, s, 2, 3, 10, false);
+        Proposal p = new Proposal(1, APP_MESSAGES_1);
+        PaxosMessage m = new PaxosMessage(1, PaxosMessage.PASS, 1, null, null, p);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        t.popMemory();
+        p = new Proposal(2, APP_MESSAGES_2);
+        m = new PaxosMessage(1, PaxosMessage.PASS, 2, null, null, p);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        t.popMemory();
+    
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(1, m.getDecreeNumber());
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(2, m.getDecreeNumber());
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertNull(t.popMemory());
+    }
+
+    /*
+     * Test restart order of ballots created before and after activation. 
+     */
+    public void testRestartPendingClassic() throws InterruptedException {
+        l.setLastTried(0, l.generateNextClassicBallotNumber());
+        Coordinator coordinator = activate(t, s, 2, 3, 10, false);
+        Proposal p = new Proposal(1, APP_MESSAGES_1);
+        PaxosMessage m = new PaxosMessage(1, PaxosMessage.PASS, 1, null, null, p);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        t.popMemory();
+        p = new Proposal(2, APP_MESSAGES_2);
+        m = new PaxosMessage(1, PaxosMessage.PASS, 2, null, null, p);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        t.popMemory();
+    
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(1, m.getDecreeNumber());
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(2, m.getDecreeNumber());
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertNull(t.popMemory());
     }
     
     private static Coordinator activate(TestTransport transport,
