@@ -1213,6 +1213,37 @@ public class PaxosCoordinatorTest extends TestCase {
         assertNull(t.popMemory());
     }
     
+    /*
+     * Test restart order of ballots created before and after activation, with
+     * changes being made to the list. 
+     */
+    public void testRestartPendingWithModifications() throws InterruptedException {
+        l.setLastTried(0, l.generateNextClassicBallotNumber());
+        Coordinator coordinator = activate(t, s, 2, 3, 10, false);
+        Proposal p = new Proposal(1, APP_MESSAGES_1);
+        PaxosMessage m = new PaxosMessage(1, PaxosMessage.PASS, 1, null, null, p);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        t.popMemory();
+        l.write(1, p);
+        p = new Proposal(2, APP_MESSAGES_2);
+        m = new PaxosMessage(1, PaxosMessage.PASS, 2, null, null, p);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        t.popMemory();
+    
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(2, m.getDecreeNumber());
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        assertNull(t.popMemory());
+    }
+
     private static Coordinator activate(TestTransport transport,
             Secretary secretary, int classicMajority, int fastMajority,
             int timeout, boolean fast) {

@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.Set;
 import java.util.TreeMap;
 
 import br.unicamp.treplica.common.TransportId;
@@ -359,17 +360,18 @@ public class Coordinator {
         Ledger ledger = secretary.getLedger();
         long now = System.currentTimeMillis();
         int sent = 0;
-        List<Iterator<Entry<Long,CoordinatorBallot>>> sets =
-            new ArrayList<Iterator<Entry<Long,CoordinatorBallot>>>(2);
-        sets.add(ballots.tailMap(activationPoint).entrySet().iterator());
-        sets.add(ballots.headMap(activationPoint).entrySet().iterator());
-        for (Iterator<Entry<Long,CoordinatorBallot>> set : sets) {
-            while (set.hasNext() && sent < 100) {
-                Entry<Long,CoordinatorBallot> entry = set.next();
+        List<Set<Entry<Long,CoordinatorBallot>>> sets =
+            new ArrayList<Set<Entry<Long,CoordinatorBallot>>>(2);
+        sets.add(ballots.tailMap(activationPoint).entrySet());
+        sets.add(ballots.headMap(activationPoint).entrySet());
+        for (Set<Entry<Long,CoordinatorBallot>> set : sets) {
+            Iterator<Entry<Long, CoordinatorBallot>> i = set.iterator();
+            while (i.hasNext() && sent < 100) {
+                Entry<Long,CoordinatorBallot> entry = i.next();
                 long decreeNumber = entry.getKey();
                 CoordinatorBallot ballot = entry.getValue();
                 if (ledger.isDecided(decreeNumber)) {
-                    set.remove();
+                    i.remove();
                 } else if ((now - ballot.getTimestamp()) > roundtrip) {
                     startCompleteBallot(decreeNumber, ballot.getWinningProposal());
                     sent++;
