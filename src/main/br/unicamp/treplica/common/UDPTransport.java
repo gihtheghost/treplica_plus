@@ -28,10 +28,9 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.MulticastSocket;
-import java.net.NetworkInterface;
 import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
-import java.util.Enumeration;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.Random;
 
@@ -57,6 +56,11 @@ import br.unicamp.treplica.TreplicaSerializationException;
  * to a suitable subnet. For example, in Linux a route could be set with this
  * command: <p>
  * <code>   route add -net 224.0.0.0/4 eth0</code> <p>
+ * 
+ * Also, this class needs at least one interface in the UP state or else it
+ * can't determine the address to reply to multicast packets. This is true even
+ * if the multicast packets are routed to the lo interface. The UP interface
+ * doesn't need to have any type of connectivity and can be firewalled. <p>
  * 
  * FIXME: Receive queue is unbounded. Establish a maximum size for the receive
  *        queue. <p>
@@ -102,6 +106,7 @@ public class UDPTransport implements Transport {
             uSocket = new DatagramSocket();
             mSocket = new MulticastSocket(mPort);
             mSocket.joinGroup(mIP);
+            
             id = discoverTransportId();
             messageQueue = new LinkedList<UDPMessage>();
             Thread t = new Thread(new Receiver(uSocket, id),
@@ -367,43 +372,24 @@ public class UDPTransport implements Transport {
         }
         MulticastSocket dummy = new MulticastSocket(port);
         dummy.joinGroup(mIP);
-        Thread t = new Thread(new UDPSpammer(uSocket, mIP, port));
+        byte[] marker = Long.toHexString(new Random().nextLong()).getBytes();
+        Thread t = new Thread(new UDPSpammer(uSocket, mIP, port, marker));
         t.start();
-        byte[] dummyBuffer = new byte[16];
+        byte[] dummyBuffer = new byte[marker.length];
         DatagramPacket dummyPacket =
             new DatagramPacket(dummyBuffer, dummyBuffer.length);
         dummy.receive(dummyPacket);
-        while (!isLocalAddress(dummyPacket.getAddress())) {
+        while (!Arrays.equals(marker, dummyPacket.getData())) {
             dummy.receive(dummyPacket);
         }
         t.interrupt();
-        return new UDPTransportId(dummyPacket.getAddress().getAddress(),
-                                dummyPacket.getPort());
-    }
 
-    /**
-     * Checks if an internet protocol address belongs to some interface in
-     * this host. <p>
-     *  
-     * @param address the address to check.
-     * @return <code>true</code> if this address is local;
-     *         <code>false</code> otherwise.
-     * @throws IOException if an I/O error occurs.
-     */
-    private boolean isLocalAddress(InetAddress address) throws IOException {
-        Enumeration<NetworkInterface> interfaces =
-            NetworkInterface.getNetworkInterfaces();
-        while (interfaces.hasMoreElements()) {
-            NetworkInterface i = interfaces.nextElement();
-            Enumeration<InetAddress> addresses = i.getInetAddresses();
-            while (addresses.hasMoreElements()) {
-                InetAddress a = addresses.nextElement();
-                if (address.equals(a)) {
-                    return true;
-                }
-            }
+        byte[] address = dummyPacket.getAddress().getAddress();
+        if (Arrays.equals(address, new byte[] {0, 0, 0, 0})) {
+            throw new IOException("Can't identify multicast sending address. " +
+                    "Usually this indicates there are no interfaces UP.");
         }
-        return false;
+        return new UDPTransportId(address, dummyPacket.getPort());
     }
 
     /**
@@ -415,18 +401,19 @@ public class UDPTransport implements Transport {
         private DatagramSocket socket;
         private InetAddress destination;
         private int port;
+        private byte[] marker;
 
         protected UDPSpammer(DatagramSocket socket, InetAddress destination,
-                             int port) {
+                             int port, byte[] marker) {
             this.socket = socket;
             this.destination = destination;
             this.port = port;
+            this.marker = marker;
         }
 
         public void run() {
-            byte[] buffer = new byte[1];
             DatagramPacket packet = 
-                new DatagramPacket(buffer, buffer.length, destination, port);
+                new DatagramPacket(marker, marker.length, destination, port);
             while (true) {
                 try {
                     socket.send(packet);

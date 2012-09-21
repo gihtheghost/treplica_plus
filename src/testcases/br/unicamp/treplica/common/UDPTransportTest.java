@@ -104,14 +104,13 @@ public class UDPTransportTest extends TestCase {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();
         t1.sendMessage("1");
-        Message m = t2.receiveMessage();
+        Message m = t1.receiveMessage();
+        assertNotNull(m);
+        m = t2.receiveMessage();
         t2.sendMessage("3", m.getSender());
         m = t1.receiveMessage();
         assertNotNull(m);
-        Message m2 = t1.receiveMessage();
-        assertNotNull(m2);
-        assertTrue(t2.getId().equals(m.getSender())
-                   || t2.getId().equals(m2.getSender()));
+        assertEquals(t2.getId(), m.getSender());
     }
     
     public void testTimeout() throws TreplicaIOException {
