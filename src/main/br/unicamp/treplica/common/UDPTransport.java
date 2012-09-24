@@ -385,7 +385,7 @@ public class UDPTransport implements Transport {
         t.interrupt();
 
         byte[] address = dummyPacket.getAddress().getAddress();
-        if (Arrays.equals(address, new byte[] {0, 0, 0, 0})) {
+        if (Arrays.equals(address, new byte[] {0, 0, 0, 0})) { // IPv4 only
             throw new IOException("Can't identify multicast sending address. " +
                     "Usually this indicates there are no interfaces UP.");
         }

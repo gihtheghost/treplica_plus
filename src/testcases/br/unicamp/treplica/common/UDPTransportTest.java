@@ -31,7 +31,7 @@ public class UDPTransportTest extends TestCase {
     protected void setUp() {
     }
 
-    public void testTransportId() {
+    public void testTransportIdIPv4() {
         byte[] address1 = {127, 0, 0, 1};
         byte[] address2 = {127, 0, 1, 0};
         
@@ -55,8 +55,44 @@ public class UDPTransportTest extends TestCase {
         assertEquals(0, id1.compareTo(id4));
         assertTrue(id1.compareTo(id2) > 0);
         assertTrue(id1.compareTo(id3) < 0);
+        
+        assertEquals("127.0.0.1:23", id1.toString());
     }
     
+    public void testTransportIdIPv6() {
+        byte[] address1 = {(byte) 0xfe, (byte) 0x80, 0, 0, 
+                            0, 0, 0, 0,
+                            0, 0, 0, 0,
+                            0, 0, 0, 1};
+        byte[] address2 = {(byte) 0xfe, (byte) 0x80, 0, 0, 
+                            0, 0, 0, 0,
+                            0, 0, 0, 0,
+                            0, 0, 1, 0};
+        
+        UDPTransportId id1
+            = new UDPTransportId(address1, 23);
+        UDPTransportId id2
+            = new UDPTransportId(address1, 5);
+        UDPTransportId id3
+            = new UDPTransportId(address2, 23);
+        UDPTransportId id4
+            = new UDPTransportId(address1, 23);
+        
+        assertEquals(address1, id1.getAddress());
+        assertEquals(23, id1.getPort());
+        assertTrue(id1.equals(id4));
+        assertTrue(id1.hashCode() == id4.hashCode());
+        assertFalse(id1.equals(id2));
+        assertFalse(id1.hashCode() == id2.hashCode());
+        assertFalse(id1.equals(id3));
+        assertFalse(id1.hashCode() == id3.hashCode());
+        assertEquals(0, id1.compareTo(id4));
+        assertTrue(id1.compareTo(id2) > 0);
+        assertTrue(id1.compareTo(id3) < 0);
+
+        assertEquals("[fe80:0:0:0:0:0:0:1]:23", id1.toString());
+    }
+
     public void testUnicast() throws TreplicaException {
         UDPTransport t1 = new UDPTransport();
         UDPTransport t2 = new UDPTransport();

@@ -114,12 +114,24 @@ public class UDPTransportId implements TransportId {
     @Override
     public String toString() {
         StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < address.length; i++) {
-            int unsigned = address[i] & 0xFF;
-            builder.append(unsigned);
-            builder.append(".");
+        if (address.length == 4) {
+            for (int i = 0; i < address.length; i++) {
+                int unsigned = address[i] & 0xFF;
+                builder.append(unsigned);
+                builder.append(".");
+            }
+            builder.setLength(builder.length() - 1);
+        } else {
+            builder.append("[");
+            for (int i = 0; i < address.length; i += 2) {
+                int unsigned = ((address[i] & 0xFF) << 8) | 
+                               (address[i + 1] & 0xFF);
+                builder.append(Integer.toHexString(unsigned));
+                builder.append(":");
+            }
+            builder.setLength(builder.length() - 1);
+            builder.append("]");
         }
-        builder.setLength(builder.length() - 1);
         builder.append(":").append(port);
         return builder.toString();
     }
