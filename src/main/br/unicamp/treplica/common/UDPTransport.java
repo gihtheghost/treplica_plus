@@ -33,6 +33,9 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.Random;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,7 +83,7 @@ public class UDPTransport implements Transport {
     private DatagramSocket uSocket;
     private MulticastSocket mSocket;
     private UDPTransportId id;
-    protected LinkedList<UDPMessage> messageQueue;
+    protected BlockingQueue<UDPMessage> messageQueue;
     
     /**
      * Creates a new UDP transport with a default multicast IP and port. <p>
@@ -108,7 +111,7 @@ public class UDPTransport implements Transport {
             mSocket.joinGroup(mIP);
             
             id = discoverTransportId();
-            messageQueue = new LinkedList<UDPMessage>();
+            messageQueue = new LinkedBlockingQueue<UDPMessage>();
             Thread t = new Thread(new Receiver(uSocket, id),
                                   "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
@@ -140,18 +143,15 @@ public class UDPTransport implements Transport {
      * @see Transport#receiveMessage(int)
      */
     public Message receiveMessage(int timeout) {
-        synchronized (messageQueue) {
-            if (messageQueue.size() == 0) {
-                try {
-                    messageQueue.wait(timeout);
-                } catch (InterruptedException e) {
-                }
+        try {
+            if(timeout == 0) {
+                return messageQueue.take();
             }
-            if (messageQueue.size() == 0) {
-                return null; /* Timeout */
-            }
-            return messageQueue.removeFirst();
+            return messageQueue.poll(timeout, TimeUnit.MILLISECONDS);
         }
+        catch (InterruptedException e) {
+        }
+        return null;
     }
     
     /* (non-Javadoc)
@@ -251,8 +251,8 @@ public class UDPTransport implements Transport {
                             Marshall.unmarshall(payload),
                             new UDPTransportId(receivePacket.getAddress().getAddress(),
                                              receivePacket.getPort()), receiver);
-                        synchronized (messageQueue) {
-                            messageQueue.addLast(message);
+                        messageQueue.add(message);
+                        synchronized(messageQueue) {
                             messageQueue.notify();
                         }
                     }
