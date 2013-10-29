@@ -31,10 +31,9 @@ import java.net.MulticastSocket;
 import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
-import java.util.LinkedList;
 import java.util.Random;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -111,7 +110,7 @@ public class UDPTransport implements Transport {
             mSocket.joinGroup(mIP);
             
             id = discoverTransportId();
-            messageQueue = new LinkedBlockingQueue<UDPMessage>();
+            messageQueue = new ArrayBlockingQueue<UDPMessage>(5);
             Thread t = new Thread(new Receiver(uSocket, id),
                                   "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
@@ -251,9 +250,9 @@ public class UDPTransport implements Transport {
                             Marshall.unmarshall(payload),
                             new UDPTransportId(receivePacket.getAddress().getAddress(),
                                              receivePacket.getPort()), receiver);
-                        messageQueue.add(message);
-                        synchronized(messageQueue) {
-                            messageQueue.notify();
+                        try {
+                            messageQueue.put(message);
+                        } catch (InterruptedException e) {
                         }
                     }
                 } catch (IOException e) {
