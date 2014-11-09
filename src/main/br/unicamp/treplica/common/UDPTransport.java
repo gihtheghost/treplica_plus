@@ -383,6 +383,7 @@ public class UDPTransport implements Transport {
             dummy.receive(dummyPacket);
         }
         t.interrupt();
+        dummy.close();
 
         byte[] address = dummyPacket.getAddress().getAddress();
         if (Arrays.equals(address, new byte[] {0, 0, 0, 0})) { // IPv4 only

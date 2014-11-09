@@ -42,17 +42,17 @@ import br.unicamp.treplica.TreplicaSerializationException;
  * @author Gustavo Maciel Dias Vieira
  */
 public class DiskChangeLog implements ChangeLog {
-    
+
     private static final String CHANGE_SUFFIX = "changes";
     private static final String CHECKPOINT_SUFFIX = "checkpoint";
-    
+
     private File directory;
     private boolean open;
     private long nextCheckpoint;
     private long nextChangeBlock;
     private FileDescriptor changesFileDescriptor;
     private ObjectOutputStream changesStream;
-    
+
     /**
      * Creates a new change log, that restores data from and saves data to
      * the provided directory on the file system. <p> 
@@ -63,12 +63,12 @@ public class DiskChangeLog implements ChangeLog {
         this.directory = new File(directory);
         open = false;
     }
-    
+
     /* (non-Javadoc)
      * @see ChangeLog#open(ChangeLogClient)
      */
     public void open(ChangeLogClient client) throws TreplicaIOException,
-            TreplicaSerializationException {
+    TreplicaSerializationException {
         if (open) {
             throw new IllegalStateException();
         }
@@ -107,7 +107,7 @@ public class DiskChangeLog implements ChangeLog {
         changesFileDescriptor = null;
         changesStream = null;
     }
-    
+
     /* (non-Javadoc)
      * @see ChangeLog#isOpen()
      */
@@ -125,7 +125,7 @@ public class DiskChangeLog implements ChangeLog {
      */
     private File generateChangeBlockName(long checkpoint, long changes) {
         String name = directory.getPath() + File.separator +
-                      checkpoint + "-" + changes + "." + CHANGE_SUFFIX;
+                checkpoint + "-" + changes + "." + CHANGE_SUFFIX;
         return new File(name);
     }
 
@@ -138,7 +138,7 @@ public class DiskChangeLog implements ChangeLog {
      */
     private File generateCheckpointName(long checkpoint) {
         String name = directory.getPath() + File.separator +
-                      checkpoint + "." + CHECKPOINT_SUFFIX;
+                checkpoint + "." + CHECKPOINT_SUFFIX;
         return new File(name);
     }
 
@@ -170,15 +170,23 @@ public class DiskChangeLog implements ChangeLog {
             }
         }
         if (lastChkptFile != null) {
+            ObjectInputStream stream = null;
             try {
-                ObjectInputStream stream = 
-                    new ObjectInputStream(new FileInputStream(lastChkptFile));
+                stream = 
+                        new ObjectInputStream(new FileInputStream(lastChkptFile));
                 Serializable checkpoint = (Serializable) stream.readObject();
                 client.processCheckpoint(checkpoint);
             } catch (IOException e) {
                 throw new TreplicaIOException(e);
             } catch (ClassNotFoundException e) {
                 throw new TreplicaSerializationException(e);
+            } finally {
+                if (stream != null)
+                    try {
+                        stream.close();
+                    } catch (IOException e) {
+                        throw new TreplicaIOException(e);
+                    }
             }
             nextCheckpoint = lastChkptSequence + 1;
         }
@@ -208,15 +216,16 @@ public class DiskChangeLog implements ChangeLog {
         }
         if (changeBlocks.size() > 0) {
             long sequence = -1;
+            ObjectInputStream stream = null;
             for (Entry<Long,File> entry : changeBlocks.entrySet()) {
                 sequence = entry.getKey();
                 try {
-                    ObjectInputStream stream = new ObjectInputStream(
+                    stream = new ObjectInputStream(
                             new FileInputStream(entry.getValue()));
                     while (true) {
                         try {
                             Serializable change =
-                                (Serializable) stream.readObject();
+                                    (Serializable) stream.readObject();
                             client.processChange(change);
                         } catch (EOFException e) {
                             break;
@@ -224,6 +233,13 @@ public class DiskChangeLog implements ChangeLog {
                     }
                 } catch (IOException e) {
                 } catch (ClassNotFoundException e) {
+                } finally {
+                    if (stream != null)
+                        try {
+                            stream.close();
+                        } catch (IOException e) {
+                        }
+
                 }
             }
             nextChangeBlock = sequence + 1;
@@ -246,7 +262,7 @@ public class DiskChangeLog implements ChangeLog {
             throw new TreplicaIOException(e);
         }
     }
-    
+
     /* (non-Javadoc)
      * @see ChangeLog#writeCheckpoint(Serializable)
      */
@@ -256,9 +272,9 @@ public class DiskChangeLog implements ChangeLog {
         }
         try {
             FileOutputStream fileStream = 
-                new FileOutputStream(generateCheckpointName(nextCheckpoint));
+                    new FileOutputStream(generateCheckpointName(nextCheckpoint));
             ObjectOutputStream checkpointStream =
-                new ObjectOutputStream(fileStream);
+                    new ObjectOutputStream(fileStream);
             checkpointStream.writeObject(checkpoint);
             checkpointStream.flush();
             fileStream.getFD().sync();
