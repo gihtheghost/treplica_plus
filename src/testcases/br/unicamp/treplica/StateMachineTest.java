@@ -76,7 +76,7 @@ public class StateMachineTest extends TestCase {
         assertEquals("abcde", sm.getState().toString());
     }
     
-    public static class AppendAction implements Action, Serializable {
+    public static class AppendAction implements Action {
         private static final long serialVersionUID = 464743809653453149L;
         
         private String value;
