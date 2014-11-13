@@ -185,7 +185,6 @@ public class DiskChangeLog implements ChangeLog {
                     try {
                         stream.close();
                     } catch (IOException e) {
-                        throw new TreplicaIOException(e);
                     }
             }
             nextCheckpoint = lastChkptSequence + 1;

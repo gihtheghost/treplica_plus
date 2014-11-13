@@ -73,7 +73,7 @@ public class UDPTransport implements Transport {
     protected static final int HEADER_SIZE = 6; 
     private static final String DEFAULT_MULT_IP = "225.0.0.0";
     private static final int DEFAULT_MULT_PORT = 6666;
-    
+
     protected Logger logger;
     private InetAddress mIP;
     private int mPort;
@@ -81,7 +81,7 @@ public class UDPTransport implements Transport {
     private MulticastSocket mSocket;
     private UDPTransportId id;
     protected LinkedList<UDPMessage> messageQueue;
-    
+
     /**
      * Creates a new UDP transport with a default multicast IP and port. <p>
      * 
@@ -106,15 +106,15 @@ public class UDPTransport implements Transport {
             uSocket = new DatagramSocket();
             mSocket = new MulticastSocket(mPort);
             mSocket.joinGroup(mIP);
-            
+
             id = discoverTransportId();
             messageQueue = new LinkedList<UDPMessage>();
             Thread t = new Thread(new Receiver(uSocket, id),
-                                  "UDPTransport Unicast Receiver Thread");
+                    "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
             t.start();
             t = new Thread(new Receiver(mSocket, null), 
-                           "UDPTransport Multicast Receiver Thread");
+                    "UDPTransport Multicast Receiver Thread");
             t.setDaemon(true);
             t.start();
         } catch (IOException e) {
@@ -128,14 +128,14 @@ public class UDPTransport implements Transport {
     public TransportId getId() {
         return id;
     }
-    
+
     /* (non-Javadoc)
      * @see Transport#receiveMessage()
      */
     public Message receiveMessage() {
         return receiveMessage(0);
     }
-    
+
     /* (non-Javadoc)
      * @see Transport#receiveMessage(int)
      */
@@ -153,7 +153,7 @@ public class UDPTransport implements Transport {
             return messageQueue.removeFirst();
         }
     }
-    
+
     /* (non-Javadoc)
      * @see Transport#sendMessage(Serializable)
      */
@@ -161,7 +161,7 @@ public class UDPTransport implements Transport {
             throws TreplicaIOException, TreplicaSerializationException {
         sendMessage(message, null);
     }
-    
+
     /* (non-Javadoc)
      * @see Transport#sendMessage(Serializable, TransportId)
      */
@@ -182,8 +182,8 @@ public class UDPTransport implements Transport {
         byte[][] fragments = fragment(Marshall.marshall(message));
         for (int i = 0; i < fragments.length; i++) {
             DatagramPacket packet =
-                new DatagramPacket(fragments[i], fragments[i].length,
-                                   address, port);
+                    new DatagramPacket(fragments[i], fragments[i].length,
+                            address, port);
             try {
                 uSocket.send(packet);
             } catch (IOException e) {
@@ -192,7 +192,7 @@ public class UDPTransport implements Transport {
             }
         }
     }
-    
+
     /**
      * Fragments a byte array in chunks that fit an UDP packet, including
      * enough information for later reassembly. <p>
@@ -208,7 +208,7 @@ public class UDPTransport implements Transport {
         for (byte fragment = 0; fragment < fragNumber; fragment++) {
             byte[] buffer = new byte[fragment < fragNumber - 1 ?
                     MAX_DATA_SIZE :
-                    (source.length % (MAX_DATA_SIZE - HEADER_SIZE)) + HEADER_SIZE];
+                        (source.length % (MAX_DATA_SIZE - HEADER_SIZE)) + HEADER_SIZE];
             ByteBuffer.wrap(buffer).putInt(messageId).put(fragment).put(fragNumber);
             for (int i = HEADER_SIZE; i < buffer.length; i++, offset++) {
                 buffer[i] = source[offset];
@@ -217,7 +217,7 @@ public class UDPTransport implements Transport {
         }
         return fragments;
     }
-    
+
     /**
      * This class implements a message receiver for a UDP socket. It listens
      * to messages, receives them, unmarshalls the payload, and put then
@@ -226,7 +226,7 @@ public class UDPTransport implements Transport {
     private class Receiver implements Runnable {
 
         private final static int CACHE_SIZE = 30;
-        
+
         private DatagramSocket socket;
         private UDPTransportId receiver;
         private LRUHashMap<Integer, Fragments> fragmentCache;
@@ -240,17 +240,17 @@ public class UDPTransport implements Transport {
         public void run() {
             byte[] receiveBuffer = new byte[MAX_DATA_SIZE];
             DatagramPacket receivePacket =
-                new DatagramPacket(receiveBuffer, receiveBuffer.length);
+                    new DatagramPacket(receiveBuffer, receiveBuffer.length);
             while (true) {
                 try {
                     socket.receive(receivePacket);
                     byte[] payload = reassemble(receivePacket.getData(), 
-                                                receivePacket.getLength());
+                            receivePacket.getLength());
                     if (payload != null) {
                         UDPMessage message = new UDPMessage(
-                            Marshall.unmarshall(payload),
-                            new UDPTransportId(receivePacket.getAddress().getAddress(),
-                                             receivePacket.getPort()), receiver);
+                                Marshall.unmarshall(payload),
+                                new UDPTransportId(receivePacket.getAddress().getAddress(),
+                                        receivePacket.getPort()), receiver);
                         synchronized (messageQueue) {
                             messageQueue.addLast(message);
                             messageQueue.notify();
@@ -259,7 +259,7 @@ public class UDPTransport implements Transport {
                 } catch (IOException e) {
                     throw new RuntimeException(
                             "Exception in UDPTransport message receiver thread. "
-                            + "Thread stopped!", e);
+                                    + "Thread stopped!", e);
                 } catch (TreplicaSerializationException e) {
                     logger.warn("Corrupted message discarded.", e);
                 }
@@ -291,7 +291,7 @@ public class UDPTransport implements Transport {
             }
             return copyRange(source, HEADER_SIZE, length);
         }
-        
+
         /**
          * Creates a copy of a byte array. <p>
          * 
@@ -318,7 +318,7 @@ public class UDPTransport implements Transport {
         private byte number;
         private int size;
         private byte[][] fragments;
-        
+
         public Fragments(byte total) {
             number = 0;
             size = 0;
@@ -365,25 +365,33 @@ public class UDPTransport implements Transport {
      * @return the transport ID that will appear in sent multicast messages.
      * @throws IOException if an I/O error occurs.
      */
-    private UDPTransportId discoverTransportId() throws IOException {
+    private UDPTransportId discoverTransportId() throws IOException{
         int port = mPort;
         while (port == mPort) {
             port = new Random().nextInt(28000) + 2000;
         }
-        MulticastSocket dummy = new MulticastSocket(port);
-        dummy.joinGroup(mIP);
-        byte[] marker = Long.toHexString(new Random().nextLong()).getBytes();
-        Thread t = new Thread(new UDPSpammer(uSocket, mIP, port, marker));
-        t.start();
-        byte[] dummyBuffer = new byte[marker.length];
-        DatagramPacket dummyPacket =
-            new DatagramPacket(dummyBuffer, dummyBuffer.length);
-        dummy.receive(dummyPacket);
-        while (!Arrays.equals(marker, dummyPacket.getData())) {
+        MulticastSocket dummy = null;
+        DatagramPacket dummyPacket = null;
+        try {
+            dummy = new MulticastSocket(port);
+            dummy.joinGroup(mIP);
+            byte[] marker = Long.toHexString(new Random().nextLong()).getBytes();
+            Thread t = new Thread(new UDPSpammer(uSocket, mIP, port, marker));
+            t.start();
+            byte[] dummyBuffer = new byte[marker.length];
+            dummyPacket = new DatagramPacket(dummyBuffer, dummyBuffer.length);
             dummy.receive(dummyPacket);
+            while (!Arrays.equals(marker, dummyPacket.getData())) {
+                dummy.receive(dummyPacket);
+            }
+            t.interrupt();
+        } catch (IOException e){
+            throw e;
+        } finally {
+            if (dummy != null)
+                dummy.close();
         }
-        t.interrupt();
-        dummy.close();
+
 
         byte[] address = dummyPacket.getAddress().getAddress();
         if (Arrays.equals(address, new byte[] {0, 0, 0, 0})) { // IPv4 only
@@ -391,6 +399,7 @@ public class UDPTransport implements Transport {
                     "Usually this indicates there are no interfaces UP.");
         }
         return new UDPTransportId(address, dummyPacket.getPort());
+
     }
 
     /**
@@ -405,7 +414,7 @@ public class UDPTransport implements Transport {
         private byte[] marker;
 
         protected UDPSpammer(DatagramSocket socket, InetAddress destination,
-                             int port, byte[] marker) {
+                int port, byte[] marker) {
             this.socket = socket;
             this.destination = destination;
             this.port = port;
@@ -414,7 +423,7 @@ public class UDPTransport implements Transport {
 
         public void run() {
             DatagramPacket packet = 
-                new DatagramPacket(marker, marker.length, destination, port);
+                    new DatagramPacket(marker, marker.length, destination, port);
             while (true) {
                 try {
                     socket.send(packet);
