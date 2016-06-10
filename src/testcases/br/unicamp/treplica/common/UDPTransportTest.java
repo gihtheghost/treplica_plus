@@ -151,7 +151,7 @@ public class UDPTransportTest extends TestCase {
     
     public void testTimeout() throws TreplicaIOException {
         UDPTransport t1 = new UDPTransport();
-        new Thread(new TimedSender(t1, 100)).start();
+        new Thread(new TimedSender(t1, 50)).start();
         Message m = t1.receiveMessage(20);
         assertNull(m);
         m = t1.receiveMessage(200);
