@@ -143,7 +143,7 @@ public class UDPTransport implements Transport {
      */
     public Message receiveMessage(int timeout) {
         try {
-            if(timeout == 0) {
+            if (timeout == 0) {
                 return messageQueue.take();
             }
             return messageQueue.poll(timeout, TimeUnit.MILLISECONDS);
