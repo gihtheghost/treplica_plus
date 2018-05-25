@@ -21,12 +21,14 @@
 
 package br.unicamp.treplica;
 
+import java.io.Serializable;
+
 /**
  * This interface represents an action executed on the state machine. <p>
  *
  * @author Gustavo Maciel Dias Vieira
  */
-public interface Action {
+public interface Action extends Serializable {
     
     /**
      * Executes this action on the provided state machine. <p>

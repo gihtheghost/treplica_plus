@@ -66,7 +66,7 @@ public class PositiveAccount implements Serializable {
         }
     }
 
-    protected static abstract class AccountAction implements Action, Serializable {
+    protected static abstract class AccountAction implements Action {
         private static final long serialVersionUID = -2236519396850933918L;
 
         protected int amount;
