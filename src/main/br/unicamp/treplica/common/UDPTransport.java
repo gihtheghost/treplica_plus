@@ -110,11 +110,11 @@ public class UDPTransport implements Transport {
             id = discoverTransportId();
             messageQueue = new LinkedList<UDPMessage>();
             Thread t = new Thread(new Receiver(uSocket, id),
-                    "UDPTransport Unicast Receiver Thread");
+                                  "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
             t.start();
             t = new Thread(new Receiver(mSocket, null), 
-                    "UDPTransport Multicast Receiver Thread");
+                           "UDPTransport Multicast Receiver Thread");
             t.setDaemon(true);
             t.start();
         } catch (IOException e) {
@@ -183,7 +183,7 @@ public class UDPTransport implements Transport {
         for (int i = 0; i < fragments.length; i++) {
             DatagramPacket packet =
                     new DatagramPacket(fragments[i], fragments[i].length,
-                            address, port);
+                                       address, port);
             try {
                 uSocket.send(packet);
             } catch (IOException e) {
@@ -208,7 +208,7 @@ public class UDPTransport implements Transport {
         for (byte fragment = 0; fragment < fragNumber; fragment++) {
             byte[] buffer = new byte[fragment < fragNumber - 1 ?
                     MAX_DATA_SIZE :
-                        (source.length % (MAX_DATA_SIZE - HEADER_SIZE)) + HEADER_SIZE];
+                    (source.length % (MAX_DATA_SIZE - HEADER_SIZE)) + HEADER_SIZE];
             ByteBuffer.wrap(buffer).putInt(messageId).put(fragment).put(fragNumber);
             for (int i = HEADER_SIZE; i < buffer.length; i++, offset++) {
                 buffer[i] = source[offset];
@@ -245,12 +245,12 @@ public class UDPTransport implements Transport {
                 try {
                     socket.receive(receivePacket);
                     byte[] payload = reassemble(receivePacket.getData(), 
-                            receivePacket.getLength());
+                                                receivePacket.getLength());
                     if (payload != null) {
                         UDPMessage message = new UDPMessage(
                                 Marshall.unmarshall(payload),
                                 new UDPTransportId(receivePacket.getAddress().getAddress(),
-                                        receivePacket.getPort()), receiver);
+                                                   receivePacket.getPort()), receiver);
                         synchronized (messageQueue) {
                             messageQueue.addLast(message);
                             messageQueue.notify();
@@ -365,7 +365,7 @@ public class UDPTransport implements Transport {
      * @return the transport ID that will appear in sent multicast messages.
      * @throws IOException if an I/O error occurs.
      */
-    private UDPTransportId discoverTransportId() throws IOException{
+    private UDPTransportId discoverTransportId() throws IOException {
         int port = mPort;
         while (port == mPort) {
             port = new Random().nextInt(28000) + 2000;
@@ -414,7 +414,7 @@ public class UDPTransport implements Transport {
         private byte[] marker;
 
         protected UDPSpammer(DatagramSocket socket, InetAddress destination,
-                int port, byte[] marker) {
+                             int port, byte[] marker) {
             this.socket = socket;
             this.destination = destination;
             this.port = port;

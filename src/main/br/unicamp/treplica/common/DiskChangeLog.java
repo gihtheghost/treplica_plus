@@ -68,7 +68,7 @@ public class DiskChangeLog implements ChangeLog {
      * @see ChangeLog#open(ChangeLogClient)
      */
     public void open(ChangeLogClient client) throws TreplicaIOException,
-    TreplicaSerializationException {
+            TreplicaSerializationException {
         if (open) {
             throw new IllegalStateException();
         }
@@ -125,7 +125,7 @@ public class DiskChangeLog implements ChangeLog {
      */
     private File generateChangeBlockName(long checkpoint, long changes) {
         String name = directory.getPath() + File.separator +
-                checkpoint + "-" + changes + "." + CHANGE_SUFFIX;
+                      checkpoint + "-" + changes + "." + CHANGE_SUFFIX;
         return new File(name);
     }
 
@@ -138,7 +138,7 @@ public class DiskChangeLog implements ChangeLog {
      */
     private File generateCheckpointName(long checkpoint) {
         String name = directory.getPath() + File.separator +
-                checkpoint + "." + CHECKPOINT_SUFFIX;
+                      checkpoint + "." + CHECKPOINT_SUFFIX;
         return new File(name);
     }
 
@@ -172,8 +172,8 @@ public class DiskChangeLog implements ChangeLog {
         if (lastChkptFile != null) {
             ObjectInputStream stream = null;
             try {
-                stream = 
-                        new ObjectInputStream(new FileInputStream(lastChkptFile));
+                stream = new ObjectInputStream(
+                    new FileInputStream(lastChkptFile));
                 Serializable checkpoint = (Serializable) stream.readObject();
                 client.processCheckpoint(checkpoint);
             } catch (IOException e) {
@@ -220,7 +220,7 @@ public class DiskChangeLog implements ChangeLog {
                 sequence = entry.getKey();
                 try {
                     stream = new ObjectInputStream(
-                            new FileInputStream(entry.getValue()));
+                        new FileInputStream(entry.getValue()));
                     while (true) {
                         try {
                             Serializable change =
@@ -271,9 +271,9 @@ public class DiskChangeLog implements ChangeLog {
         }
         try {
             FileOutputStream fileStream = 
-                    new FileOutputStream(generateCheckpointName(nextCheckpoint));
+                new FileOutputStream(generateCheckpointName(nextCheckpoint));
             ObjectOutputStream checkpointStream =
-                    new ObjectOutputStream(fileStream);
+                new ObjectOutputStream(fileStream);
             checkpointStream.writeObject(checkpoint);
             checkpointStream.flush();
             fileStream.getFD().sync();
