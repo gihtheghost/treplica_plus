@@ -161,6 +161,7 @@ public class StateMachine implements Runnable, StateManager {
         try {
             synchronized (state) {
                 returnValue = action.executeOn(state);
+                state.notifyAll();
             }
         } catch (Exception e) {
             exception = e;
