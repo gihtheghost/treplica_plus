@@ -2,7 +2,7 @@
 Treplica - Paxos-based Replication Middleware
 =============================================
 
-Treplica is a replication library that implements Paxos-based active
+Treplica is a replication framework that implements Paxos-based active
 replication, offering the application developers a very simple
 programming model based on an object-oriented specification for
 replication. Treplica has been designed to be resilient, transparent
@@ -78,6 +78,10 @@ the Sun JVM this would look something like:
 
    $ export CLASSPATH=dist/treplica-x.y.z.jar:lib/slf4j-api.jar:lib/slf4j-nop.jar
 
+Alternatively, CLASSPATH can be set at application start with the -cp JVM option:
+
+   $ java -cp dist/treplica-x.y.z.jar:lib/slf4j-api.jar:lib/slf4j-nop.jar  ...
+
 Treplica uses SLF4J for its logging in order to match the logging framework
 used by the application. The example above uses the NULL framework. If your
 application uses Log4J, the CLASSPATH should be something like:
@@ -90,26 +94,39 @@ Check the SLF4J manual for details.
 Running
 -------
 
-Treplica is a library, so it can't be run. However, there are some sample
-applications provides to test your installation. Inspect the source code
-of this applications to see how to create your own.
+Treplica is a framework, so it can't be run. However, there are some sample
+applications provided to test your installation. Inspect the source code
+of these applications to see how to create your own.
 
 For a set of replicas to communicate using Treplica it is necessary to
 configure a multicast route. See the UDPTransport class Javadoc for more
 information. Briefly, if your machine has one interface and no firewall you
-should be ok. You may need to disable your firewall or allow UDP packets.
-If necessary, you can set an explicit route in Linux this way:  
+should be ok. You may need to disable your firewall or allow multicast and
+unicast UDP packets.
 
-   $ route add -net 224.0.0.0/4 eth0
+In Linux this can be done using nftables (for suitable <filter> and <input>):
+
+   # nft add rule inet <filter> <input> pkttype {broadcast,multicast} accept
+   # nft add rule inet <filter> <input> ip saddr <subnet>/<mask> ip protocol udp accept
+
+Using iptables:
+
+   # iptables -A INPUT -m pkttype --pkt-type multicast -j ACCEPT
+   # iptables -A INPUT -p udp -s <subnet>/<mask> -j ACCEPT
+
+Additionally, if you have multiple interfaces, you can set an explicit route to
+an interface <if>:  
+
+   # route add -net 224.0.0.0/4 <if>
 
 Now you can fire up the replicas. For each one, create a separate empty
 directory to be used as persistent store. For example, to run 3 replicas
 in the same host, run:
 
    $ mkdir /var/tmp/replica1 /var/tmp/replica2 /var/tmp/replica3
-   $ java br.unicamp.treplica.examples.ReplicatedMap 3 /var/tmp/replica1
-   $ java br.unicamp.treplica.examples.ReplicatedMap 3 /var/tmp/replica2
-   $ java br.unicamp.treplica.examples.ReplicatedMap 3 /var/tmp/replica3
+   $ java br.unicamp.treplica.examples.ReplicatedMap 3 200 /var/tmp/replica1
+   $ java br.unicamp.treplica.examples.ReplicatedMap 3 200 /var/tmp/replica2
+   $ java br.unicamp.treplica.examples.ReplicatedMap 3 200 /var/tmp/replica3
 
 This will start a replicated hash table that shows a simple prompt in all
 replicas. You can use any replica to operate on the hash table. You can
@@ -126,7 +143,7 @@ number or order. If a minimum number of replicas is active, new operations
 will be processed.
 
 
-  Copyright © 2010 Gustavo Maciel Dias Vieira
+  Copyright © 2010-2022 Gustavo Maciel Dias Vieira
 
   Copying and distribution of this file, with or without modification,
   are permitted in any medium without royalty provided the copyright
