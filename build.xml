@@ -3,7 +3,7 @@
 <!--
  Treplica - Paxos-based Replication Middleware
 
- Copyright © 2010 Gustavo Maciel Dias Vieira
+ Copyright © 2010-2022 Gustavo Maciel Dias Vieira
 
  This file is part of Treplica.
 
@@ -167,7 +167,7 @@
   </target>
 
   <target name="jar" depends="build"
-	  description="Creates library jar file.">
+	  description="Creates binary jar file.">
     <jar jarfile="${dist.dir}/${name}-${version}.jar" basedir="${build.main}"/>
   </target>
 
