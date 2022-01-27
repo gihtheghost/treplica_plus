@@ -31,7 +31,7 @@
   <!-- Name of project and version, used to create filenames -->
   <property name="Name"    value="Treplica"/>
   <property name="name"    value="treplica"/>
-  <property name="version" value="0.1.0"/>
+  <property name="version" value="0.2.0"/>
   <property name="fullname" value="${name}-${version}" />
 
   <!-- Set compiler properties -->
