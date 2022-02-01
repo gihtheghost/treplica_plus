@@ -31,8 +31,10 @@ import java.net.MulticastSocket;
 import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
-import java.util.LinkedList;
 import java.util.Random;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,7 +82,7 @@ public class UDPTransport implements Transport {
     private DatagramSocket uSocket;
     private MulticastSocket mSocket;
     private UDPTransportId id;
-    protected LinkedList<UDPMessage> messageQueue;
+    protected BlockingQueue<UDPMessage> messageQueue;
 
     /**
      * Creates a new UDP transport with a default multicast IP and port. <p>
@@ -108,7 +110,7 @@ public class UDPTransport implements Transport {
             mSocket.joinGroup(mIP);
 
             id = discoverTransportId();
-            messageQueue = new LinkedList<UDPMessage>();
+            messageQueue = new ArrayBlockingQueue<UDPMessage>(5);
             Thread t = new Thread(new Receiver(uSocket, id),
                                   "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
@@ -140,18 +142,15 @@ public class UDPTransport implements Transport {
      * @see Transport#receiveMessage(int)
      */
     public Message receiveMessage(int timeout) {
-        synchronized (messageQueue) {
-            if (messageQueue.size() == 0) {
-                try {
-                    messageQueue.wait(timeout);
-                } catch (InterruptedException e) {
-                }
+        try {
+            if (timeout == 0) {
+                return messageQueue.take();
             }
-            if (messageQueue.size() == 0) {
-                return null; /* Timeout */
-            }
-            return messageQueue.removeFirst();
+            return messageQueue.poll(timeout, TimeUnit.MILLISECONDS);
         }
+        catch (InterruptedException e) {
+        }
+        return null;
     }
 
     /* (non-Javadoc)
@@ -182,8 +181,8 @@ public class UDPTransport implements Transport {
         byte[][] fragments = fragment(Marshall.marshall(message));
         for (int i = 0; i < fragments.length; i++) {
             DatagramPacket packet =
-                    new DatagramPacket(fragments[i], fragments[i].length,
-                                       address, port);
+                new DatagramPacket(fragments[i], fragments[i].length,
+                                   address, port);
             try {
                 uSocket.send(packet);
             } catch (IOException e) {
@@ -240,7 +239,7 @@ public class UDPTransport implements Transport {
         public void run() {
             byte[] receiveBuffer = new byte[MAX_DATA_SIZE];
             DatagramPacket receivePacket =
-                    new DatagramPacket(receiveBuffer, receiveBuffer.length);
+                new DatagramPacket(receiveBuffer, receiveBuffer.length);
             while (true) {
                 try {
                     socket.receive(receivePacket);
@@ -248,18 +247,18 @@ public class UDPTransport implements Transport {
                                                 receivePacket.getLength());
                     if (payload != null) {
                         UDPMessage message = new UDPMessage(
-                                Marshall.unmarshall(payload),
-                                new UDPTransportId(receivePacket.getAddress().getAddress(),
-                                                   receivePacket.getPort()), receiver);
-                        synchronized (messageQueue) {
-                            messageQueue.addLast(message);
-                            messageQueue.notify();
+                            Marshall.unmarshall(payload),
+                            new UDPTransportId(receivePacket.getAddress().getAddress(),
+                                             receivePacket.getPort()), receiver);
+                        try {
+                            messageQueue.put(message);
+                        } catch (InterruptedException e) {
                         }
                     }
                 } catch (IOException e) {
                     throw new RuntimeException(
                             "Exception in UDPTransport message receiver thread. "
-                                    + "Thread stopped!", e);
+                            + "Thread stopped!", e);
                 } catch (TreplicaSerializationException e) {
                     logger.warn("Corrupted message discarded.", e);
                 }
@@ -392,14 +391,12 @@ public class UDPTransport implements Transport {
                 dummy.close();
         }
 
-
         byte[] address = dummyPacket.getAddress().getAddress();
         if (Arrays.equals(address, new byte[] {0, 0, 0, 0})) { // IPv4 only
             throw new IOException("Can't identify multicast sending address. " +
                     "Usually this indicates there are no interfaces UP.");
         }
         return new UDPTransportId(address, dummyPacket.getPort());
-
     }
 
     /**

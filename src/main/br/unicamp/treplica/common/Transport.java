@@ -65,7 +65,7 @@ public interface Transport {
      * 
      * @param timeout the time in milliseconds to wait for a message, 0 to
      *                wait forever.
-     * @return the received message.
+     * @return the received message, or <code>null</code> if timeout occurs.
      * @throws TreplicaIOException if an I/O error occurs.
      * @throws TreplicaSerializationException if a serialization error occurs.
      */
