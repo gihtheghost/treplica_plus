@@ -1,8 +1,10 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2011 Gustavo Maciel Dias Vieira
- * Copyright © 2011 Vinícius Lopes da Silva
+ * Copyright © 2011-2022 Gustavo Maciel Dias Vieira
+ * Copyright © 2011 Vinícius Lopes da Silva Rodrigo Barbieri
+ * Copyright © 2013 Henrique Squinello
+ * Copyright © 2014 Rodrigo Barbieri
  *
  * This file is part of Treplica.
  *
