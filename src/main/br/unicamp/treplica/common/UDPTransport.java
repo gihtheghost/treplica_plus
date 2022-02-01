@@ -33,7 +33,7 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Random;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -110,7 +110,7 @@ public class UDPTransport implements Transport {
             mSocket.joinGroup(mIP);
 
             id = discoverTransportId();
-            messageQueue = new ArrayBlockingQueue<UDPMessage>(5);
+            messageQueue = new SynchronousQueue<UDPMessage>();
             Thread t = new Thread(new Receiver(uSocket, id),
                                   "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
