@@ -7,7 +7,7 @@ Dependencies
 
 Treplica requires the following software to run:
 
- * Java SE JRE >= 1.5
+ * Java SE JRE >= 1.8
    URL: http://java.sun.com/
    
  * SLF4J
@@ -15,18 +15,18 @@ Treplica requires the following software to run:
 
 Treplica requires the additional software to compile:
 
- * Java SE SDK >= 1.5
+ * Java SE SDK >= 1.8
    URL: http://java.sun.com/
 
  * Ant
    URL: http://ant.apache.org/
 
- * JUnit >= 3.8.1, < 4
+ * JUnit > 5
    Notes: For the tests only.
    URL: http://www.junit.org/
 
 
-  Copyright © 2010 Gustavo Maciel Dias Vieira
+  Copyright © 2010-2022 Gustavo Maciel Dias Vieira
 
   Copying and distribution of this file, with or without modification,
   are permitted in any medium without royalty provided the copyright
