@@ -43,8 +43,8 @@ public class TestTransport implements Transport {
     TestTransportId id;
     
     public TestTransport() {
-        messages = new LinkedList<Message>();
-        memory = new LinkedList<Message>();
+        messages = new LinkedList<>();
+        memory = new LinkedList<>();
         id = new TestTransportId(10);
     }
 
@@ -106,7 +106,7 @@ public class TestTransport implements Transport {
      * @return a copy of the complete message log.
      */
     public synchronized List<Message> getMemory() {
-        LinkedList<Message> list = new LinkedList<Message>();
+        LinkedList<Message> list = new LinkedList<>();
         list.addAll(memory);
         return list;
     }

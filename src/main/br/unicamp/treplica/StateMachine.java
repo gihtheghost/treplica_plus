@@ -70,7 +70,7 @@ public class StateMachine implements Runnable, StateManager {
         this.state = state;
         this.queue.bind(this);
         random = new Random();
-        waiting = new HashMap<Integer, ExecutionMonitor>();
+        waiting = new HashMap<>();
         Thread receiver = 
             new Thread(this, "StateMachine Receiver Thread");
         receiver.setDaemon(true);

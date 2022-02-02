@@ -33,7 +33,7 @@ public class ChangeLogHistory {
 
     CheckpointStore checkpoints = new CheckpointStore();
 
-    HashMap<Long, ChangesStore> changesStore = new HashMap<Long, ChangesStore>();
+    HashMap<Long, ChangesStore> changesStore = new HashMap<>();
 
     ChangeLogHistory() {
         checkpoints.clear();

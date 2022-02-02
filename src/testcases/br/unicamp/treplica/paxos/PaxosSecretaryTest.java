@@ -48,7 +48,7 @@ public class PaxosSecretaryTest extends TestCase {
     @Override
     protected void setUp() throws Exception {
         t = new TestTransport();
-        q = new LinkedList<Delivery>();
+        q = new LinkedList<>();
         log = new TestChangeLog();
         s = new Secretary(log, t, q);
         s.bind(10, new TestStateManager());

@@ -112,7 +112,7 @@ public class UDPTransport implements Transport {
             mSocket.joinGroup(mIP);
 
             id = discoverTransportId();
-            messageQueue = new SynchronousQueue<UDPMessage>();
+            messageQueue = new SynchronousQueue<>();
             Thread t = new Thread(new Receiver(uSocket, id),
                                   "UDPTransport Unicast Receiver Thread");
             t.setDaemon(true);
@@ -225,7 +225,7 @@ public class UDPTransport implements Transport {
         protected Receiver(DatagramSocket socket, UDPTransportId receiver) {
             this.socket = socket;
             this.receiver = receiver;
-            fragmentCache = new LRUHashMap<Integer, Fragments>(CACHE_SIZE);
+            fragmentCache = new LRUHashMap<>(CACHE_SIZE);
         }
 
         @Override

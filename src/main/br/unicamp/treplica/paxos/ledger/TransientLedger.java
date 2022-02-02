@@ -53,7 +53,7 @@ public class TransientLedger implements Ledger {
     public TransientLedger(int paxosId) {
         this.paxosId = paxosId;
         nextBallotCounter = Ledger.FIRST_COUNTER;
-        decrees = new ArrayList<Decree>();
+        decrees = new ArrayList<>();
         inactiveLastTried = null;
         inactiveNextBallot = null;
         lastActiveDecree = NULL_COUNTER;

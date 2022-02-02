@@ -46,8 +46,7 @@ import java.util.NoSuchElementException;
  */
 public class ChangesStore {
 
-    HashMap<Long, LinkedList<Serializable>> changes = 
-        new HashMap<Long, LinkedList<Serializable>>();
+    HashMap<Long, LinkedList<Serializable>> changes = new HashMap<>();
 
     Iterator<Long> changeBlockKeys = null;
     Long currentChangeBlockKey = null;
@@ -72,7 +71,7 @@ public class ChangesStore {
         if (changes.containsKey(changeBlockId)) {
             changesLog = changes.get(changeBlockId);
         } else {
-            changesLog = new LinkedList<Serializable>();
+            changesLog = new LinkedList<>();
             changes.put(changeBlockId, changesLog);
         }
 

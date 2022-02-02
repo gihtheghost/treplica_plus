@@ -70,7 +70,7 @@ public class TestPersistentQueue implements PersistentQueue {
         } else {
             manager.setState(Marshall.unmarshall(Marshall.marshall(initialState)));
         }
-        queue = new LinkedList<Serializable>(initialQueue);
+        queue = new LinkedList<>(initialQueue);
         stateManager = manager;
     }
     
@@ -96,6 +96,6 @@ public class TestPersistentQueue implements PersistentQueue {
     @Override
     public synchronized void checkpoint() throws TreplicaSerializationException {
         initialState = Marshall.unmarshall(Marshall.marshall(stateManager.getState()));
-        initialQueue = new LinkedList<Serializable>(queue);
+        initialQueue = new LinkedList<>(queue);
     }
 }

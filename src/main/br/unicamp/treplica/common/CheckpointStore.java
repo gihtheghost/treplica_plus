@@ -36,8 +36,7 @@ import java.util.Set;
  */
 public class CheckpointStore {
 
-    private HashMap<Long, Serializable> checkpoints = 
-        new HashMap<Long, Serializable>();
+    private HashMap<Long, Serializable> checkpoints = new HashMap<>();
 
     public void clear() {
         checkpoints.clear();

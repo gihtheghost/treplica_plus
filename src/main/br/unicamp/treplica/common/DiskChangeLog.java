@@ -200,7 +200,7 @@ public class DiskChangeLog implements ChangeLog {
             return;
         }
         long lastChkptSequence = nextCheckpoint - 1;
-        TreeMap<Long,File> changeBlocks = new TreeMap<Long,File>();
+        TreeMap<Long,File> changeBlocks = new TreeMap<>();
         for (int i = 0; i < files.length; i++) {
             String name = files[i].getName();
             if (name.matches(lastChkptSequence + "-\\d+\\." + CHANGE_SUFFIX + "$")) {

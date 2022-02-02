@@ -335,8 +335,8 @@ public class Coordinator {
     private void startActivation() {
         Ledger ledger = secretary.getLedger();
         if ((System.currentTimeMillis() - activationTimestamp) > roundtrip) {
-            ballots = new TreeMap<Long, CoordinatorBallot>();
-            activationAnswers = new HashSet<Integer>();
+            ballots = new TreeMap<>();
+            activationAnswers = new HashSet<>();
             activationPoint = ledger.lastActiveDecree() + 1;
             BallotNumber ballot = useFast ?
                                   ledger.generateNextFastBallotNumber() : 
@@ -361,7 +361,7 @@ public class Coordinator {
         long now = System.currentTimeMillis();
         int sent = 0;
         List<Set<Entry<Long,CoordinatorBallot>>> sets =
-            new ArrayList<Set<Entry<Long,CoordinatorBallot>>>(2);
+            new ArrayList<>(2);
         sets.add(ballots.tailMap(activationPoint).entrySet());
         sets.add(ballots.headMap(activationPoint).entrySet());
         for (Set<Entry<Long,CoordinatorBallot>> set : sets) {

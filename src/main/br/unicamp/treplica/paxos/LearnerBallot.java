@@ -42,7 +42,7 @@ public class LearnerBallot {
      * of a learner.
      */
     public LearnerBallot() {
-        votes = new HashMap<Proposal, HashSet<Integer>>();
+        votes = new HashMap<>();
         voters = 0;
         winningProposal = null;
         winningQuorum = 0;
@@ -58,7 +58,7 @@ public class LearnerBallot {
     public void registerVoted(int process, Proposal proposal) {
         HashSet<Integer> quorum = votes.get(proposal);
         if (quorum == null) {
-            quorum = new HashSet<Integer>();
+            quorum = new HashSet<>();
             votes.put(proposal, quorum);
         }
         if (quorum.add(process)) {

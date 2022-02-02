@@ -43,8 +43,7 @@ public class MemoryChangeLogServer extends Thread {
     private static int DEFAULT_TCP_PORT = 6667;
     private ServerSocket server;
 
-    protected HashMap<Integer, ChangeLogHistory> histories = 
-        new HashMap<Integer, ChangeLogHistory>();
+    protected HashMap<Integer, ChangeLogHistory> histories = new HashMap<>();
 
     public static void main(String[] args) throws IOException {
 

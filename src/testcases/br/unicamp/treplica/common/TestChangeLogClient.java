@@ -26,7 +26,7 @@ import java.util.ArrayList;
 
 public class TestChangeLogClient implements ChangeLogClient {
 
-    public ArrayList<Serializable> changes = new ArrayList<Serializable>();
+    public ArrayList<Serializable> changes = new ArrayList<>();
     public Serializable lastCheckpoint;
     
     @Override

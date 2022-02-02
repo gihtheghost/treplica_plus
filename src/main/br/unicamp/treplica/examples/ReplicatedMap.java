@@ -116,7 +116,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
     @Override
     public V put(K key, V value) {
         try {
-            stateMachine.execute(new PutAction<K, V>(key, value));
+            stateMachine.execute(new PutAction<>(key, value));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -242,7 +242,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         }
 
         Map<String, String> map =
-            new ReplicatedMap<String, String>(Integer.parseInt(args[0]),
+            new ReplicatedMap<>(Integer.parseInt(args[0]),
                     Integer.parseInt(args[1]), args[2]);
         BufferedReader terminal =
             new BufferedReader(new InputStreamReader(System.in));

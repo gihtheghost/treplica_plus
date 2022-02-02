@@ -48,7 +48,7 @@ public class PaxosLearnerTest extends TestCase {
     @Override
     protected void setUp() throws TreplicaException {
         t = new TestTransport();
-        q = new LinkedList<Delivery>();
+        q = new LinkedList<>();
         s = new Secretary(new TestChangeLog(), t, q);
         s.bind(10, new TestStateManager());
         l = s.getLedger();
@@ -1402,7 +1402,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.order(new byte[] {0});
         learner.order(new byte[] {1});
         s.synchronousFlush();
-        ArrayList<Proposal> proposals = new ArrayList<Proposal>(); 
+        ArrayList<Proposal> proposals = new ArrayList<>(); 
         for (int i = 0; i < 2; i++) {
             PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
             assertEquals(PaxosMessage.PASS, m.getType());
@@ -1450,7 +1450,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.order(new byte[] {0});
         learner.order(new byte[] {1});
         s.synchronousFlush();
-        ArrayList<Proposal> proposals = new ArrayList<Proposal>(); 
+        ArrayList<Proposal> proposals = new ArrayList<>(); 
         for (int i = 0; i < 2; i++) {
             m = (PaxosMessage) t.popMemory().getPayload();
             assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());
@@ -1510,7 +1510,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.order(new byte[] {0});
         learner.order(new byte[] {1});
         s.synchronousFlush();
-        ArrayList<Proposal> proposals = new ArrayList<Proposal>(); 
+        ArrayList<Proposal> proposals = new ArrayList<>(); 
         for (int i = 0; i < 2; i++) {
             PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
             assertEquals(PaxosMessage.PASS, m.getType());
@@ -1551,7 +1551,7 @@ public class PaxosLearnerTest extends TestCase {
         learner.order(new byte[] {0});
         learner.order(new byte[] {1});
         s.synchronousFlush();
-        ArrayList<Proposal> proposals = new ArrayList<Proposal>(); 
+        ArrayList<Proposal> proposals = new ArrayList<>(); 
         for (int i = 0; i < 2; i++) {
             m = (PaxosMessage) t.popMemory().getPayload();
             assertEquals(PaxosMessage.BEGIN_BALLOT, m.getType());

@@ -80,7 +80,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         this.fast = fast;
         this.transport = transport;
         applicationState = null;
-        messageQueue = new LinkedList<Delivery>();
+        messageQueue = new LinkedList<>();
         secretary = new Secretary(log, transport, messageQueue);
         election = null;
         coordinator = null;

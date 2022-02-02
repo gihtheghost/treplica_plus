@@ -80,15 +80,15 @@ public class Learner {
     public Learner(Secretary secretary, int maxProcesses, int classicMajority,
             int fastMajority, int timeToPass, long nextToDeliver) {
         this.secretary = secretary;
-        pendingMessages = new LinkedList<byte[]>();
-        pendingProposals = new HashMap<Long, Proposal>();
-        pendingTimestamps = new HashMap<Long, Long>();
+        pendingMessages = new LinkedList<>();
+        pendingProposals = new HashMap<>();
+        pendingTimestamps = new HashMap<>();
         proposalWindowSize = 2;
         proposalMaxSize = 10000;
         random = new Random();
-        pendingBallots = new HashMap<Long, HashMap<BallotNumber, LearnerBallot>>();
+        pendingBallots = new HashMap<>();
         knownProposalsMaxSize = proposalWindowSize * fastMajority * fastMajority;
-        knownProposals = new LRUHashMap<Proposal, Proposal>(knownProposalsMaxSize);
+        knownProposals = new LRUHashMap<>(knownProposalsMaxSize);
         this.nextToDeliver = nextToDeliver;
         this.maxProcesses = maxProcesses;
         this.classicMajority =  classicMajority;
@@ -184,7 +184,7 @@ public class Learner {
             HashMap<BallotNumber, LearnerBallot> pendingBallotsForDecree = 
                 pendingBallots.get(decreeNumber);
             if (pendingBallotsForDecree == null) {
-                pendingBallotsForDecree = new HashMap<BallotNumber, LearnerBallot>();
+                pendingBallotsForDecree = new HashMap<>();
                 pendingBallots.put(decreeNumber, pendingBallotsForDecree);
             }
             BallotNumber ballotNumber = message.getBallotNumber();

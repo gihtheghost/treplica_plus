@@ -40,7 +40,7 @@ public class TestChangeLog implements ChangeLog {
     private LinkedList<Serializable> state;
     
     public TestChangeLog() {
-        state = new LinkedList<Serializable>();
+        state = new LinkedList<>();
         state.addLast(null);
     }
     
@@ -79,7 +79,7 @@ public class TestChangeLog implements ChangeLog {
     @Override
     public void writeCheckpoint(Serializable checkpoint)
         throws TreplicaIOException {
-        state = new LinkedList<Serializable>();
+        state = new LinkedList<>();
         try {
             state.addLast(Marshall.marshall(checkpoint));
         } catch (TreplicaSerializationException e) {

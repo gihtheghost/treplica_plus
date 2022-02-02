@@ -84,8 +84,8 @@ public class Secretary  {
         ledger = null;
         actionQueue = null;
         flushedQueuesMonitor = new Object();
-        flushedChangeQueue = new LinkedList<LedgerChange>();
-        flushedActionQueue = new LinkedList<Action>();
+        flushedChangeQueue = new LinkedList<>();
+        flushedActionQueue = new LinkedList<>();
         Thread writer = new Thread(new IOWriter(), "Paxos I/O Thread");
         writer.setDaemon(true);
         writer.start();
@@ -109,7 +109,7 @@ public class Secretary  {
         SecretaryChangeLogClient client = new SecretaryChangeLogClient(state);
         ledger = new LoggingLedger(paxosId);
         log.open(client);
-        actionQueue = new LinkedList<Action>();
+        actionQueue = new LinkedList<>();
         if (!client.checkpointRestored) {
             queueCheckpoint(state.getState(), client.nextDecree);
             synchronousFlush();
@@ -190,7 +190,7 @@ public class Secretary  {
             for (Action action : actionQueue) {
                 flushedActionQueue.addLast(action);
             }
-            actionQueue = new LinkedList<Action>();
+            actionQueue = new LinkedList<>();
             LedgerChange[] ledgerChanges = ledger.flushLog();
             for (int i = 0; i < ledgerChanges.length; i++) {
                 flushedChangeQueue.addLast(ledgerChanges[i]);
@@ -236,11 +236,11 @@ public class Secretary  {
                         }
                         if (flushedChangeQueue.size() != 0) {
                             changes = flushedChangeQueue;
-                            flushedChangeQueue = new LinkedList<LedgerChange>();
+                            flushedChangeQueue = new LinkedList<>();
                         }
                         if (flushedActionQueue.size() != 0) {
                             actions = flushedActionQueue;
-                            flushedActionQueue = new LinkedList<Action>();
+                            flushedActionQueue = new LinkedList<>();
                         }
                     }
                     sync(changes, actions);

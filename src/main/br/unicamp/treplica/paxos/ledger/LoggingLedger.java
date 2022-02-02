@@ -46,7 +46,7 @@ public class LoggingLedger implements Ledger {
      */
     public LoggingLedger(int paxosId) {
         ledger = new TransientLedger(paxosId);
-        log = new LinkedList<LedgerChange>();
+        log = new LinkedList<>();
     }
     
     /**
@@ -57,7 +57,7 @@ public class LoggingLedger implements Ledger {
     public LedgerChange[] flushLog() {
         LedgerChange[] oldLog = new LedgerChange[log.size()];
         oldLog = log.toArray(oldLog);
-        log = new LinkedList<LedgerChange>();
+        log = new LinkedList<>();
         return oldLog;
     }
 

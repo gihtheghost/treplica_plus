@@ -62,7 +62,7 @@ public class CoordinatorBallot {
      */
     public CoordinatorBallot(int state, Proposal winningProposal) {
         this.state = state;
-        lastVoteQuorum = new HashSet<Integer>();
+        lastVoteQuorum = new HashSet<>();
         winningBallot = null;
         winningBallotMostVoted = 0;
         votes = null;
@@ -135,13 +135,13 @@ public class CoordinatorBallot {
                 && (winningBallot == null 
                     || winningBallot.compareTo(vote.getBallotNumber()) < 0)) {
                 winningBallot = vote.getBallotNumber();
-                votes = new HashMap<Proposal, HashSet<Integer>>();
+                votes = new HashMap<>();
                 winningBallotMostVoted = 0;
             }
             if (vote != null && vote.getBallotNumber().equals(winningBallot)) {
                 HashSet<Integer> quorum = votes.get(vote.getProposal());
                 if (quorum == null) {
-                    quorum = new HashSet<Integer>();
+                    quorum = new HashSet<>();
                     votes.put(vote.getProposal(), quorum);
                 }
                 quorum.add(process);
