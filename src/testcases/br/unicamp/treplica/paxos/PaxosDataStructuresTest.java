@@ -21,6 +21,9 @@
 
 package br.unicamp.treplica.paxos;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import junit.framework.TestCase;
 
 public class PaxosDataStructuresTest extends TestCase {
@@ -102,12 +105,11 @@ public class PaxosDataStructuresTest extends TestCase {
         assertTrue(p1.hashCode() == p4.hashCode());
     }
     
+    @SuppressWarnings("unused")
     public void testProposalNullArguments() {
-        try {
+        assertDoesNotThrow(() -> {
             new Proposal(0, null);
-        } catch (NullPointerException e) {
-            fail();
-        }
+        });
     }
     
     public void testProposalToString() {
@@ -139,18 +141,14 @@ public class PaxosDataStructuresTest extends TestCase {
         assertFalse(v1.hashCode() == v5.hashCode());
     }
     
+    @SuppressWarnings("unused")
     public void testVoteNullArguments() {
-        try {
+        assertDoesNotThrow(() -> {
             new Vote(new BallotNumber(1, 23), null);
-        } catch (NullPointerException e) {
-            fail();
-        }
-        try {
+        });
+        assertThrows(NullPointerException.class, () -> {
             new Vote(null, null);
-        } catch (NullPointerException e) {
-            return;
-        }
-        fail();
+        });
     }
     
     public void testVoteToString() {

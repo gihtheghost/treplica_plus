@@ -45,6 +45,7 @@ public class MemoryChangeLogServer extends Thread {
 
     protected HashMap<Integer, ChangeLogHistory> histories = new HashMap<>();
 
+    @SuppressWarnings("unused")
     public static void main(String[] args) throws IOException {
 
         int serverPort;
