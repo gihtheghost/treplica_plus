@@ -204,7 +204,7 @@ public class DiskChangeLog implements ChangeLog {
         for (int i = 0; i < files.length; i++) {
             String name = files[i].getName();
             if (name.matches(lastChkptSequence + "-\\d+\\." + CHANGE_SUFFIX + "$")) {
-                changeBlocks.put(new Long(name.split("[\\-.]", 3)[1]), files[i]);
+                changeBlocks.put(Long.valueOf(name.split("[\\-.]", 3)[1]), files[i]);
             }
         }
         if (changeBlocks.size() > 0) {
