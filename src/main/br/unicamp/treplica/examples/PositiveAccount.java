@@ -75,6 +75,7 @@ public class PositiveAccount implements Serializable {
             this.amount = amount;
         }
         
+        @Override
         public Object executeOn(Object root) throws NoYouDontException {
             return executeOnAccount((PositiveAccount) root);
         }

@@ -29,10 +29,12 @@ public class TestChangeLogClient implements ChangeLogClient {
     public ArrayList<Serializable> changes = new ArrayList<Serializable>();
     public Serializable lastCheckpoint;
     
+    @Override
     public void processChange(Serializable change) {
         changes.add(change);
     }
 
+    @Override
     public void processCheckpoint(Serializable checkpoint) {
         lastCheckpoint = checkpoint;
     }

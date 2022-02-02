@@ -48,6 +48,7 @@ public class BankRun implements Runnable {
         return account.getBalance();
     }
     
+    @Override
     public void run() {
         try {
             if ("normal".equals(type)) {

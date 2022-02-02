@@ -74,9 +74,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         return Collections.unmodifiableMap(getMap());
     }
     
-    /* (non-Javadoc)
-     * @see java.util.Map#clear()
-     */
+    @Override
     public void clear() {
         try {
             stateMachine.execute(new ClearAction<K, V>());
@@ -85,51 +83,37 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         }
     }
 
-    /* (non-Javadoc)
-     * @see Map#containsKey(Object)
-     */
+    @Override
     public boolean containsKey(Object key) {
         return getMap().containsKey(key);
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#containsValue(java.lang.Object)
-     */
+    @Override
     public boolean containsValue(Object value) {
         return getMap().containsValue(value);
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#entrySet()
-     */
+    @Override
     public Set<Entry<K, V>> entrySet() {
         return getUnmodifiableMap().entrySet();
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#get(java.lang.Object)
-     */
+    @Override
     public V get(Object key) {
         return getMap().get(key);
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#isEmpty()
-     */
+    @Override
     public boolean isEmpty() {
         return getMap().isEmpty();
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#keySet()
-     */
+    @Override
     public Set<K> keySet() {
         return getUnmodifiableMap().keySet();
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#put(java.lang.Object, java.lang.Object)
-     */
+    @Override
     public V put(K key, V value) {
         try {
             stateMachine.execute(new PutAction<K, V>(key, value));
@@ -139,9 +123,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         return null;
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#putAll(java.util.Map)
-     */
+    @Override
     public void putAll(Map<? extends K, ? extends V> m) {
         try {
             stateMachine.execute(new PutAllAction<K, V>(m));
@@ -150,9 +132,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         }
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#remove(java.lang.Object)
-     */
+    @Override
     public V remove(Object key) {
         try {
             stateMachine.execute(new RemoveAction<K, V>(key));
@@ -162,16 +142,12 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         return null;
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#size()
-     */
+    @Override
     public int size() {
         return getMap().size();
     }
 
-    /* (non-Javadoc)
-     * @see java.util.Map#values()
-     */
+    @Override
     public Collection<V> values() {
         return getUnmodifiableMap().values();
     }
@@ -180,6 +156,7 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
             implements Action {
         private static final long serialVersionUID = -6869113999902100650L;
 
+        @Override
         @SuppressWarnings("unchecked")
         public Object executeOn(Object stateMachine) {
             return executeOnMap((Map<K, V>) stateMachine);

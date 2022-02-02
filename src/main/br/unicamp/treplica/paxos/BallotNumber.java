@@ -108,9 +108,7 @@ public class BallotNumber implements Serializable, Comparable<BallotNumber> {
         return (((paxosId << 16) + (int) counter) << 1) + (fast ? 1 : 0);
     }
 
-    /* (non-Javadoc)
-     * @see Comparable#compareTo(Object)
-     */
+    @Override
     public int compareTo(BallotNumber ballot) {
         if (counter > ballot.counter) {
             return 1;

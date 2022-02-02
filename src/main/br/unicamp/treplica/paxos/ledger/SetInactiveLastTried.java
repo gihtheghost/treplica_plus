@@ -44,9 +44,7 @@ public class SetInactiveLastTried implements LedgerChange {
         this.ballot = ballot;
     }
     
-    /* (non-Javadoc)
-     * @see LedgerChange#executeOnLedger(Ledger)
-     */
+    @Override
     public Object executeOnLedger(Ledger ledger) {
         ledger.setInactiveLastTried(ballot);
         return null;

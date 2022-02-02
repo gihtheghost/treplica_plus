@@ -47,9 +47,7 @@ public class Write implements LedgerChange {
         this.proposal = proposal;
     }
     
-    /* (non-Javadoc)
-     * @see LedgerChange#executeOnLedger(Ledger)
-     */
+    @Override
     public Object executeOnLedger(Ledger ledger) {
         ledger.write(decreeNumber, proposal);
         return null;

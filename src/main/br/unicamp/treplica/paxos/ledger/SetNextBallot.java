@@ -47,9 +47,7 @@ public class SetNextBallot implements LedgerChange {
         this.ballot = ballot;
     }
     
-    /* (non-Javadoc)
-     * @see LedgerChange#executeOnLedger(Ledger)
-     */
+    @Override
     public Object executeOnLedger(Ledger ledger) {
         ledger.setNextBallot(decreeNumber, ballot);
         return null;

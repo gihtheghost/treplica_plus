@@ -35,16 +35,12 @@ public class TestStateManager implements StateManager {
     
     public String state = INITIAL;
     
-    /* (non-Javadoc)
-     * @see StateManager#getState()
-     */
+    @Override
     public Serializable getState() {
         return state;
     }
     
-    /* (non-Javadoc)
-     * @see StateManager#setState(Serializable)
-     */
+    @Override
     public void setState(Serializable state) {
         this.state = (String) state;
     }

@@ -166,6 +166,7 @@ public class PaxosElectionTest extends TestCase {
 
     public class Client implements ElectionClient {
         public int counter = 0;
+        @Override
         public void leaderChange(int newLeader) {
             counter++;
         }

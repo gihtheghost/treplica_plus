@@ -55,9 +55,7 @@ public class TestTransportId implements TransportId {
         return id;
     }
 
-    /**
-     * @see Comparable#compareTo(Object)
-     */
+    @Override
     public int compareTo(TransportId o) {
         if (id > ((TestTransportId) o).id) {
             return 1;

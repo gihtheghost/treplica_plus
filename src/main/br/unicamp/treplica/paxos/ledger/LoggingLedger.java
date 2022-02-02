@@ -74,149 +74,107 @@ public class LoggingLedger implements Ledger {
         }
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#getPaxosId()
-     */
+    @Override
     public int getPaxosId() {
         return ledger.getPaxosId();
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#getLastTried(long)
-     */
+    @Override
     public BallotNumber getLastTried(long decreeNumber) {
         return ledger.getLastTried(decreeNumber);
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setLastTried(long, BallotNumber)
-     */
+    @Override
     public void setLastTried(long decreeNumber, BallotNumber ballot) {
         performChange(new SetLastTried(decreeNumber, ballot));
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#getInactiveLastTried()
-     */
+    @Override
     public BallotNumber getInactiveLastTried() {
         return ledger.getInactiveLastTried();
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setInactiveLastTried(BallotNumber)
-     */
+    @Override
     public void setInactiveLastTried(BallotNumber ballot) {
         performChange(new SetInactiveLastTried(ballot));
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#getNextBallot(long)
-     */
+    @Override
     public BallotNumber getNextBallot(long decreeNumber) {
         return ledger.getNextBallot(decreeNumber);
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setNextBallot(long, BallotNumber)
-     */
+    @Override
     public void setNextBallot(long decreeNumber, BallotNumber ballot) {
         performChange(new SetNextBallot(decreeNumber, ballot));
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#getInactiveNextBallot()
-     */
+    @Override
     public BallotNumber getInactiveNextBallot() {
         return ledger.getInactiveNextBallot();
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setInactiveNextBallot(BallotNumber)
-     */
+    @Override
     public void setInactiveNextBallot(BallotNumber ballot) {
         performChange(new SetInactiveNextBallot(ballot));
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#getPrevVote(long)
-     */
+    @Override
     public Vote getPrevVote(long decreeNumber) {
         return ledger.getPrevVote(decreeNumber);
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setPrevVote(long, Vote)
-     */
+    @Override
     public void setPrevVote(long decreeNumber, Vote vote) {
         performChange(new SetPrevVote(decreeNumber, vote));
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#read(long)
-     */
+    @Override
     public Proposal read(long decreeNumber) {
         return ledger.read(decreeNumber);
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#write(long, Proposal)
-     */
+    @Override
     public void write(long decreeNumber, Proposal proposal) {
         performChange(new Write(decreeNumber, proposal));
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#generateNextClassicBallotNumber()
-     */
+    @Override
     public BallotNumber generateNextClassicBallotNumber() {
         return (BallotNumber) performChange(new GenerateNextClassicBallotNumber());
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#generateNextFastBallotNumber()
-     */
+    @Override
     public BallotNumber generateNextFastBallotNumber() {
         return (BallotNumber) performChange(new GenerateNextFastBallotNumber());
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#ensureHigherBallotNumber(BallotNumber)
-     */
+    @Override
     public void ensureHigherBallotNumber(BallotNumber ballot) {
         performChange(new EnsureHigherBallotNumber(ballot));
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#lastActiveDecree()
-     */
+    @Override
     public long lastActiveDecree() {
         return ledger.lastActiveDecree();
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#firstUndecidedDecree()
-     */
+    @Override
     public long firstUndecidedDecree() {
         return ledger.firstUndecidedDecree();
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#lastDecidedDecree()
-     */
+    @Override
     public long lastDecidedDecree() {
         return ledger.lastDecidedDecree();
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#isActive(long)
-     */
+    @Override
     public boolean isActive(long decreeNumber) {
         return ledger.isActive(decreeNumber);
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#isDecided(long)
-     */
+    @Override
     public boolean isDecided(long decreeNumber) {
         return ledger.isDecided(decreeNumber);
     }

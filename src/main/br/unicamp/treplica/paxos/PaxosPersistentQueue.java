@@ -90,9 +90,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         mainLoop = null;
     }
     
-    /* (non-Javadoc)
-     * @see PersistentQueue#bind(StateManager)
-     */
+    @Override
     public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
         synchronized (messageQueue) {
@@ -120,9 +118,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         }
     }
     
-    /* (non-Javadoc)
-     * @see PersistentQueue#enqueue(Serializable)
-     */
+    @Override
     public void enqueue(Serializable message)
             throws TreplicaIOException, TreplicaSerializationException {
         byte[] sMessage = Marshall.marshall(message);
@@ -132,9 +128,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         }
     }
 
-    /* (non-Javadoc)
-     * @see PersistentQueue#dequeue()
-     */
+    @Override
     public Serializable dequeue() 
             throws TreplicaIOException, TreplicaSerializationException {
         Delivery delivery;
@@ -152,9 +146,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         return Marshall.unmarshall(delivery.getMessage());
     }
 
-    /* (non-Javadoc)
-     * @see PersistentQueue#checkpoint()
-     */
+    @Override
     public void checkpoint() {
         synchronized (messageQueue) {
             synchronized (secretary) {
@@ -165,9 +157,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         }
     }
     
-    /* (non-Javadoc)
-     * @see ElectionClient#leaderChange(ProcessId)
-     */
+    @Override
     public void leaderChange(int newLeader)
             throws TreplicaIOException, TreplicaSerializationException {
         if (secretary.getPaxosId() == newLeader) {
@@ -193,6 +183,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             deadline = System.currentTimeMillis() + step;
         }
         
+        @Override
         public void run() {
             while (true) {
                 try {

@@ -23,8 +23,6 @@ package br.unicamp.treplica.common;
 
 import java.io.Serializable;
 
-import br.unicamp.treplica.common.Message;
-
 /**
  * This class implements a test message. <p>
  *
@@ -43,14 +41,17 @@ public class TestMessage implements Message {
         this.receiver = receiver;
     }
     
+    @Override
     public Serializable getPayload() {
         return payload;
     }
     
+    @Override
     public TransportId getSender() {
         return sender;
     }
 
+    @Override
     public TransportId getReceiver() {
         return receiver;
     }

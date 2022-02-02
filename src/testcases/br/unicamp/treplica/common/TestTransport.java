@@ -48,20 +48,17 @@ public class TestTransport implements Transport {
         id = new TestTransportId(10);
     }
 
+    @Override
     public TransportId getId() {
         return id;
     }
     
-    /**
-     * @see Transport#receiveMessage()
-     */
+    @Override
     public synchronized Message receiveMessage() {
         return receiveMessage(0);
     }
     
-    /**
-     * @see Transport#receiveMessage(int)
-     */
+    @Override
     public synchronized Message receiveMessage(int timeout) {
         if (messages.size() == 0) {
             try {
@@ -75,16 +72,12 @@ public class TestTransport implements Transport {
         return messages.removeFirst();
     }
     
-    /**
-     * @see Transport#sendMessage(Serializable)
-     */
+    @Override
     public synchronized void sendMessage(Serializable message) {
         sendMessage(message, null);
     }
     
-    /**
-     * @see Transport#sendMessage(Serializable, TransportId)
-     */
+    @Override
     public synchronized void sendMessage(Serializable message, TransportId destination) {
         Message m = new TestMessage(message, getId(), destination);
         if (destination == null || getId().equals(destination)) {

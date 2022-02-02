@@ -44,9 +44,7 @@ public class SetInactiveNextBallot implements LedgerChange {
         this.ballot = ballot;
     }
     
-    /* (non-Javadoc)
-     * @see LedgerChange#executeOnLedger(Ledger)
-     */
+    @Override
     public Object executeOnLedger(Ledger ledger) {
         ledger.setInactiveNextBallot(ballot);
         return null;

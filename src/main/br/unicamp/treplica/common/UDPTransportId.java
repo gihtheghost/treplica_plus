@@ -87,9 +87,7 @@ public class UDPTransportId implements TransportId {
         return (Arrays.hashCode(address) << 16) + port;
     }
 
-    /* (non-Javadoc)
-     * @see Comparable#compareTo(Object)
-     */
+    @Override
     public int compareTo(TransportId o) {
         byte[] us = address;
         byte[] them = ((UDPTransportId) o).address;

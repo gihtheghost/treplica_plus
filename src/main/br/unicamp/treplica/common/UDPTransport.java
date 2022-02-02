@@ -126,23 +126,17 @@ public class UDPTransport implements Transport {
         }
     }
 
-    /* (non-Javadoc)
-     * @see Transport#getId()
-     */
+    @Override
     public TransportId getId() {
         return id;
     }
 
-    /* (non-Javadoc)
-     * @see Transport#receiveMessage()
-     */
+    @Override
     public Message receiveMessage() {
         return receiveMessage(0);
     }
 
-    /* (non-Javadoc)
-     * @see Transport#receiveMessage(int)
-     */
+    @Override
     public Message receiveMessage(int timeout) {
         try {
             if (timeout == 0) {
@@ -155,17 +149,13 @@ public class UDPTransport implements Transport {
         return null;
     }
 
-    /* (non-Javadoc)
-     * @see Transport#sendMessage(Serializable)
-     */
+    @Override
     public void sendMessage(Serializable message) 
             throws TreplicaIOException, TreplicaSerializationException {
         sendMessage(message, null);
     }
 
-    /* (non-Javadoc)
-     * @see Transport#sendMessage(Serializable, TransportId)
-     */
+    @Override
     public void sendMessage(Serializable message, TransportId destination)
             throws TreplicaIOException, TreplicaSerializationException {
         InetAddress address = mIP;
@@ -238,6 +228,7 @@ public class UDPTransport implements Transport {
             fragmentCache = new LRUHashMap<Integer, Fragments>(CACHE_SIZE);
         }
 
+        @Override
         public void run() {
             byte[] receiveBuffer = new byte[MAX_DATA_SIZE];
             DatagramPacket receivePacket =
@@ -420,6 +411,7 @@ public class UDPTransport implements Transport {
             this.marker = marker;
         }
 
+        @Override
         public void run() {
             DatagramPacket packet = 
                     new DatagramPacket(marker, marker.length, destination, port);

@@ -44,9 +44,7 @@ public class TestChangeLog implements ChangeLog {
         state.addLast(null);
     }
     
-    /* (non-Javadoc)
-     * @see ChangeLog#open(ChangeLogClient)
-     */
+    @Override
     public void open(ChangeLogClient client) throws TreplicaIOException,
             TreplicaSerializationException {
         Iterator<Serializable> i = state.iterator();
@@ -60,22 +58,16 @@ public class TestChangeLog implements ChangeLog {
         }
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#close()
-     */
+    @Override
     public void close() throws TreplicaIOException {
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#isOpen()
-     */
+    @Override
     public boolean isOpen() {
         return true;
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#writeChange(Serializable)
-     */
+    @Override
     public void writeChange(Serializable change) throws TreplicaIOException {
         try {
             state.addLast(Marshall.marshall(change));
@@ -84,9 +76,7 @@ public class TestChangeLog implements ChangeLog {
         }
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#writeCheckpoint(Serializable)
-     */
+    @Override
     public void writeCheckpoint(Serializable checkpoint)
         throws TreplicaIOException {
         state = new LinkedList<Serializable>();

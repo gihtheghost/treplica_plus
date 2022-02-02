@@ -49,23 +49,17 @@ public class UDPMessage implements Message {
         this.receiver = receiver;
     }
     
-    /* (non-Javadoc)
-     * @see Message#getPayload()
-     */
+    @Override
     public Serializable getPayload() {
         return payload;
     }
     
-    /* (non-Javadoc)
-     * @see Message#getSender()
-     */
+    @Override
     public TransportId getSender() {
         return sender;
     }
 
-    /* (non-Javadoc)
-     * @see Message#getReceiver()
-     */
+    @Override
     public TransportId getReceiver() {
         return receiver;
     }

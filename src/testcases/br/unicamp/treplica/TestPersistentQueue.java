@@ -61,9 +61,7 @@ public class TestPersistentQueue implements PersistentQueue {
         this(null, new LinkedList<Serializable>());
     }
     
-    /* (non-Javadoc)
-     * @see PersistentQueue#bind(StateManager)
-     */
+    @Override
     public void bind(StateManager manager)
             throws TreplicaIOException, TreplicaSerializationException {
         if (initialState == null && initialQueue.isEmpty()) {
@@ -76,9 +74,7 @@ public class TestPersistentQueue implements PersistentQueue {
         stateManager = manager;
     }
     
-    /* (non-Javadoc)
-     * @see PersistentQueue#enqueue(Serializable)
-     */
+    @Override
     public synchronized void enqueue(Serializable message)
             throws TreplicaIOException, TreplicaSerializationException {
         initialQueue.addLast(message);
@@ -86,9 +82,7 @@ public class TestPersistentQueue implements PersistentQueue {
         this.notify();
     }
 
-    /* (non-Javadoc)
-     * @see PersistentQueue#dequeue()
-     */
+    @Override
     public synchronized Serializable dequeue() {
         if (queue.size() == 0) {
             try {
@@ -99,9 +93,7 @@ public class TestPersistentQueue implements PersistentQueue {
         return queue.removeFirst();
     }
 
-    /* (non-Javadoc)
-     * @see PersistentQueue#checkpoint()
-     */
+    @Override
     public synchronized void checkpoint() throws TreplicaSerializationException {
         initialState = Marshall.unmarshall(Marshall.marshall(stateManager.getState()));
         initialQueue = new LinkedList<Serializable>(queue);

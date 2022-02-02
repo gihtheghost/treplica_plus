@@ -219,6 +219,7 @@ public class Secretary  {
      * ledger changes and executes the actions related to them. <p>
      */
     protected class IOWriter implements Runnable {
+        @Override
         public void run() {
             while (true) {
                 try {
@@ -303,6 +304,7 @@ public class Secretary  {
             this.destination = destination;
         }
         
+        @Override
         public void execute()
                 throws TreplicaIOException, TreplicaSerializationException {
             transport.sendMessage(message, destination);
@@ -320,6 +322,7 @@ public class Secretary  {
             this.delivery = delivery;
         }
         
+        @Override
         public void execute()
                 throws TreplicaIOException, TreplicaSerializationException {
             synchronized (deliveryQueue) {
@@ -342,6 +345,7 @@ public class Secretary  {
                 new PaxosCheckpoint(ledger, application, nextDecree);
         }
         
+        @Override
         public void execute()
                 throws TreplicaIOException, TreplicaSerializationException {
             log.writeCheckpoint(checkpoint);
@@ -366,16 +370,12 @@ public class Secretary  {
             checkpointRestored = false;
         }
         
-        /* (non-Javadoc)
-         * @see ChangeLogClient#processChange(Serializable)
-         */
+        @Override
         public void processChange(Serializable change) {
             ledger.replayLog((LedgerChange[]) change);
         }
 
-        /* (non-Javadoc)
-         * @see ChangeLogClient#processCheckpoint(Serializable)
-         */
+        @Override
         public void processCheckpoint(Serializable checkpoint) {
             PaxosCheckpoint paxosCkpt = (PaxosCheckpoint) checkpoint;
             appState.setState(paxosCkpt.getApplication());

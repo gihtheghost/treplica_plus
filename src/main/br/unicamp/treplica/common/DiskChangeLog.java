@@ -64,9 +64,7 @@ public class DiskChangeLog implements ChangeLog {
         open = false;
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#open(ChangeLogClient)
-     */
+    @Override
     public void open(ChangeLogClient client) throws TreplicaIOException,
             TreplicaSerializationException {
         if (open) {
@@ -87,9 +85,7 @@ public class DiskChangeLog implements ChangeLog {
         open = true;
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#close()
-     */
+    @Override
     public void close() throws TreplicaIOException {
         if (!open) {
             throw new IllegalStateException();
@@ -108,9 +104,7 @@ public class DiskChangeLog implements ChangeLog {
         changesStream = null;
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#isOpen()
-     */
+    @Override
     public boolean isOpen() {
         return open;
     }
@@ -245,9 +239,7 @@ public class DiskChangeLog implements ChangeLog {
         }
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#writeChange(Serializable)
-     */
+    @Override
     public void writeChange(Serializable change) throws TreplicaIOException {
         if (!open) {
             throw new IllegalStateException();
@@ -262,9 +254,7 @@ public class DiskChangeLog implements ChangeLog {
         }
     }
 
-    /* (non-Javadoc)
-     * @see ChangeLog#writeCheckpoint(Serializable)
-     */
+    @Override
     public void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException {
         if (!open) {
             throw new IllegalStateException();

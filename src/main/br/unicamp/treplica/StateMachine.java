@@ -77,16 +77,12 @@ public class StateMachine implements Runnable, StateManager {
         receiver.start();
     }
     
-    /* (non-Javadoc)
-     * @see StateManager#getState()
-     */
+    @Override
     public Serializable getState() {
         return state;
     }
     
-    /* (non-Javadoc)
-     * @see StateManager#setState(Serializable)
-     */
+    @Override
     public void setState(Serializable state) {
         this.state = state; 
     }
@@ -137,6 +133,7 @@ public class StateMachine implements Runnable, StateManager {
      * of the broadcast primitive. This thread is created by the constructor,
      * this method should not be called from clients of this class. <p>
      */
+    @Override
     public void run() {
         try {
             while (true) {

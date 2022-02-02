@@ -62,16 +62,12 @@ public class TransientLedger implements Ledger {
     }
 
     
-    /* (non-Javadoc)
-     * @see Ledger#getPaxosId()
-     */
+    @Override
     public int getPaxosId() {
         return paxosId;
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#getLastTried(long)
-     */
+    @Override
     public BallotNumber getLastTried(long decreeNumber) {
         BallotNumber ballot = inactiveLastTried;
         if (isActive(decreeNumber)) {
@@ -80,32 +76,24 @@ public class TransientLedger implements Ledger {
         return ballot;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setLastTried(long, BallotNumber)
-     */
+    @Override
     public void setLastTried(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
         Decree decree = decrees.get(decreeNumberToIndex(decreeNumber));
         decree.lastTried = ballot;
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#getInactiveLastTried()
-     */
+    @Override
     public BallotNumber getInactiveLastTried() {
         return inactiveLastTried;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setInactiveLastTried(BallotNumber)
-     */
+    @Override
     public void setInactiveLastTried(BallotNumber ballot) {
         inactiveLastTried = ballot;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#getNextBallot(long)
-     */
+    @Override
     public BallotNumber getNextBallot(long decreeNumber) {
         BallotNumber ballot = inactiveNextBallot;
         if (isActive(decreeNumber)) {
@@ -114,32 +102,24 @@ public class TransientLedger implements Ledger {
         return ballot;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setNextBallot(long, BallotNumber)
-     */
+    @Override
     public void setNextBallot(long decreeNumber, BallotNumber ballot) {
         activateDecree(decreeNumber);
         Decree decree = decrees.get(decreeNumberToIndex(decreeNumber));
         decree.nextBallot = ballot;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#getInactiveNextBallot()
-     */
+    @Override
     public BallotNumber getInactiveNextBallot() {
         return inactiveNextBallot;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setInactiveNextBallot(BallotNumber)
-     */
+    @Override
     public void setInactiveNextBallot(BallotNumber ballot) {
         inactiveNextBallot = ballot;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#getPrevVote(long)
-     */
+    @Override
     public Vote getPrevVote(long decreeNumber) {
         Vote vote = null;
         if (isActive(decreeNumber)) {
@@ -148,18 +128,14 @@ public class TransientLedger implements Ledger {
         return vote;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#setPrevVote(long, Vote)
-     */
+    @Override
     public void setPrevVote(long decreeNumber, Vote vote) {
         activateDecree(decreeNumber);
         Decree decree = decrees.get(decreeNumberToIndex(decreeNumber));
         decree.prevVote = vote;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#read(long)
-     */
+    @Override
     public Proposal read(long decreeNumber) {
         Proposal proposal = null;
         if (isActive(decreeNumber)) {
@@ -168,9 +144,7 @@ public class TransientLedger implements Ledger {
         return proposal;
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#write(long, Proposal)
-     */
+    @Override
     public void write(long decreeNumber, Proposal proposal) {
         activateDecree(decreeNumber);
         Decree decree = decrees.get(decreeNumberToIndex(decreeNumber));
@@ -187,61 +161,45 @@ public class TransientLedger implements Ledger {
         }
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#generateNextClassicBallotNumber()
-     */
+    @Override
     public BallotNumber generateNextClassicBallotNumber() {
         return new BallotNumber(paxosId, nextBallotCounter++);
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#generateNextFastBallotNumber()
-     */
+    @Override
     public BallotNumber generateNextFastBallotNumber() {
         return new BallotNumber(paxosId, nextBallotCounter++, true);
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#ensureHigherBallotNumber(BallotNumber)
-     */
+    @Override
     public void ensureHigherBallotNumber(BallotNumber ballot) {
         if (ballot.getCounter() >= nextBallotCounter) {
             nextBallotCounter = ballot.getCounter() + 1;
         }
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#lastActiveDecree()
-     */
+    @Override
     public long lastActiveDecree() {
         return lastActiveDecree;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#firstUndecidedDecree()
-     */
+    @Override
     public long firstUndecidedDecree() {
         return firstUndecidedDecree;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#lastDecidedDecree()
-     */
+    @Override
     public long lastDecidedDecree() {
         return lastDecidedDecree;
     }
 
-    /* (non-Javadoc)
-     * @see Ledger#isActive(long)
-     */
+    @Override
     public boolean isActive(long decreeNumber) {
         int index = decreeNumberToIndex(decreeNumber);
         return index < decrees.size() && decrees.get(index) != null;
     }
     
-    /* (non-Javadoc)
-     * @see Ledger#isDecided(long)
-     */
+    @Override
     public boolean isDecided(long decreeNumber) {
         boolean decided = false;
         if (isActive(decreeNumber)) {

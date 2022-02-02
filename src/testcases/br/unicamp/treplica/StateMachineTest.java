@@ -85,6 +85,7 @@ public class StateMachineTest extends TestCase {
             this.value = value;
         }
         
+        @Override
         public Object executeOn(Object stateMachine) throws AppendException {
             if ("".equals(value)) {
                 throw new AppendException();

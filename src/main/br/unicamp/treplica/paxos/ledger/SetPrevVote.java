@@ -47,9 +47,7 @@ public class SetPrevVote implements LedgerChange {
         this.vote = vote;
     }
     
-    /* (non-Javadoc)
-     * @see LedgerChange#executeOnLedger(Ledger)
-     */
+    @Override
     public Object executeOnLedger(Ledger ledger) {
         ledger.setPrevVote(decreeNumber, vote);
         return null;

@@ -92,7 +92,7 @@ public class MemoryChangeLog implements ChangeLog {
      *                the ChangeLog client (Scribe).
      * 
      */
-
+    @Override
     public void open(ChangeLogClient client) throws TreplicaIOException {
 
         // Recovery (discovery) must be handled here in the future.
@@ -161,6 +161,7 @@ public class MemoryChangeLog implements ChangeLog {
 
     }
 
+    @Override
     public void close() {
         try {
             toServer.close();
@@ -171,11 +172,7 @@ public class MemoryChangeLog implements ChangeLog {
         }
     }
 
-    /*
-     * (non-Javadoc)
-     * 
-     * @see ChangeLog#isOpen()
-     */
+    @Override
     public boolean isOpen() {
         return theServer != null && !theServer.isClosed();
     }
@@ -365,6 +362,7 @@ public class MemoryChangeLog implements ChangeLog {
         // end: LOAD_CHANGE_BLOCKS
     }
 
+    @Override
     public void writeChange(Serializable change) throws TreplicaIOException {
         int ackProcessId;
         long ackNextChangeBlock = -1;
@@ -436,6 +434,7 @@ public class MemoryChangeLog implements ChangeLog {
         // end: WRITE_CHANGE
     }
 
+    @Override
     public void writeCheckpoint(Serializable checkpoint)
             throws TreplicaIOException {
 
