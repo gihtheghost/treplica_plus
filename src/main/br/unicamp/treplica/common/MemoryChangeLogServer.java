@@ -89,6 +89,7 @@ public class MemoryChangeLogServer extends Thread {
     public void run() {
         while (true) {
             try {
+                @SuppressWarnings("resource")
                 Socket aClient = server.accept();
                 logger.info("Connection accepted [client: {} ].",
                         aClient.getInetAddress());

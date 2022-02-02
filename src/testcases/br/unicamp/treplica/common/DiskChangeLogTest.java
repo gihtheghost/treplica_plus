@@ -60,7 +60,10 @@ public class DiskChangeLogTest extends TestCase {
         try {
             stream.readObject();
             fail("Read extra object.");
-        } catch (EOFException e) {}
+        } catch (EOFException e) {
+        } finally {
+            stream.close();
+        }
     }
     
     public void testWriteCheckpointNoChanges() throws Exception {
@@ -74,13 +77,20 @@ public class DiskChangeLogTest extends TestCase {
         try {
             stream.readObject();
             fail("Read extra object.");
-        } catch (EOFException e) {}
+        } catch (EOFException e) {
+        } finally {
+            stream.close();
+        }
         stream = openInputStream(testDir, "2.checkpoint");
         assertEquals("change1|change2|change3|change4", stream.readObject());
         try {
             stream.readObject();
             fail("Read extra object.");
-        } catch (EOFException e) {}
+        } catch (EOFException e) {
+        } finally {
+            stream.close();
+        }
+
     }
     
     public void testWriteChangesAndCheckpoints() throws Exception {
@@ -96,13 +106,17 @@ public class DiskChangeLogTest extends TestCase {
         ObjectInputStream stream = openInputStream(testDir, "0-0.changes");
         assertEquals("change1", stream.readObject());
         assertEquals("change2", stream.readObject());
+        stream.close();
         stream = openInputStream(testDir, "1.checkpoint");
         assertEquals("change1|change2", stream.readObject());
+        stream.close();
         stream = openInputStream(testDir, "1-0.changes");
         assertEquals("change3", stream.readObject());
         assertEquals("change4", stream.readObject());
+        stream.close();
         stream = openInputStream(testDir, "2.checkpoint");
         assertEquals("change1|change2|change3|change4", stream.readObject());
+        stream.close();
     }
     
     public void testReadChangesNoCheckpoint() throws Exception {
@@ -279,11 +293,14 @@ public class DiskChangeLogTest extends TestCase {
         ObjectInputStream inStream = openInputStream(testDir, "1-0.changes");
         assertEquals("change3", inStream.readObject());
         assertEquals("change4", inStream.readObject());
+        inStream.close();
         inStream = openInputStream(testDir, "2.checkpoint");
         assertEquals("change1|change2|change3|change4", inStream.readObject());
+        inStream.close();
         inStream = openInputStream(testDir, "2-0.changes");
         assertEquals("change5", inStream.readObject());
         assertEquals("change6", inStream.readObject());
+        inStream.close();
     }
     
     public void testReadWriteChangesAndCheckpoints2() throws Exception {
@@ -307,7 +324,10 @@ public class DiskChangeLogTest extends TestCase {
         try {
             inStream.readObject();
             fail("Read extra object.");
-        } catch (EOFException e) {}
+        } catch (EOFException e) {
+        } finally {
+            inStream.close();
+        }
     }
     
     public void testOpenClose() throws Exception {
