@@ -35,11 +35,9 @@
   <property name="fullname" value="${name}-${version}" />
 
   <!-- Set compiler properties -->
-  <property name="build.compiler" value="modern"/>
-  <property name="build.compiler.emacs" value="on"/>
-  <property name="debug" value="true"/>
-  <property name="deprecation" value="false"/>
-  <property name="optimize" value="true"/>
+  <property name="debug" value="off"/>
+  <property name="deprecation" value="on"/>
+  <property name="release" value="8"/>
   <property name="build.sysclasspath" value="ignore"/>
 
   <!-- Set JUnit properties -->
@@ -98,7 +96,7 @@
            classpathref="project.class.path"
            debug="${debug}"
            deprecation="${deprecation}"
-           optimize="${optimize}">
+           release="${release}">
     </javac>
   </target>
     
@@ -108,7 +106,7 @@
            classpathref="tests.class.path"
            debug="${debug}"
            deprecation="${deprecation}"
-           optimize="${optimize}">
+           release="${release}">
     </javac>
   </target>
 
