@@ -2,6 +2,7 @@
  * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
  *
@@ -77,6 +78,11 @@ public class LoggingLedger implements Ledger {
     @Override
     public int getPaxosId() {
         return ledger.getPaxosId();
+    }
+
+    @Override
+    public long getZeroTime(){
+        return ledger.getZeroTime();
     }
 
     @Override

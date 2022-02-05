@@ -2,6 +2,7 @@
  * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
  *
@@ -43,6 +44,13 @@ public interface Ledger extends Serializable {
      * @return the unique Paxos id of this ledger.
      */
     int getPaxosId();
+
+    /**
+     * Returns the first creation time of an instance of this ledger. <p>
+     * 
+     * @return the first creation time of an instance of this ledger.
+     */
+    public long getZeroTime();
 
     /**
      * Returns the last ballot the owner of this ledger has initiated for a

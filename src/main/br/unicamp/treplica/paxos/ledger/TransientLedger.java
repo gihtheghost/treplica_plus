@@ -2,6 +2,7 @@
  * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
  *
@@ -37,6 +38,7 @@ public class TransientLedger implements Ledger {
     private static final long serialVersionUID = -4696672903888980180L;
     
     private int paxosId;
+    private long zeroTime;
     private long nextBallotCounter;
     private ArrayList<Decree> decrees;
     private BallotNumber inactiveLastTried;
@@ -52,6 +54,7 @@ public class TransientLedger implements Ledger {
      */
     public TransientLedger(int paxosId) {
         this.paxosId = paxosId;
+        zeroTime = System.currentTimeMillis();
         nextBallotCounter = Ledger.FIRST_COUNTER;
         decrees = new ArrayList<>();
         inactiveLastTried = null;
@@ -60,13 +63,17 @@ public class TransientLedger implements Ledger {
         firstUndecidedDecree = Ledger.FIRST_COUNTER;
         lastDecidedDecree = NULL_COUNTER;
     }
-
     
     @Override
     public int getPaxosId() {
         return paxosId;
     }
 
+    @Override
+    public long getZeroTime(){
+        return zeroTime;
+    }
+    
     @Override
     public BallotNumber getLastTried(long decreeNumber) {
         BallotNumber ballot = inactiveLastTried;

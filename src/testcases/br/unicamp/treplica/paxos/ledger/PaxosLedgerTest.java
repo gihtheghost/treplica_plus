@@ -2,6 +2,7 @@
  * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
  *
@@ -33,6 +34,14 @@ public class PaxosLedgerTest extends TestCase {
     @Override
     protected void setUp() {
         l = new TransientLedger(1);
+    }
+    
+    public void testZeroTime() throws Exception {
+        long t0 = l.getZeroTime();
+        Thread.sleep(20);
+        long t1 = l.getZeroTime();
+        
+        assertEquals(t0, t1);
     }
 
     public void testGenerateBallot() {
