@@ -2,6 +2,7 @@
  * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
  *
@@ -40,7 +41,7 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Coordinator {
+public class Coordinator implements Tickable {
     
     private static final int ACTIVE     = 0;
     private static final int INACTIVE   = 1;
@@ -316,7 +317,9 @@ public class Coordinator {
      * activities: <code>startActivation</code> or <code>restartBallots</code>.
      * <p>
      */
-    public void processTick() {
+    @Override
+    public long processTick() {
+        long nextWakeUpTime = roundtrip / (long) 2;
         if (state == ACTIVATING) {
             startActivation();
         } else if (state == ACTIVE) {
@@ -327,6 +330,8 @@ public class Coordinator {
                 anyTimestamp = System.currentTimeMillis();
             }
         }
+        nextWakeUpTime += System.currentTimeMillis();
+        return nextWakeUpTime;
     }
 
     /**

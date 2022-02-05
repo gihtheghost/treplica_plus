@@ -2,6 +2,7 @@
  * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
  *
@@ -37,7 +38,7 @@ import br.unicamp.treplica.TreplicaSerializationException;
  * 
  * @author Gustavo Maciel Dias Vieira
  */
-public class Election  {
+public class Election  implements Tickable {
     
     private Secretary secretary;
     private int delta;
@@ -122,20 +123,27 @@ public class Election  {
      * @throws TreplicaSerializationException if a serialization error occurs.
      * @throws TreplicaIOException if an I/O error occurs.
      */
-    public void processTick()
+    @Override
+    public long processTick()
             throws TreplicaIOException, TreplicaSerializationException {
+        long nextWakeTime = this.delta / (long) 2;
         if (secretary.getPaxosId() == leader) {
             PaxosMessage message =
                 new PaxosMessage(secretary.getPaxosId(), PaxosMessage.LEADER,
                         ++myCounter, null, null, null);
             leaderCounter = myCounter;
             secretary.queueMessage(message);
-        } else if ((System.currentTimeMillis() - leaderTimestamp) > delta) {
-            leader = secretary.getPaxosId();
-            leaderCounter = myCounter;
-            knowsLeader = true;
-            client.leaderChange(leader);
+        } else { 
+            if ((System.currentTimeMillis() - leaderTimestamp) > delta) {
+                leader = secretary.getPaxosId();
+                leaderCounter = myCounter;
+                knowsLeader = true;
+                client.leaderChange(leader);
+            } else {
+                nextWakeTime = delta;
+            }
         }
+        nextWakeTime += System.currentTimeMillis();   
+        return nextWakeTime;
     }
-    
 }

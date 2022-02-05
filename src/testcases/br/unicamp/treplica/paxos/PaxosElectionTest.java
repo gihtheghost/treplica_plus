@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -21,12 +21,12 @@
 
 package br.unicamp.treplica.paxos;
 
-import junit.framework.TestCase;
 import br.unicamp.treplica.TestStateManager;
 import br.unicamp.treplica.TreplicaException;
 import br.unicamp.treplica.common.Message;
 import br.unicamp.treplica.common.TestChangeLog;
 import br.unicamp.treplica.common.TestTransport;
+import junit.framework.TestCase;
 
 public class PaxosElectionTest extends TestCase {
 
@@ -42,6 +42,20 @@ public class PaxosElectionTest extends TestCase {
         s.bind(2, new TestStateManager());
         ec = new Client();
         e = new Election(s, 10, ec);
+    }
+
+    /*
+     * Test if after a tick is processed the next one will be queued at the
+     * right time. First as a follower, then as a leader.
+     */
+    public void testProcessTick()
+            throws InterruptedException, TreplicaException {
+        int delta = 10;
+        long nextTick = e.processTick();
+        assertEquals(nextTick, System.currentTimeMillis() + delta);
+        Thread.sleep(15);
+        nextTick = e.processTick();
+        assertEquals(nextTick, System.currentTimeMillis() + (delta / 2));
     }
 
     public void testSingleLeader()

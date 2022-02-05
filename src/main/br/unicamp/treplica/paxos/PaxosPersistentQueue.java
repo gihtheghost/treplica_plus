@@ -2,6 +2,7 @@
  * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
  *
@@ -177,10 +178,25 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         
         private int step;
         private long deadline;
+        private LinkedList<TickableTime> tickableList;
+        
+        private class TickableTime {
+            public Tickable tickableObject;
+            public long wakeUpTime;
+            
+            public TickableTime(Tickable tickableObject, long wakeUpTime){
+                this.tickableObject = tickableObject;
+                this.wakeUpTime = wakeUpTime;
+            }
+        }
         
         protected MainLoop() {
             step = roundtrip;
             deadline = System.currentTimeMillis() + step;
+            tickableList = new LinkedList<>();
+            register(election, deadline);
+            register(coordinator, deadline);
+            register(learner, deadline);
         }
         
         @Override
@@ -195,8 +211,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                             processMessage(message);
                         }
                     } else {
-                        processTick();
-                        deadline += step;
+                        deadline = processTick();
                     }
                 } catch (TreplicaException e) {
                     throw new RuntimeException(
@@ -243,16 +258,29 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 secretary.flush();
             }
         }
+        
+        public void register(Tickable tickableObject, long timestamp) {
+            TickableTime t = new TickableTime(tickableObject, timestamp);
+            tickableList.add(t);
+        }        
 
-        private void processTick() throws TreplicaIOException,
+        private long processTick() throws TreplicaIOException,
                 TreplicaSerializationException {
+            long nextWakeUpTime = Long.MAX_VALUE;
+            long now = System.currentTimeMillis();
+
             synchronized (secretary) {
-                election.processTick();
-                coordinator.processTick();
-                learner.processTick();
+                for (TickableTime i: tickableList) {
+                    if (i.wakeUpTime <= now) {
+                        long newWakeUpTime = i.tickableObject.processTick();
+                        i.wakeUpTime = newWakeUpTime;
+                    }
+                    if (i.wakeUpTime < nextWakeUpTime)
+                        nextWakeUpTime = i.wakeUpTime;
+                }
                 secretary.flush();
             }
+            return nextWakeUpTime;
         }
     }
-    
 }

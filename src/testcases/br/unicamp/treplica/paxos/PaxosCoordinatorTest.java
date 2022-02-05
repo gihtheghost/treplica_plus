@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -162,7 +162,22 @@ public class PaxosCoordinatorTest extends TestCase {
         assertEquals(1, e.receivedLastVote());
         assertEquals(p, e.getWinningProposal());
     }
-    
+
+    /*
+     * Test if after a tick is processed the next one will be queued at the
+     * right time.
+     */
+    public void testProcessTick() throws InterruptedException {
+        int roundtrip = 100;
+        Coordinator coordinator = new Coordinator(s, 2, 3, roundtrip, false);
+
+        long nextTick = coordinator.processTick();
+        assertEquals(nextTick, System.currentTimeMillis() + (roundtrip / 2));
+        Thread.sleep(20);
+        nextTick = coordinator.processTick();
+        assertEquals(nextTick, System.currentTimeMillis() + (roundtrip / 2));
+    }
+
     /*
      * Test activation with simple activation: no past incomplete ballots.
      */

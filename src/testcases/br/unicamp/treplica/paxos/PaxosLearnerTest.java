@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -134,6 +134,21 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(null, b.getWinningProposal());
     }
     
+    /*
+     * Test if after a tick is processed the next one will be queued at the
+     * right time.
+     */
+    public void testProcessTick() throws InterruptedException {
+        int timeToPass = 100;
+        Learner learner = new Learner(s, 3, 2, 3, timeToPass, 0);
+
+        long nextTick = learner.processTick();
+        assertEquals(nextTick, System.currentTimeMillis() + timeToPass);
+        Thread.sleep(20);
+        nextTick = learner.processTick();
+        assertEquals(nextTick, System.currentTimeMillis() + timeToPass);
+    }
+
     /*
      * Counts voted messages and discover decrees are passed for classic
      * ballots. The first for decree 0, then decrees 2 and 1, out of order.
