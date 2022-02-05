@@ -2,6 +2,7 @@
  * Treplica - Paxos-based Replication Middleware
  *
  * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
  *
@@ -211,6 +212,31 @@ public class Secretary  {
             } catch (InterruptedException e) {
             }
         }
+    }
+    
+    /**
+     * Sends a unicast message, without queueing it. <p>
+     * 
+     * @param message the message to be sent. 
+     * @param destination the destination.
+     * @throws TreplicaIOException 
+     * @throws TreplicaSerializationException 
+     */
+    public void sendMessage(Serializable message, TransportId destination)
+                throws TreplicaIOException, TreplicaSerializationException {
+            transport.sendMessage(message, destination);
+    }
+    
+    /**
+     * Sends a multicast message, without queueing it. <p>
+     * 
+     * @param message the message to be sent. 
+     * @throws TreplicaIOException 
+     * @throws TreplicaSerializationException 
+     */
+    public void sendMessage(Serializable message)
+                throws TreplicaIOException, TreplicaSerializationException {
+            transport.sendMessage(message);
     }
 
     /**
