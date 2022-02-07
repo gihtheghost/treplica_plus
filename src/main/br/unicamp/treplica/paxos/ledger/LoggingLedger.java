@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
@@ -161,6 +161,11 @@ public class LoggingLedger implements Ledger {
     }
 
     @Override
+    public void erase(long decreeNumber) {
+        performChange(new Erase(decreeNumber));
+    }
+
+    @Override
     public long lastActiveDecree() {
         return ledger.lastActiveDecree();
     }
@@ -185,6 +190,11 @@ public class LoggingLedger implements Ledger {
         return ledger.isDecided(decreeNumber);
     }
 
+    @Override
+    public boolean isPresent(long decreeNumber) {
+        return ledger.isPresent(decreeNumber);
+    }
+
     /**
      * Performs a change on this ledger. <p>
      * 
@@ -196,5 +206,4 @@ public class LoggingLedger implements Ledger {
         log.addLast(change);
         return change.executeOnLedger(ledger);
     }
-
 }

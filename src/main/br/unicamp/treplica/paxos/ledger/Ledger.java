@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
@@ -195,6 +195,16 @@ public interface Ledger extends Serializable {
     void ensureHigherBallotNumber(BallotNumber ballot);
 
     /**
+     * Erases the decrees up to the provided decree number, exclusive. An
+     * erased decree isn't present in this ledger anymore and if used with
+     * other methods in this class will raise a
+     * {@link IndexOutOfBoundsException}. <p>
+     *
+     * @param decreeNumber the decree after the last one to be erased.
+     */
+    void erase(long decreeNumber);
+
+    /**
      * Returns the number of the active decree with the highest number. <p>
      *  
      * @return the number of the active decree with the highest number.
@@ -233,4 +243,12 @@ public interface Ledger extends Serializable {
      */
     boolean isDecided(long decreeNumber);
 
+    /**
+     * Indicates if a decree wasn't erased. <p>
+     *
+     * @param decreeNumber the decree number.
+     * @return <code>true</code> if the decree is present in this ledger;
+     *         <code>false</code> otherwise.
+     */
+    boolean isPresent(long decreeNumber);
 }

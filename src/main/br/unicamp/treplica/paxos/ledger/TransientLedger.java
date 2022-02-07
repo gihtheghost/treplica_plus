@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
@@ -43,6 +43,7 @@ public class TransientLedger implements Ledger {
     private ArrayList<Decree> decrees;
     private BallotNumber inactiveLastTried;
     private BallotNumber inactiveNextBallot;
+    private long firstPresentDecree;
     private long lastActiveDecree;
     private long firstUndecidedDecree;
     private long lastDecidedDecree;
@@ -59,6 +60,7 @@ public class TransientLedger implements Ledger {
         decrees = new ArrayList<>();
         inactiveLastTried = null;
         inactiveNextBallot = null;
+        firstPresentDecree = Ledger.FIRST_COUNTER;
         lastActiveDecree = NULL_COUNTER;
         firstUndecidedDecree = Ledger.FIRST_COUNTER;
         lastDecidedDecree = NULL_COUNTER;
@@ -186,6 +188,25 @@ public class TransientLedger implements Ledger {
     }
 
     @Override
+    public void erase(long decreeNumber) {
+        int decreeIndex = decreeNumberToIndex(decreeNumber);
+        if (decreeIndex > decrees.size()) {
+            decreeIndex = decrees.size();
+        }
+        decrees.subList(0, decreeIndex).clear();
+        firstPresentDecree = decreeNumber;
+        if (lastActiveDecree < decreeNumber - 1) {
+            lastActiveDecree = decreeNumber - 1;
+        }
+        if (firstUndecidedDecree < decreeNumber) {
+            firstUndecidedDecree = decreeNumber;
+        }
+        if (lastDecidedDecree < decreeNumber - 1) {
+            lastDecidedDecree = decreeNumber - 1;
+        }
+    }
+
+    @Override
     public long lastActiveDecree() {
         return lastActiveDecree;
     }
@@ -215,6 +236,11 @@ public class TransientLedger implements Ledger {
         return decided;
     }
     
+    @Override
+    public boolean isPresent(long decreeNumber) {
+        return decreeNumberToIndex(decreeNumber) >= 0;
+    }
+
     /**
      * Activates a decree, initializing its data to values consistent with
      * previous promises. <p> 
@@ -248,7 +274,7 @@ public class TransientLedger implements Ledger {
      * @return the index in local data structure used to store a decree.
      */
     private int decreeNumberToIndex(long decreeNumber) {
-        return (int) decreeNumber;
+        return (int) (decreeNumber - firstPresentDecree);
     }
     
     /**

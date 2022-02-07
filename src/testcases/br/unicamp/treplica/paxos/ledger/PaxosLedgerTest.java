@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
@@ -22,10 +22,12 @@
 
 package br.unicamp.treplica.paxos.ledger;
 
-import junit.framework.TestCase;
+import static org.junit.Assert.assertThrows;
+
 import br.unicamp.treplica.paxos.BallotNumber;
 import br.unicamp.treplica.paxos.Proposal;
 import br.unicamp.treplica.paxos.Vote;
+import junit.framework.TestCase;
 
 public class PaxosLedgerTest extends TestCase {
 
@@ -75,6 +77,12 @@ public class PaxosLedgerTest extends TestCase {
         l.setLastTried(1, b2);
         assertEquals(b2, l.getLastTried(1));
         assertNull(l.getLastTried(3));
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.setLastTried(-10, b1);
+        });
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.getLastTried(-10);
+        });
     }
     
     public void testInactiveLastTried() {
@@ -102,6 +110,12 @@ public class PaxosLedgerTest extends TestCase {
         l.setNextBallot(1, b2);
         assertEquals(b2, l.getNextBallot(1));
         assertNull(l.getNextBallot(3));
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.setNextBallot(-10, b1);
+        });
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.getNextBallot(-10);
+        });
     }
     
     public void testInactiveNextBallot() {
@@ -130,6 +144,12 @@ public class PaxosLedgerTest extends TestCase {
         l.setPrevVote(1, v2);
         assertEquals(v2, l.getPrevVote(1));
         assertNull(l.getPrevVote(2));
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.setPrevVote(-10, v1);
+        });
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.getPrevVote(-10);
+        });
     }
     
     public void testReadWrite() {
@@ -144,6 +164,12 @@ public class PaxosLedgerTest extends TestCase {
         assertNull(l.read(1));
         assertNull(l.read(0));
         assertNull(l.read(3));
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.write(-10, p1);
+        });
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.read(-10);
+        });
     }
 
     public void testActive() {
@@ -152,6 +178,9 @@ public class PaxosLedgerTest extends TestCase {
         assertFalse(l.isActive(1));
         l.setNextBallot(1, null);
         assertTrue(l.isActive(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.isActive(-10);
+        });
     }
 
     public void testDecided() {
@@ -164,6 +193,50 @@ public class PaxosLedgerTest extends TestCase {
         assertFalse(l.isDecided(2));
         l.write(2, null);
         assertTrue(l.isDecided(2));
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.isDecided(-10);
+        });
+    }
+
+    public void testPresentDefault() {
+        assertFalse(l.isPresent(-1));
+        assertTrue(l.isPresent(0));
+        assertTrue(l.isPresent(10));
+    }
+
+    public void testEraseAndPresent() {
+        BallotNumber b = new BallotNumber(1, 23);
+        Vote v1 = new Vote(b, new Proposal(1, new byte[][] {{69}}));
+
+        l.setPrevVote(3, v1);
+        l.write(10, null);
+        l.erase(6);
+        assertFalse(l.isPresent(4));
+        assertFalse(l.isPresent(5));
+        assertTrue(l.isPresent(6));
+        assertTrue(l.isPresent(7));
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.getPrevVote(3);
+        });
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            l.setPrevVote(3, null);
+        });
+    }
+
+    public void testEraseBounds() {
+        l.setPrevVote(10, null);
+        l.erase(5);
+        assertFalse(l.isPresent(4));
+        assertTrue(l.isPresent(5));
+        assertTrue(l.isPresent(20));
+        l.erase(11);
+        assertFalse(l.isPresent(10));
+        assertTrue(l.isPresent(11));
+        l.erase(15);
+        assertFalse(l.isPresent(10));
+        assertFalse(l.isPresent(14));
+        assertTrue(l.isPresent(15));
+        assertTrue(l.isPresent(20));
     }
 
     public void testLastActive() {
@@ -186,7 +259,20 @@ public class PaxosLedgerTest extends TestCase {
         l.getPrevVote(23);
         assertEquals(8, l.lastActiveDecree());
     }
-    
+
+    public void testLastActiveAfterErase() {
+        l.setPrevVote(10, null);
+        assertEquals(10, l.lastActiveDecree());
+        l.erase(5);
+        assertEquals(10, l.lastActiveDecree());
+        l.erase(11);
+        assertEquals(10, l.lastActiveDecree());
+        l.erase(20);
+        assertEquals(19, l.lastActiveDecree());
+        l.setPrevVote(30, null);
+        assertEquals(30, l.lastActiveDecree());
+    }
+
     public void testFirstUndecidedDecree() {
         Proposal p = new Proposal(1, new byte[][] {{69}});
         
@@ -201,6 +287,23 @@ public class PaxosLedgerTest extends TestCase {
         assertEquals(Ledger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
     }
     
+    public void testFirstUndecidedDecreeAfterErase() {
+        Proposal p = new Proposal(1, new byte[][] {{69}});
+
+        l.write(Ledger.FIRST_COUNTER, p);
+        l.write(Ledger.FIRST_COUNTER + 1, p);
+        l.write(Ledger.FIRST_COUNTER + 2, p);
+        assertEquals(Ledger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
+        l.erase(Ledger.FIRST_COUNTER + 2);
+        assertEquals(Ledger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
+        l.erase(Ledger.FIRST_COUNTER + 3);
+        assertEquals(Ledger.FIRST_COUNTER + 3, l.firstUndecidedDecree());
+        l.erase(10);
+        assertEquals(10, l.firstUndecidedDecree());
+        l.write(10, p);
+        assertEquals(11, l.firstUndecidedDecree());
+    }
+
     public void testLastDecidedDecree() {
         Proposal p = new Proposal(1, new byte[][] {{69}});
         
@@ -213,5 +316,20 @@ public class PaxosLedgerTest extends TestCase {
         assertEquals(Ledger.FIRST_COUNTER + 2, l.lastDecidedDecree());
         l.write(Ledger.FIRST_COUNTER + 4, p);
         assertEquals(Ledger.FIRST_COUNTER + 4, l.lastDecidedDecree());
+    }
+
+    public void testLastDecidedAfterErase() {
+        Proposal p = new Proposal(1, new byte[][] {{69}});
+
+        l.write(10, p);
+        assertEquals(10, l.lastDecidedDecree());
+        l.erase(5);
+        assertEquals(10, l.lastDecidedDecree());
+        l.erase(11);
+        assertEquals(10, l.lastDecidedDecree());
+        l.erase(20);
+        assertEquals(19, l.lastDecidedDecree());
+        l.write(30, p);
+        assertEquals(30, l.lastDecidedDecree());
     }
 }
