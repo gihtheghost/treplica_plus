@@ -160,6 +160,22 @@ public class PaxosAcceptorTest extends TestCase {
     }
     
     /*
+     * Sends a next ballot message for an erased decree.
+     */
+    public void testNextBallotNotPresent() {
+        l.write(5, null);
+        l.erase(5);
+        BallotNumber b = l.generateNextClassicBallotNumber();
+        Acceptor acceptor = new Acceptor(s);
+
+        PaxosMessage m = new PaxosMessage(s.getPaxosId(),
+                PaxosMessage.NEXT_BALLOT, 0, b, null, null);
+        acceptor.processMessage(m, t.getId());
+        s.synchronousFlush();
+        assertNull(t.popMemory());
+    }
+
+    /*
      * For a given ledger, check if the last vote inactive message
      * is correct. After that, send two next ballots to see if the last vote
      * promise is upheld. Finally, send two next ballot inactives to further
@@ -419,6 +435,23 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(b, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
+    }
+
+    /*
+     * Using a properly initiated ledger, this test sends a begin ballot
+     * message to an erased decree.
+     */
+    public void testBeginBallotNotPresent() {
+        l.write(5, null);
+        l.erase(5);
+        BallotNumber b = l.generateNextClassicBallotNumber();
+        Acceptor acceptor = new Acceptor(s);
+
+        PaxosMessage m = new PaxosMessage(s.getPaxosId(),
+                PaxosMessage.BEGIN_BALLOT, 0, b, null, null);
+        acceptor.processMessage(m, t.getId());
+        s.synchronousFlush();
+        assertNull(t.popMemory());
     }
 
 }

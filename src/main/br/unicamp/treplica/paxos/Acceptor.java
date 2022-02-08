@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -69,7 +69,8 @@ public class Acceptor {
      * Processes a <code>PaxosMessage.NEXT_BALLOT</code> message received by
      * the acceptor. Messages referring to a smaller ballot number than the
      * current next ballot number are ignored if created by the same process, if
-     * not, a <code>PaxosMessage.LARGER_BALLOT</code> is created. <p>
+     * not, a <code>PaxosMessage.LARGER_BALLOT</code> is created. Messages
+     * referring to a non present decree are ignored. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -78,6 +79,9 @@ public class Acceptor {
         Ledger ledger = secretary.getLedger();
         long decree = message.getDecreeNumber();
         BallotNumber ballot = message.getBallotNumber();
+        if (!ledger.isPresent(decree)) {
+            return;
+        }
         PaxosMessage reply = null;
         BallotNumber nextBallot = ledger.getNextBallot(decree);
         if (ledger.isDecided(decree)) {
@@ -129,8 +133,8 @@ public class Acceptor {
 
     /**
      * Processes a <code>PaxosMessage.BEGIN_BALLOT</code> message received by
-     * the acceptor. Messages referring to the wrong ballot number are ignored.
-     * <p>
+     * the acceptor. Messages referring to a non present decree or to the wrong
+     * ballot number are ignored. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -139,6 +143,9 @@ public class Acceptor {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
         BallotNumber ballot = message.getBallotNumber();
+        if (!ledger.isPresent(decreeNumber)) {
+            return;
+        }
         BallotNumber nextBallot = ledger.getNextBallot(decreeNumber);
         Vote prevVote = ledger.getPrevVote(decreeNumber);
         if ((nextBallot == null || ! (nextBallot.compareTo(ballot) > 0)) &&
