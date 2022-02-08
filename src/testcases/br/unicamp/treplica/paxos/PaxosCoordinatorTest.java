@@ -615,6 +615,31 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
+     * Test the unlikely case where the activation point is erased. In this
+     * scenario it is impossible to receive a majority of last votes, so
+     * I'm just checking it doesn't crash.
+     */
+    public void testActivationNotPresent() throws InterruptedException {
+        Coordinator coordinator = new Coordinator(s, 2, 3, 10, false);
+        coordinator.activate();
+        s.synchronousFlush();
+        PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
+        BallotNumber nextBallot = m.getBallotNumber();
+
+        l.write(5, null);
+        l.setLastTried(6, l.generateNextClassicBallotNumber());
+        l.erase(6);
+        m = new PaxosMessage(1, PaxosMessage.LAST_VOTE_INACTIVE, 0, nextBallot,
+                null, null);
+        coordinator.processMessage(m, null);
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT_INACTIVE, m.getType());
+    }
+
+    /*
      * This test checks if the coordinator regularly renews the activation
      * for fast ballots.
      */
@@ -794,6 +819,23 @@ public class PaxosCoordinatorTest extends TestCase {
     }
     
     /*
+     * This test shows the behavior of the PASS message received for
+     * a decree not present.
+     */
+    public void testPassNotPresent() {
+        Proposal p1 = new Proposal(1, APP_MESSAGES_1);
+        l.write(10, null);
+        l.erase(10);
+        Coordinator coordinator = activate(t, s, 2, 3, 1000, false);
+
+        PaxosMessage m =
+            new PaxosMessage(1, PaxosMessage.PASS, 5, null, null, p1);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        assertNull(t.popMemory());
+    }
+
+    /*
      * This test sees if last votes are correctly processed for classic ballots.
      * First, an incomplete election is created in the ledger. The activation
      * process should mark it as in progress. After the timeout, a NEXT_BALLOT
@@ -941,6 +983,34 @@ public class PaxosCoordinatorTest extends TestCase {
         assertEquals(nextBallot, m.getBallotNumber());
         assertNull(m.getVote());
         assertNull(m.getProposal());
+    }
+
+    /*
+     * This test shows the behavior of the LAST_VOTE message received for
+     * a decree not present.
+     */
+    public void testLastVoteNotPresent() throws InterruptedException {
+        BallotNumber previousBallot = l.generateNextClassicBallotNumber();
+        l.setLastTried(0, previousBallot);
+        Coordinator coordinator = activate(t, s, 2, 3, 10, false);
+
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(0, m.getDecreeNumber());
+        BallotNumber nextBallot = m.getBallotNumber();
+        l.erase(1);
+
+        Proposal p = new Proposal(1, APP_MESSAGES_1);
+        Vote v = new Vote(previousBallot, p);
+        m = new PaxosMessage(1, PaxosMessage.LAST_VOTE, 0, nextBallot, v, null);
+        coordinator.processMessage(m, null);
+        m = new PaxosMessage(2, PaxosMessage.LAST_VOTE, 0, nextBallot, null, null);
+        coordinator.processMessage(m, null);
+        s.synchronousFlush();
+        assertNull(t.popMemory());
     }
 
     /*
@@ -1256,6 +1326,34 @@ public class PaxosCoordinatorTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
         assertEquals(0, m.getDecreeNumber());
+        assertNull(t.popMemory());
+    }
+
+    /*
+     * Test restart of pending ballots, with an erase operation.
+     */
+    public void testRestartPendingWithErase() throws InterruptedException {
+        l.setLastTried(0, l.generateNextClassicBallotNumber());
+        Coordinator coordinator = activate(t, s, 2, 3, 10, false);
+        Proposal p = new Proposal(1, APP_MESSAGES_1);
+        PaxosMessage m = new PaxosMessage(1, PaxosMessage.PASS, 1, null, null, p);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        t.popMemory();
+        l.write(1, p);
+        p = new Proposal(2, APP_MESSAGES_2);
+        m = new PaxosMessage(1, PaxosMessage.PASS, 2, null, null, p);
+        coordinator.processMessage(m, t.getId());
+        s.synchronousFlush();
+        t.popMemory();
+        l.erase(2);
+
+        Thread.sleep(20);
+        coordinator.processTick();
+        s.synchronousFlush();
+        m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.NEXT_BALLOT, m.getType());
+        assertEquals(2, m.getDecreeNumber());
         assertNull(t.popMemory());
     }
 

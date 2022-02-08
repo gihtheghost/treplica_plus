@@ -144,10 +144,10 @@ public class Coordinator implements Tickable {
      * sets the desired decree number. This happens to allow the sender
      * to discover if its proposal was actually passed without requiring
      * retransmission of the PASS message. If the requested decree number
-     * is already taken a SUCCESS message is sent if it is decided, or
-     * it is ignored if it is active but undecided. If the requested
-     * decree number is free (inactive) a BEGIN_BALLOT message is sent
-     * to start the final phase of the protocol. <p>
+     * is decided, a SUCCESS message is sent. If the requested decree number
+     * is active but undecided or if it isn't present, it is ignored. If the
+     * requested decree number is free (inactive) a BEGIN_BALLOT message is
+     * sent to start the final phase of the protocol. <p>
      * 
      * @param message the message received.
      * @param sender the message sender.
@@ -155,6 +155,9 @@ public class Coordinator implements Tickable {
     private void processPass(PaxosMessage message, TransportId sender) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
+        if (!ledger.isPresent(decreeNumber)) {
+            return;
+        }
         if (ledger.isDecided(decreeNumber)) {
             PaxosMessage reply =
                 new PaxosMessage(secretary.getPaxosId(), PaxosMessage.SUCCESS,
@@ -217,14 +220,17 @@ public class Coordinator implements Tickable {
 
     /**
      * Processes a <code>PaxosMessage.LAST_VOTE</code> message received by the
-     * coordinator. Messages referring to an inexistent ballot or to the wrong
-     * ballot number are ignored. <p>
+     * coordinator. Messages referring to a not present decree number, an
+     * inexistent ballot or to the wrong ballot number are ignored. <p>
      * 
      * @param message the message received.
      */
     private void processLastVote(PaxosMessage message) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
+        if (!ledger.isPresent(decreeNumber)) {
+            return;
+        }
         BallotNumber ballotNumber = ledger.getLastTried(decreeNumber);
         if (ballotNumber.equals(message.getBallotNumber())) {
             CoordinatorBallot ballot = ballots.get(decreeNumber);
@@ -365,8 +371,7 @@ public class Coordinator implements Tickable {
         Ledger ledger = secretary.getLedger();
         long now = System.currentTimeMillis();
         int sent = 0;
-        List<Set<Entry<Long,CoordinatorBallot>>> sets =
-            new ArrayList<>(2);
+        List<Set<Entry<Long,CoordinatorBallot>>> sets = new ArrayList<>(2);
         sets.add(ballots.tailMap(activationPoint).entrySet());
         sets.add(ballots.headMap(activationPoint).entrySet());
         for (Set<Entry<Long,CoordinatorBallot>> set : sets) {
@@ -375,7 +380,8 @@ public class Coordinator implements Tickable {
                 Entry<Long,CoordinatorBallot> entry = i.next();
                 long decreeNumber = entry.getKey();
                 CoordinatorBallot ballot = entry.getValue();
-                if (ledger.isDecided(decreeNumber)) {
+                if (!ledger.isPresent(decreeNumber) ||
+                        ledger.isDecided(decreeNumber)) {
                     i.remove();
                 } else if ((now - ballot.getTimestamp()) > roundtrip) {
                     startCompleteBallot(decreeNumber, ballot.getWinningProposal());
