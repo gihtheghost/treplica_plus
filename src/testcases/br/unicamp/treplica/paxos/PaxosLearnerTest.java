@@ -527,6 +527,23 @@ public class PaxosLearnerTest extends TestCase {
     }
     
     /*
+     * Processes voted messages for an erased decree.
+     */
+    public void testVotedNotPresent() {
+        l.erase(5);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 5);
+
+        BallotNumber ballot = l.generateNextClassicBallotNumber();
+        PaxosMessage m =
+            new PaxosMessage(2, PaxosMessage.VOTED, 0, ballot, null, null);
+        learner.processMessage(m);
+        m = new PaxosMessage(3, PaxosMessage.VOTED, 0, ballot, null, null);
+        learner.processMessage(m);
+        s.synchronousFlush();
+        assertEquals(0, q.size());
+    }
+
+    /*
      * Sends three success messages, the first for decree 0, then decrees
      * 2 and 1, out of order. Checks to see if the gaps are handled
      * correctly and a repeated message is ignored. 
@@ -587,6 +604,22 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, q.size());
     }
     
+    /*
+     * Sends a success for an erased decree, checks to see if the ledger is
+     * updated and the message is ignored.
+     */
+    public void testSuccessNotPresent() {
+        l.erase(5);
+        Learner learner = new Learner(s, 3, 2, 3, 1000, 5);
+
+        Proposal p = new Proposal(1, APP_MESSAGES_1);
+        PaxosMessage m =
+            new PaxosMessage(1, PaxosMessage.SUCCESS, 0, null, null, p);
+        learner.processMessage(m);
+        s.synchronousFlush();
+        assertEquals(0, q.size());
+    }
+
     /*
      * Sends a success message for decree 1, waits for a timeout and checks
      * if pass messages are sent for the gaps. 

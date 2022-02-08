@@ -172,7 +172,7 @@ public class Learner implements Tickable {
     private void processVoted(PaxosMessage message) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
-        if (!ledger.isDecided(decreeNumber)) {
+        if (ledger.isPresent(decreeNumber) && !ledger.isDecided(decreeNumber)) {
             Proposal proposal = findProposal(message.getProposal());
             if (message.getProposal() != null && proposal == null) {
                 return;
@@ -237,7 +237,7 @@ public class Learner implements Tickable {
     private void processSuccess(PaxosMessage message) {
         Ledger ledger = secretary.getLedger();
         long decreeNumber = message.getDecreeNumber();
-        if (!ledger.isDecided(decreeNumber)) {
+        if (ledger.isPresent(decreeNumber) && !ledger.isDecided(decreeNumber)) {
             writeDecree(decreeNumber, message.getProposal());
         }
     }
