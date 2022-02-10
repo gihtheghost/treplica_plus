@@ -86,15 +86,13 @@ public class PaxosElectionTest extends TestCase {
     
     public void testNewLeader1() throws TreplicaException {
         int leader = 1;
-        e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
-                1, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(leader, 1));
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
         e.processTick();
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
-        e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
-                2, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(leader, 2));
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
         assertEquals(1, ec.counter);
@@ -102,15 +100,13 @@ public class PaxosElectionTest extends TestCase {
 
     public void testNewLeader2() throws TreplicaException {
         int leader = 3;
-        e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
-                0, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(leader, 0));
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
         e.processTick();
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
-        e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
-                1, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(leader, 1));
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
         assertEquals(1, ec.counter);
@@ -119,8 +115,7 @@ public class PaxosElectionTest extends TestCase {
     public void testNewLeader3()
             throws InterruptedException, TreplicaException {
         int leader = 1;
-        e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
-                1, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(leader, 1));
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
         Thread.sleep(15);
@@ -129,8 +124,7 @@ public class PaxosElectionTest extends TestCase {
         assertNull(t.popMemory());
         assertTrue(e.knowsLeader());
         assertEquals(s.getPaxosId(), e.getLeader());
-        e.processMessage(new PaxosMessage(leader, PaxosMessage.LEADER, 
-                2, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(leader, 2));
         assertTrue(e.knowsLeader());
         assertEquals(leader, e.getLeader());
         assertEquals(3, ec.counter);
@@ -147,12 +141,10 @@ public class PaxosElectionTest extends TestCase {
         e.processTick();
         Thread.sleep(15);
         e.processTick();
-        e.processMessage(new PaxosMessage(follower, PaxosMessage.LEADER, 
-                1, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(follower, 1));
         Thread.sleep(15);
         e.processTick();
-        e.processMessage(new PaxosMessage(follower, PaxosMessage.LEADER, 
-                2, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(follower, 2));
         assertTrue(e.knowsLeader());
         assertEquals(s.getPaxosId(), e.getLeader());
         assertEquals(1, ec.counter);
@@ -167,12 +159,10 @@ public class PaxosElectionTest extends TestCase {
         assertTrue(e.knowsLeader());
         Thread.sleep(15);
         e.processTick();
-        e.processMessage(new PaxosMessage(follower, PaxosMessage.LEADER, 
-                1, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(follower, 1));
         Thread.sleep(15);
         e.processTick();
-        e.processMessage(new PaxosMessage(follower, PaxosMessage.LEADER, 
-                2, null, null, null));
+        e.processMessage(PaxosMessage.createLeader(follower, 2));
         assertTrue(e.knowsLeader());
         assertEquals(s.getPaxosId(), e.getLeader());
         assertEquals(1, ec.counter);

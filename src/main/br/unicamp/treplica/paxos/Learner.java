@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
@@ -140,9 +140,8 @@ public class Learner implements Tickable {
                     && larger.compareTo(any.getBallotNumber()) < 0)) {
                 larger = any.getBallotNumber();
             }
-            PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
-                    PaxosMessage.LARGER_BALLOT, Ledger.NULL_COUNTER,
-                    larger, null, null);
+            PaxosMessage reply = PaxosMessage.createLargerBallot(
+                    secretary.getPaxosId(), larger);
             secretary.queueMessage(reply);
         }
     }
@@ -205,8 +204,8 @@ public class Learner implements Tickable {
                     Proposal pending =
                         pendingProposals.get(decreeNumber);
                     pendingTimestamps.put(decreeNumber, System.currentTimeMillis());
-                    PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
-                            PaxosMessage.PASS, decreeNumber, null, null, pending);
+                    PaxosMessage reply = PaxosMessage.createPass(
+                            secretary.getPaxosId(), decreeNumber, pending);
                     secretary.queueMessage(reply);
                 }
             }
@@ -330,12 +329,11 @@ public class Learner implements Tickable {
         if (any != null && (any.getDecreeNumber() <= nextDecree) &&
             (inactiveNextBallot == null ||
              ! (any.getBallotNumber().compareTo(inactiveNextBallot) < 0))) {
-            request = new PaxosMessage(secretary.getPaxosId(),
-                    PaxosMessage.BEGIN_BALLOT, nextDecree,
-                    any.getBallotNumber(), null, proposal);
+            request = PaxosMessage.createBeginBallot(secretary.getPaxosId(),
+                    nextDecree, any.getBallotNumber(), proposal);
         } else {
-            request = new PaxosMessage(secretary.getPaxosId(),
-                    PaxosMessage.PASS, nextDecree, null, null, proposal);
+            request = PaxosMessage.createPass(secretary.getPaxosId(),
+                    nextDecree, proposal);
         }
         secretary.queueMessage(request);
     }
@@ -403,8 +401,8 @@ public class Learner implements Tickable {
              i < ledger.lastDecidedDecree() && sent < 100; i++) {
             if (!ledger.isDecided(i) && 
                 !pendingProposals.containsKey(i)) {
-                PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
-                        PaxosMessage.PASS, i, null, null, null);
+                PaxosMessage message =
+                        PaxosMessage.createPass(secretary.getPaxosId(), i, null);
                 secretary.queueMessage(message);
                 sent++;
             }
@@ -422,8 +420,8 @@ public class Learner implements Tickable {
             Proposal proposal = entry.getValue();
             long proposalTimestamp = pendingTimestamps.get(decreeNumber);
             if ((now - proposalTimestamp) > timeToPass) {
-                PaxosMessage message = new PaxosMessage(secretary.getPaxosId(),
-                        PaxosMessage.PASS, decreeNumber, null, null, proposal);
+                PaxosMessage message = PaxosMessage.createPass(
+                        secretary.getPaxosId(), decreeNumber, proposal);
                 secretary.queueMessage(message);
             }
         }

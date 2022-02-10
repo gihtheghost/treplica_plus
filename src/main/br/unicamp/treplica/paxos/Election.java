@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
@@ -129,8 +129,8 @@ public class Election  implements Tickable {
         long nextWakeTime = this.delta / (long) 2;
         if (secretary.getPaxosId() == leader) {
             PaxosMessage message =
-                new PaxosMessage(secretary.getPaxosId(), PaxosMessage.LEADER,
-                        ++myCounter, null, null, null);
+                    PaxosMessage.createLeader(secretary.getPaxosId(),
+                                              ++myCounter);
             leaderCounter = myCounter;
             secretary.queueMessage(message);
         } else { 

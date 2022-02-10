@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -22,6 +22,8 @@
 package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
+
+import br.unicamp.treplica.paxos.ledger.Ledger;
 
 /**
  * This class implements all messages sent by the Paxos protocol. <p>
@@ -113,27 +115,175 @@ public class PaxosMessage implements Serializable {
      * @return the vote; <code>null</code> if this type of message
      *         doesn't hold a vote.
      */
-   public Vote getVote() {
+    public Vote getVote() {
         return vote;
     }
 
-   /**
-    * Returns the proposal, if applicable. <p>
-    * 
-    * @return the proposal; <code>null</code> if this type of message
-    *         doesn't hold a proposal.
-    */
-   public Proposal getProposal() {
-       return proposal;
-   }
+    /**
+     * Returns the proposal, if applicable. <p>
+     *
+     * @return the proposal; <code>null</code> if this type of message
+     *         doesn't hold a proposal.
+     */
+    public Proposal getProposal() {
+        return proposal;
+    }
 
-   /* (non-Javadoc)
-    * @see Object#toString()
-    */
-   @Override
-   public String toString() {
-       return Integer.toHexString(sender) + ":" + type + ":" + decreeNumber
-       + ":" + ballotNumber + ":" + vote + ":" + proposal;
-   }
+    @Override
+    public String toString() {
+        return Integer.toHexString(sender) + ":" + type + ":" + decreeNumber
+                + ":" + ballotNumber + ":" + vote + ":" + proposal;
+    }
+
+    /**
+     * Creates a Paxos message of type LEADER. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param counter the counter of this leader message.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createLeader(int sender, long counter) {
+        return new PaxosMessage(sender, LEADER, counter, null, null, null);
+    }
+
+    /**
+     * Creates a Paxos message of type PASS. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param decreeNumber the decree number this message refers to.
+     * @param proposal the proposal.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createPass(int sender, long decreeNumber,
+            Proposal proposal) {
+        return new PaxosMessage(sender, PASS, decreeNumber, null, null, proposal);
+    }
+
+    /**
+     * Creates a Paxos message of type NEXT_BALLOT. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param decreeNumber the decree number this message refers to.
+     * @param ballotNumber the ballot number.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createNextBallot(int sender, long decreeNumber,
+            BallotNumber ballotNumber) {
+        return new PaxosMessage(sender, NEXT_BALLOT, decreeNumber, ballotNumber,
+               null, null);
+    }
+
+    /**
+     * Creates a Paxos message of type NEXT_BALLOT_INACTIVE. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param ballotNumber the ballot number.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createNextBallotInactive(int sender,
+            BallotNumber ballotNumber) {
+        return new PaxosMessage(sender, NEXT_BALLOT_INACTIVE, Ledger.NULL_COUNTER,
+                ballotNumber, null, null);
+    }
+
+    /**
+     * Creates a Paxos message of type LAST_VOTE. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param decreeNumber the decree number this message refers to.
+     * @param ballotNumber the ballot number.
+     * @param vote the vote.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createLastVote(int sender, long decreeNumber,
+            BallotNumber ballotNumber, Vote vote) {
+        return new PaxosMessage(sender, LAST_VOTE, decreeNumber, ballotNumber,
+                vote, null);
+    }
+
+    /**
+     * Creates a Paxos message of type LAST_VOTE_INACTIVE. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param decreeNumber the decree number this message refers to.
+     * @param ballotNumber the ballot number.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createLastVoteInactive(int sender,
+            long decreeNumber, BallotNumber ballotNumber) {
+        return new PaxosMessage(sender, LAST_VOTE_INACTIVE, decreeNumber,
+                ballotNumber, null, null);
+    }
+
+    /**
+     * Creates a Paxos message of type BEGIN_BALLOT. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param decreeNumber the decree number this message refers to.
+     * @param ballotNumber the ballot number.
+     * @param proposal the proposal.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createBeginBallot(int sender, long decreeNumber,
+            BallotNumber ballotNumber, Proposal proposal) {
+        return new PaxosMessage(sender, BEGIN_BALLOT, decreeNumber,
+                ballotNumber, null, proposal);
+    }
+
+    /**
+     * Creates a Paxos message of type VOTED. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param decreeNumber the decree number this message refers to.
+     * @param ballotNumber the ballot number.
+     * @param proposal the proposal.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createVoted(int sender, long decreeNumber,
+            BallotNumber ballotNumber, Proposal proposal) {
+        return new PaxosMessage(sender, VOTED, decreeNumber, ballotNumber,
+                null, proposal);
+    }
+
+    /**
+     * Creates a Paxos message of type SUCCESS. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param decreeNumber the decree number this message refers to.
+     * @param proposal the proposal.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createSuccess(int sender, long decreeNumber,
+            Proposal proposal) {
+        return new PaxosMessage(sender, SUCCESS, decreeNumber, null, null,
+                proposal);
+    }
+
+    /**
+     * Creates a Paxos message of type LARGER_BALLOT. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param ballotNumber the ballot number.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createLargerBallot(int sender,
+            BallotNumber ballotNumber) {
+        return new PaxosMessage(sender, LARGER_BALLOT, Ledger.NULL_COUNTER,
+               ballotNumber, null, null);
+    }
+
+    /**
+     * Creates a Paxos message of type ANY. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param decreeNumber the decree number this message refers to.
+     * @param ballotNumber the ballot number.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createAny(int sender, long decreeNumber,
+            BallotNumber ballotNumber) {
+        return new PaxosMessage(sender, ANY, decreeNumber, ballotNumber,
+               null, null);
+    }
 
 }

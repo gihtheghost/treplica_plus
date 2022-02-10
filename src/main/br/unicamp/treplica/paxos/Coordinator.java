@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
@@ -159,9 +159,9 @@ public class Coordinator implements Tickable {
             return;
         }
         if (ledger.isDecided(decreeNumber)) {
-            PaxosMessage reply =
-                new PaxosMessage(secretary.getPaxosId(), PaxosMessage.SUCCESS,
-                        decreeNumber, null, null, ledger.read(decreeNumber));
+            PaxosMessage reply = PaxosMessage.createSuccess(
+                    secretary.getPaxosId(), decreeNumber,
+                    ledger.read(decreeNumber));
             secretary.queueMessage(reply, sender);
         } else {
             CoordinatorBallot ballot = ballots.get(decreeNumber);
@@ -190,9 +190,8 @@ public class Coordinator implements Tickable {
         CoordinatorBallot ballot = 
             new CoordinatorBallot(CoordinatorBallot.PENDING_SUCCESS, proposal);
         ballots.put(decreeNumber, ballot);
-        PaxosMessage reply =
-            new PaxosMessage(secretary.getPaxosId(), PaxosMessage.BEGIN_BALLOT,
-                    decreeNumber, ballotNumber, null, proposal);
+        PaxosMessage reply = PaxosMessage.createBeginBallot(
+                secretary.getPaxosId(), decreeNumber, ballotNumber, proposal);
         secretary.queueMessage(reply);
     }
 
@@ -212,9 +211,8 @@ public class Coordinator implements Tickable {
         CoordinatorBallot ballot =
             new CoordinatorBallot(CoordinatorBallot.WAITING_LAST_VOTE, proposal);
         ballots.put(decreeNumber, ballot);
-        PaxosMessage reply =
-            new PaxosMessage(secretary.getPaxosId(), PaxosMessage.NEXT_BALLOT,
-                    decreeNumber, ballotNumber, null, null);
+        PaxosMessage reply = PaxosMessage.createNextBallot(secretary.getPaxosId(),
+                decreeNumber, ballotNumber);
         secretary.queueMessage(reply);
     }
 
@@ -239,9 +237,9 @@ public class Coordinator implements Tickable {
                 ballot.registerLastVote(message.getSender(), message.getVote());
                 int majority = ballotNumber.isFast() ? fastMajority : classicMajority;
                 if (ballot.receivedLastVote() >= majority) {
-                    PaxosMessage reply = new PaxosMessage(secretary.getPaxosId(),
-                            PaxosMessage.BEGIN_BALLOT, decreeNumber, 
-                            ballotNumber, null, ballot.getWinningProposal());
+                    PaxosMessage reply = PaxosMessage.createBeginBallot(
+                            secretary.getPaxosId(), decreeNumber, ballotNumber,
+                            ballot.getWinningProposal());
                     secretary.queueMessage(reply);
                     ballot.setState(CoordinatorBallot.PENDING_SUCCESS);
                 }
@@ -274,9 +272,8 @@ public class Coordinator implements Tickable {
                 }
             }
             if (ledger.getInactiveLastTried().isFast()) {
-                any = new PaxosMessage(secretary.getPaxosId(),
-                        PaxosMessage.ANY, activationPoint,
-                        ledger.getInactiveLastTried(), null, null);
+                any = PaxosMessage.createAny(secretary.getPaxosId(),
+                        activationPoint, ledger.getInactiveLastTried());
                 secretary.queueMessage(any);
                 anyTimestamp = System.currentTimeMillis();
             }
@@ -353,11 +350,8 @@ public class Coordinator implements Tickable {
                                   ledger.generateNextFastBallotNumber() : 
                                   ledger.generateNextClassicBallotNumber();
             ledger.setInactiveLastTried(ballot);
-            PaxosMessage message =
-                new PaxosMessage(secretary.getPaxosId(), 
-                        PaxosMessage.NEXT_BALLOT_INACTIVE,
-                        Ledger.NULL_COUNTER, 
-                        ledger.getInactiveLastTried(), null, null);
+            PaxosMessage message = PaxosMessage.createNextBallotInactive(
+                    secretary.getPaxosId(), ledger.getInactiveLastTried());
             secretary.queueMessage(message);
             activationTimestamp = System.currentTimeMillis();
         }
