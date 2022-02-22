@@ -67,7 +67,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         assertEquals(b2, m.getBallotNumber());
         assertNull(m.getVote());
-        assertNull(m.getProposal());
 
         m = PaxosMessage.createNextBallot(s.getPaxosId(), 0, b1);
         acceptor.processMessage(m, t.getId());
@@ -88,7 +87,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
         assertEquals(v, m.getVote());
-        assertNull(m.getProposal());
 
         assertEquals(b3, l.getNextBallot(0));
     }
@@ -110,8 +108,6 @@ public class PaxosAcceptorTest extends TestCase {
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.SUCCESS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
-        assertNull(m.getVote());
         assertEquals(p, m.getProposal());
         assertEquals(69, m.getProposal().getMessages()[0][0]);
         
@@ -145,8 +141,6 @@ public class PaxosAcceptorTest extends TestCase {
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
         assertEquals(b2, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
         
         assertEquals(b2, l.getNextBallot(0));
     }
@@ -198,8 +192,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
         assertEquals(6, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
         
         m = PaxosMessage.createNextBallotInactive(s.getPaxosId(), b4);
         acceptor.processMessage(m, t.getId());
@@ -208,8 +200,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
         assertEquals(6, m.getDecreeNumber());
         assertEquals(b4, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
 
         m = PaxosMessage.createNextBallot(s.getPaxosId(), 1, b3);
         acceptor.processMessage(m, t.getId());
@@ -227,8 +217,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(PaxosMessage.LAST_VOTE_INACTIVE, m.getType());
         assertEquals(6, m.getDecreeNumber());
         assertEquals(b5, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
     }
     
     /*
@@ -261,8 +249,6 @@ public class PaxosAcceptorTest extends TestCase {
         m = (PaxosMessage) reply.getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
         assertEquals(b2, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
         
         assertEquals(b2, l.getInactiveNextBallot());
     }
@@ -292,7 +278,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(PaxosMessage.VOTED, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertEquals(b1, m.getBallotNumber());
-        assertNull(m.getVote());
         assertEquals(p1, m.getProposal());
 
         m = PaxosMessage.createBeginBallot(3, 0, b1, p2);
@@ -310,7 +295,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(PaxosMessage.VOTED, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertEquals(b2, m.getBallotNumber());
-        assertNull(m.getVote());
         assertEquals(p1, m.getProposal());
         assertEquals(b2, l.getNextBallot(0));
         assertEquals(b2, l.getPrevVote(0).getBallotNumber());
@@ -343,7 +327,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(PaxosMessage.VOTED, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertEquals(b3, m.getBallotNumber());
-        assertNull(m.getVote());
         assertEquals(p1, m.getProposal());
 
         m = PaxosMessage.createBeginBallot(3, 0, b1, p2);
@@ -361,8 +344,6 @@ public class PaxosAcceptorTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
         assertEquals(b3, m.getBallotNumber());
-        assertNull(m.getVote());
-        assertNull(m.getProposal());
         assertEquals(b3, l.getNextBallot(0));
         assertEquals(b3, l.getPrevVote(0).getBallotNumber());
         assertEquals(p1, l.getPrevVote(0).getProposal());
@@ -386,7 +367,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(PaxosMessage.VOTED, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertEquals(b, m.getBallotNumber());
-        assertNull(m.getVote());
         assertEquals(p, m.getProposal());
         assertEquals(b, l.getNextBallot(0));
         assertEquals(b, l.getPrevVote(0).getBallotNumber());
@@ -411,7 +391,6 @@ public class PaxosAcceptorTest extends TestCase {
         assertEquals(PaxosMessage.VOTED, m.getType());
         assertEquals(0, m.getDecreeNumber());
         assertEquals(b, m.getBallotNumber());
-        assertNull(m.getVote());
         assertNull(m.getProposal());
     }
 

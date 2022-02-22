@@ -80,7 +80,7 @@ public class PaxosElectionTest extends TestCase {
                      ((PaxosMessage) m.getPayload()).getSender());
         assertEquals(PaxosMessage.LEADER, 
                      ((PaxosMessage) m.getPayload()).getType());
-        assertEquals(1, ((PaxosMessage) m.getPayload()).getDecreeNumber());
+        assertEquals(1, ((PaxosMessage) m.getPayload()).getCounter());
         assertEquals(1, ec.counter);
     }
     

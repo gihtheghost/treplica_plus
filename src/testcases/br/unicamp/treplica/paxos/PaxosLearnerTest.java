@@ -607,9 +607,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertNull(m.getProposal());
-        assertNull(m.getVote());
     }
     
     /*
@@ -625,9 +623,7 @@ public class PaxosLearnerTest extends TestCase {
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
 
         m = PaxosMessage.createSuccess(1, 0, m.getProposal());
         learner.processMessage(m);
@@ -668,7 +664,6 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         assertEquals(ballot, m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
 
         m = PaxosMessage.createSuccess(1, 0, m.getProposal());
         learner.processMessage(m);
@@ -701,9 +696,7 @@ public class PaxosLearnerTest extends TestCase {
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
 
         Proposal p = m.getProposal();
         BallotNumber ballot = l.generateNextClassicBallotNumber();
@@ -748,7 +741,6 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         assertEquals(ballot, m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
         learner.processMessage(m);
 
         m = PaxosMessage.createVoted(1, 0, ballot, 
@@ -790,9 +782,7 @@ public class PaxosLearnerTest extends TestCase {
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
     }
     
     /*
@@ -816,7 +806,6 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         assertEquals(ballot, m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
     }
     
     /*
@@ -838,9 +827,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
     }
     
     /*
@@ -861,17 +848,13 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
         assertEquals(ballot2, m.getBallotNumber());
-        assertNull(m.getProposal());
-        assertNull(m.getVote());
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
     }
     
     /*
@@ -893,8 +876,6 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.LARGER_BALLOT, m.getType());
         assertEquals(ballot2, m.getBallotNumber());
-        assertNull(m.getProposal());
-        assertNull(m.getVote());
         
         learner.order(APP_MESSAGE_1);
         s.synchronousFlush();
@@ -903,7 +884,6 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         assertEquals(ballot2, m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
     }
     
     /*
@@ -929,7 +909,6 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(0, m.getDecreeNumber());
         assertEquals(ballot, m.getBallotNumber());
         assertEquals(APP_MESSAGE_1[0], m.getProposal().getMessages()[0][0]);
-        assertNull(m.getVote());
     }
     
     /*
@@ -996,9 +975,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
     }
 
     /*
@@ -1025,9 +1002,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
     }
     
     /*
@@ -1094,9 +1069,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
         assertNull(t.popMemory());
     }
 
@@ -1125,9 +1098,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(2, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
 
         m = PaxosMessage.createSuccess(1, 2, otherP);
         learner.processMessage(m);
@@ -1135,9 +1106,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(3, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
     }
     
     /*
@@ -1180,7 +1149,6 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(2, m.getDecreeNumber());
         assertEquals(ballot, m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
 
         m = PaxosMessage.createBeginBallot(1, 2, ballot, otherP);
         learner.processMessage(m);
@@ -1199,7 +1167,6 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(3, m.getDecreeNumber());
         assertEquals(ballot, m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
     }
     
     /*
@@ -1222,9 +1189,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(1, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
     }
 
     /*
@@ -1257,7 +1222,6 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(1, m.getDecreeNumber());
         assertEquals(ballot, m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
     }
     
     /*
@@ -1291,9 +1255,7 @@ public class PaxosLearnerTest extends TestCase {
         m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(0, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertEquals(p, m.getProposal());
-        assertNull(m.getVote());
         
         assertEquals(0, q.size());
         assertNull(t.popMemory());
@@ -1333,9 +1295,7 @@ public class PaxosLearnerTest extends TestCase {
         PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
         assertEquals(PaxosMessage.PASS, m.getType());
         assertEquals(1, m.getDecreeNumber());
-        assertNull(m.getBallotNumber());
         assertNull(m.getProposal());
-        assertNull(m.getVote());
     }    
     
     /*

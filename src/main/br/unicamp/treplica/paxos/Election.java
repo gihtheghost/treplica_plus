@@ -101,16 +101,16 @@ public class Election  implements Tickable {
     public void processMessage(PaxosMessage message)
             throws TreplicaIOException, TreplicaSerializationException {
         if (! knowsLeader 
-                || (message.getDecreeNumber() > leaderCounter 
+                || (message.getCounter() > leaderCounter
                         && message.getSender() != leader) 
-                || (message.getDecreeNumber() == leaderCounter 
+                || (message.getCounter() == leaderCounter
                         && message.getSender() > leader)) {
             leader = message.getSender();
             knowsLeader = true;
             client.leaderChange(leader);
         }
         if (message.getSender() == leader) {
-            leaderCounter = message.getDecreeNumber();
+            leaderCounter = message.getCounter();
             leaderTimestamp = System.currentTimeMillis();
         }
     }

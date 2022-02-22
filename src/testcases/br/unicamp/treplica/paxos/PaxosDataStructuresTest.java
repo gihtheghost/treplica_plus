@@ -162,14 +162,28 @@ public class PaxosDataStructuresTest extends TestCase {
         Proposal p = new Proposal(1, new byte[][] {{5}});
         Vote v = new Vote(b, p);
         
-        assertEquals("1:6:0:1|2(c):null:1",
-                PaxosMessage.createBeginBallot(1, 0, b, p).toString());
-        assertEquals("1:4:0:1|2(c):40001:null",
-                PaxosMessage.createLastVote(1, 0, b, v).toString());
-        assertEquals("1:2:0:1|2(c):null:null",
-                PaxosMessage.createNextBallot(1, 0, b).toString());
-        assertEquals("1:0:0:null:null:null",
+        assertEquals("1:LEA:0",
                 PaxosMessage.createLeader(1, 0).toString());
+        assertEquals("1:PAS:0:1",
+                PaxosMessage.createPass(1, 0, p).toString());
+        assertEquals("1:NBT:0:1|2(c)",
+                PaxosMessage.createNextBallot(1, 0, b).toString());
+        assertEquals("1:NBI:1|2(c)",
+                PaxosMessage.createNextBallotInactive(1, b).toString());
+        assertEquals("1:LVT:0:1|2(c):40001",
+                PaxosMessage.createLastVote(1, 0, b, v).toString());
+        assertEquals("1:LVI:0:1|2(c)",
+                PaxosMessage.createLastVoteInactive(1, 0, b).toString());
+        assertEquals("1:BBT:0:1|2(c):1",
+                PaxosMessage.createBeginBallot(1, 0, b, p).toString());
+        assertEquals("1:VOT:0:1|2(c):1",
+                PaxosMessage.createVoted(1, 0, b, p).toString());
+        assertEquals("1:SUC:0:1",
+                PaxosMessage.createSuccess(1, 0, p).toString());
+        assertEquals("1:LBT:1|2(c)",
+                PaxosMessage.createLargerBallot(1, b).toString());
+        assertEquals("1:ANY:0:1|2(c)",
+                PaxosMessage.createAny(1, 0, b).toString());
     }
 
 }

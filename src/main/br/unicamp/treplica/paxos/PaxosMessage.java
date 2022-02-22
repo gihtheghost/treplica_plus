@@ -22,8 +22,9 @@
 package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
+import java.util.HashMap;
 
-import br.unicamp.treplica.paxos.ledger.Ledger;
+import br.unicamp.treplica.TreplicaInvalidFieldRuntimeException;
 
 /**
  * This class implements all messages sent by the Paxos protocol. <p>
@@ -31,7 +32,7 @@ import br.unicamp.treplica.paxos.ledger.Ledger;
  * @author Gustavo Maciel Dias Vieira
  */
 public class PaxosMessage implements Serializable {
-    private static final long serialVersionUID = -7879617906791748788L;
+    private static final long serialVersionUID = 1L;
     
     public static final int LEADER               = 0;
     public static final int PASS                 = 1;
@@ -47,29 +48,23 @@ public class PaxosMessage implements Serializable {
 
     private int sender;
     private int type;
-    private long decreeNumber;
-    private BallotNumber ballotNumber;
-    private Vote vote;
-    private Proposal proposal;
+    private HashMap<Character, Object> fields;
+    private static final char COUNTER_INDEX       = 'c';
+    private static final char DECREE_NUMBER_INDEX = 'd';
+    private static final char BALLOT_NUMBER_INDEX = 'b';
+    private static final char VOTE_INDEX          = 'v';
+    private static final char PROPOSAL_INDEX      = 'p';
    
     /**
      * Creates a Paxos message. <p>
      * 
      * @param sender the Paxos id of this message sender.
      * @param type the type of this message.
-     * @param decreeNumber the decree number this message refers to.
-     * @param ballotNumber the ballot number, if applicable.
-     * @param vote the vote, if applicable.
-     * @param proposal the proposal, if applicable.
      */
-    private PaxosMessage(int sender, int type, long decreeNumber,
-            BallotNumber ballotNumber, Vote vote, Proposal proposal) {
+    private PaxosMessage(int sender, int type) {
         this.sender = sender;
         this.type = type;
-        this.decreeNumber = decreeNumber;
-        this.ballotNumber = ballotNumber;
-        this.vote = vote;
-        this.proposal = proposal;
+        fields = new HashMap<>();
     }
 
     /**
@@ -91,48 +86,183 @@ public class PaxosMessage implements Serializable {
     }
 
     /**
+     * Sets the counter of this message. <p>
+     *
+     * @param counter the counter of this message.
+     */
+    private void setCounter(long counter) {
+        fields.put(COUNTER_INDEX, counter);
+    }
+
+    /**
+     * Returns the counter of this message. <p>
+     *
+     * @return the counter of this message.
+     */
+    public long getCounter() {
+        if (!fields.containsKey(COUNTER_INDEX)) {
+            throw new TreplicaInvalidFieldRuntimeException();
+        }
+        return (long) fields.get(COUNTER_INDEX);
+    }
+
+    /**
+     * Sets the decree number this message refers to. <p>
+     *
+     * @param decreeNumber the decree number this message refers to.
+     */
+    private void setDecreeNumber(long decreeNumber) {
+        fields.put(DECREE_NUMBER_INDEX, decreeNumber);
+    }
+
+    /**
      * Returns the decree number this message refers to. <p>
      * 
      * @return the decree number this message refers to.
      */
     public long getDecreeNumber() {
-        return decreeNumber;
+        if (!fields.containsKey(DECREE_NUMBER_INDEX)) {
+            throw new TreplicaInvalidFieldRuntimeException();
+        }
+        return (long) fields.get(DECREE_NUMBER_INDEX);
     }
 
     /**
-     * Returns the ballot number, if applicable. <p>
+     * Sets the ballot number of this message. <p>
+     *
+     * @param ballotNumber the ballot number of this message.
+     */
+    public void setBallotNumber(BallotNumber ballotNumber) {
+        fields.put(BALLOT_NUMBER_INDEX, ballotNumber);
+    }
+
+    /**
+     * Returns the ballot number of this message. <p>
      * 
-     * @return the ballot number; <code>null</code> if this type of message
-     *         doesn't hold a ballot number.
+     * @return the ballot number of this message.
      */
     public BallotNumber getBallotNumber() {
-        return ballotNumber;
+        if (!fields.containsKey(BALLOT_NUMBER_INDEX)) {
+            throw new TreplicaInvalidFieldRuntimeException();
+        }
+        return (BallotNumber) fields.get(BALLOT_NUMBER_INDEX);
     }
 
     /**
-     * Returns the vote, if applicable. <p>
+     * Sets the vote of this message. <p>
+     *
+     * @param vote the vote of this message.
+     */
+    public void setVote(Vote vote) {
+        fields.put(VOTE_INDEX, vote);
+    }
+
+    /**
+     * Returns the vote of this message. <p>
      * 
-     * @return the vote; <code>null</code> if this type of message
-     *         doesn't hold a vote.
+     * @return the vote of this message.
      */
     public Vote getVote() {
-        return vote;
+        if (!fields.containsKey(VOTE_INDEX)) {
+            throw new TreplicaInvalidFieldRuntimeException();
+        }
+        return (Vote) fields.get(VOTE_INDEX);
     }
 
     /**
-     * Returns the proposal, if applicable. <p>
+     * Returns the proposal of this message. <p>
      *
-     * @return the proposal; <code>null</code> if this type of message
-     *         doesn't hold a proposal.
+     * @param proposal the proposal of this message.
+     */
+    public void setProposal(Proposal proposal) {
+        fields.put(PROPOSAL_INDEX, proposal);
+    }
+
+    /**
+     * Returns the proposal of this message. <p>
+     *
+     * @return the proposal of this message.
      */
     public Proposal getProposal() {
-        return proposal;
+        if (!fields.containsKey(PROPOSAL_INDEX)) {
+            throw new TreplicaInvalidFieldRuntimeException();
+        }
+        return (Proposal) fields.get(PROPOSAL_INDEX);
     }
 
     @Override
     public String toString() {
-        return Integer.toHexString(sender) + ":" + type + ":" + decreeNumber
-                + ":" + ballotNumber + ":" + vote + ":" + proposal;
+        StringBuffer string = new StringBuffer(Integer.toHexString(sender));
+        switch (type) {
+        case LEADER:
+            string.append(":LEA:");
+            string.append(getCounter());
+            break;
+        case PASS:
+            string.append(":PAS:");
+            string.append(getDecreeNumber());
+            string.append(":");
+            string.append(getProposal());
+            break;
+        case NEXT_BALLOT:
+            string.append(":NBT:");
+            string.append(getDecreeNumber());
+            string.append(":");
+            string.append(getBallotNumber());
+            break;
+        case NEXT_BALLOT_INACTIVE:
+            string.append(":NBI:");
+            string.append(getBallotNumber());
+            break;
+        case LAST_VOTE:
+            string.append(":LVT:");
+            string.append(getDecreeNumber());
+            string.append(":");
+            string.append(getBallotNumber());
+            string.append(":");
+            string.append(getVote());
+            break;
+        case LAST_VOTE_INACTIVE:
+            string.append(":LVI:");
+            string.append(getDecreeNumber());
+            string.append(":");
+            string.append(getBallotNumber());
+            break;
+        case BEGIN_BALLOT:
+            string.append(":BBT:");
+            string.append(getDecreeNumber());
+            string.append(":");
+            string.append(getBallotNumber());
+            string.append(":");
+            string.append(getProposal());
+            break;
+        case VOTED:
+            string.append(":VOT:");
+            string.append(getDecreeNumber());
+            string.append(":");
+            string.append(getBallotNumber());
+            string.append(":");
+            string.append(getProposal());
+            break;
+        case SUCCESS:
+            string.append(":SUC:");
+            string.append(getDecreeNumber());
+            string.append(":");
+            string.append(getProposal());
+            break;
+        case LARGER_BALLOT:
+            string.append(":LBT:");
+            string.append(getBallotNumber());
+            break;
+        case ANY:
+            string.append(":ANY:");
+            string.append(getDecreeNumber());
+            string.append(":");
+            string.append(getBallotNumber());
+            break;
+        }
+
+        return string.toString();
     }
 
     /**
@@ -143,7 +273,9 @@ public class PaxosMessage implements Serializable {
      * @return a new Paxos message with the provided parameters.
      */
     public static PaxosMessage createLeader(int sender, long counter) {
-        return new PaxosMessage(sender, LEADER, counter, null, null, null);
+        PaxosMessage message = new PaxosMessage(sender, LEADER);
+        message.setCounter(counter);
+        return message;
     }
 
     /**
@@ -156,7 +288,10 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createPass(int sender, long decreeNumber,
             Proposal proposal) {
-        return new PaxosMessage(sender, PASS, decreeNumber, null, null, proposal);
+        PaxosMessage message = new PaxosMessage(sender, PASS);
+        message.setDecreeNumber(decreeNumber);
+        message.setProposal(proposal);
+        return message;
     }
 
     /**
@@ -169,8 +304,10 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createNextBallot(int sender, long decreeNumber,
             BallotNumber ballotNumber) {
-        return new PaxosMessage(sender, NEXT_BALLOT, decreeNumber, ballotNumber,
-               null, null);
+        PaxosMessage message = new PaxosMessage(sender, NEXT_BALLOT);
+        message.setDecreeNumber(decreeNumber);
+        message.setBallotNumber(ballotNumber);
+        return message;
     }
 
     /**
@@ -182,8 +319,9 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createNextBallotInactive(int sender,
             BallotNumber ballotNumber) {
-        return new PaxosMessage(sender, NEXT_BALLOT_INACTIVE, Ledger.NULL_COUNTER,
-                ballotNumber, null, null);
+        PaxosMessage message = new PaxosMessage(sender, NEXT_BALLOT_INACTIVE);
+        message.setBallotNumber(ballotNumber);
+        return message;
     }
 
     /**
@@ -197,8 +335,11 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createLastVote(int sender, long decreeNumber,
             BallotNumber ballotNumber, Vote vote) {
-        return new PaxosMessage(sender, LAST_VOTE, decreeNumber, ballotNumber,
-                vote, null);
+        PaxosMessage message = new PaxosMessage(sender, LAST_VOTE);
+        message.setDecreeNumber(decreeNumber);
+        message.setBallotNumber(ballotNumber);
+        message.setVote(vote);
+        return message;
     }
 
     /**
@@ -211,8 +352,10 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createLastVoteInactive(int sender,
             long decreeNumber, BallotNumber ballotNumber) {
-        return new PaxosMessage(sender, LAST_VOTE_INACTIVE, decreeNumber,
-                ballotNumber, null, null);
+        PaxosMessage message = new PaxosMessage(sender, LAST_VOTE_INACTIVE);
+        message.setDecreeNumber(decreeNumber);
+        message.setBallotNumber(ballotNumber);
+        return message;
     }
 
     /**
@@ -226,8 +369,11 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createBeginBallot(int sender, long decreeNumber,
             BallotNumber ballotNumber, Proposal proposal) {
-        return new PaxosMessage(sender, BEGIN_BALLOT, decreeNumber,
-                ballotNumber, null, proposal);
+        PaxosMessage message = new PaxosMessage(sender, BEGIN_BALLOT);
+        message.setDecreeNumber(decreeNumber);
+        message.setBallotNumber(ballotNumber);
+        message.setProposal(proposal);
+        return message;
     }
 
     /**
@@ -241,8 +387,11 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createVoted(int sender, long decreeNumber,
             BallotNumber ballotNumber, Proposal proposal) {
-        return new PaxosMessage(sender, VOTED, decreeNumber, ballotNumber,
-                null, proposal);
+        PaxosMessage message = new PaxosMessage(sender, VOTED);
+        message.setDecreeNumber(decreeNumber);
+        message.setBallotNumber(ballotNumber);
+        message.setProposal(proposal);
+        return message;
     }
 
     /**
@@ -255,8 +404,10 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createSuccess(int sender, long decreeNumber,
             Proposal proposal) {
-        return new PaxosMessage(sender, SUCCESS, decreeNumber, null, null,
-                proposal);
+        PaxosMessage message = new PaxosMessage(sender, SUCCESS);
+        message.setDecreeNumber(decreeNumber);
+        message.setProposal(proposal);
+        return message;
     }
 
     /**
@@ -268,8 +419,9 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createLargerBallot(int sender,
             BallotNumber ballotNumber) {
-        return new PaxosMessage(sender, LARGER_BALLOT, Ledger.NULL_COUNTER,
-               ballotNumber, null, null);
+        PaxosMessage message = new PaxosMessage(sender, LARGER_BALLOT);
+        message.setBallotNumber(ballotNumber);
+        return message;
     }
 
     /**
@@ -282,8 +434,10 @@ public class PaxosMessage implements Serializable {
      */
     public static PaxosMessage createAny(int sender, long decreeNumber,
             BallotNumber ballotNumber) {
-        return new PaxosMessage(sender, ANY, decreeNumber, ballotNumber,
-               null, null);
+        PaxosMessage message = new PaxosMessage(sender, ANY);
+        message.setDecreeNumber(decreeNumber);
+        message.setBallotNumber(ballotNumber);
+        return message;
     }
 
 }
