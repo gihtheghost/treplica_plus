@@ -62,7 +62,7 @@ public class PaxosMessage implements Serializable {
      * @param vote the vote, if applicable.
      * @param proposal the proposal, if applicable.
      */
-    public PaxosMessage(int sender, int type, long decreeNumber, 
+    private PaxosMessage(int sender, int type, long decreeNumber,
             BallotNumber ballotNumber, Vote vote, Proposal proposal) {
         this.sender = sender;
         this.type = type;

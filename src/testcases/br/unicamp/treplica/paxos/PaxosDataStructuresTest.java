@@ -162,14 +162,14 @@ public class PaxosDataStructuresTest extends TestCase {
         Proposal p = new Proposal(1, new byte[][] {{5}});
         Vote v = new Vote(b, p);
         
-        assertEquals("1:10:0:1|2(c):40001:1", 
-                new PaxosMessage(1, PaxosMessage.ANY, 0, b, v, p).toString());
-        assertEquals("1:10:0:1|2(c):40001:null", 
-                new PaxosMessage(1, PaxosMessage.ANY, 0, b, v, null).toString());
-        assertEquals("1:10:0:1|2(c):null:null", 
-                new PaxosMessage(1, PaxosMessage.ANY, 0, b, null, null).toString());
-        assertEquals("1:10:0:null:null:null", 
-                new PaxosMessage(1, PaxosMessage.ANY, 0, null, null, null).toString());
+        assertEquals("1:6:0:1|2(c):null:1",
+                PaxosMessage.createBeginBallot(1, 0, b, p).toString());
+        assertEquals("1:4:0:1|2(c):40001:null",
+                PaxosMessage.createLastVote(1, 0, b, v).toString());
+        assertEquals("1:2:0:1|2(c):null:null",
+                PaxosMessage.createNextBallot(1, 0, b).toString());
+        assertEquals("1:0:0:null:null:null",
+                PaxosMessage.createLeader(1, 0).toString());
     }
 
 }

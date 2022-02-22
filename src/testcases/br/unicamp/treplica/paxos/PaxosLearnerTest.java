@@ -1464,7 +1464,7 @@ public class PaxosLearnerTest extends TestCase {
         assertNull(t.popMemory());
 
         Proposal otherP = new Proposal(1, APP_MESSAGES_1);
-        m = new PaxosMessage(1, PaxosMessage.BEGIN_BALLOT, 0, ballot, null, otherP);
+        m = PaxosMessage.createBeginBallot(1, 0, ballot, otherP);
         learner.processMessage(m);
         m = PaxosMessage.createVoted(1, 0, ballot, new Proposal(otherP.getId(),
                 null));
