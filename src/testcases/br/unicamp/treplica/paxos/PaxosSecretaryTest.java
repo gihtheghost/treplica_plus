@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -41,16 +41,14 @@ import br.unicamp.treplica.paxos.ledger.SetInactiveNextBallot;
 public class PaxosSecretaryTest extends TestCase {
 
     private TestTransport t;
-    private LinkedList<Delivery> q;
     private TestChangeLog log;
     private Secretary s;
 
     @Override
     protected void setUp() throws Exception {
         t = new TestTransport();
-        q = new LinkedList<>();
         log = new TestChangeLog();
-        s = new Secretary(log, t, q);
+        s = new Secretary(log, t);
         s.bind(10, new TestStateManager());
     }
 
@@ -58,11 +56,13 @@ public class PaxosSecretaryTest extends TestCase {
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
         assertEquals(10, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getLedger().getPaxosId());
+                client.lastCheckpoint).ledger.getPaxosId());
         assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
+                client.lastCheckpoint).application);
+        assertEquals(0, ((PaxosCheckpoint) 
+                client.lastCheckpoint).deliveryQueue.size());
         assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
+                client.lastCheckpoint).nextToDeliver);
         assertEquals(0, client.changes.size());
     }
     
@@ -74,37 +74,41 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals("hello1", t.popMemory().getPayload());
         assertEquals("hello2", t.popMemory().getPayload());
         assertNull(t.popMemory());
-        assertNull(q.peekFirst());
+        assertEquals(0, s.getDeliveryQueueSize());
     }
 
     public void testDeliveries() throws Exception {
-        Delivery d1 = new Delivery(0, new byte[] {23});
-        Delivery d2 = new Delivery(1, new byte[] {42});
-        s.queueDelivery(d1);
-        s.queueDelivery(d2);
-        assertNull(q.peekFirst());
+        byte[] m1 = new byte[] {23};
+        byte[] m2 = new byte[] {42};
+        s.queueDelivery(m1);
+        s.queueDelivery(m2);
+        assertEquals(0, s.getDeliveryQueueSize());
         s.synchronousFlush();
-        assertEquals(d1, q.removeFirst());
-        assertEquals(d2, q.removeFirst());
-        assertNull(q.peekFirst());
+        assertEquals(2, s.getDeliveryQueueSize());
+        assertEquals(m1, s.getDelivery());
+        assertEquals(m2, s.getDelivery());
+        assertEquals(0, s.getDeliveryQueueSize());
         assertNull(t.popMemory());
     }
     
     public void testUnchangedLedger() throws Exception {
-        Delivery d = new Delivery(0, new byte[] {23});
+        byte[] m = new byte[] {23};
         s.queueMessage("hello1");
-        s.queueDelivery(d);
+        s.queueDelivery(m);
         s.synchronousFlush();
         assertEquals("hello1", t.popMemory().getPayload());
-        assertEquals(d, q.removeFirst());
+        assertEquals(1, s.getDeliveryQueueSize());
+        assertEquals(m, s.getDelivery());
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
         assertEquals(10, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getLedger().getPaxosId());
+                client.lastCheckpoint).ledger.getPaxosId());
         assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
+                client.lastCheckpoint).application);
+        assertEquals(0, ((PaxosCheckpoint) 
+                client.lastCheckpoint).deliveryQueue.size());
         assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
+                client.lastCheckpoint).nextToDeliver);
         assertEquals(0, client.changes.size());
     }
     
@@ -114,23 +118,11 @@ public class PaxosSecretaryTest extends TestCase {
         
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
-        assertEquals(10, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getLedger().getPaxosId());
-        assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
-        assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
         assertEquals(0, client.changes.size());
         
         s.synchronousFlush();
         client = new TestChangeLogClient();
         log.copy().open(client);
-        assertEquals(10, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getLedger().getPaxosId());
-        assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
-        assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
         assertEquals(1, client.changes.size());
         LedgerChange[] changes = (LedgerChange[]) client.changes.get(0);
         assertEquals(2, changes.length);
@@ -147,12 +139,6 @@ public class PaxosSecretaryTest extends TestCase {
         s.synchronousFlush();
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
-        assertEquals(10, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getLedger().getPaxosId());
-        assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
-        assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
         assertEquals(2, client.changes.size());
         LedgerChange[] changes = (LedgerChange[]) client.changes.get(0);
         assertEquals(2, changes.length);
@@ -165,27 +151,17 @@ public class PaxosSecretaryTest extends TestCase {
     }
     
     public void testCheckpoint() throws Exception {
-        s.queueCheckpoint("checkpoint", 2);
-        
+        s.takeCheckpoint("checkpoint", 2);
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
         assertEquals(10, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getLedger().getPaxosId());
-        assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
-        assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
-        assertEquals(0, client.changes.size());
-        
-        s.synchronousFlush();
-        client = new TestChangeLogClient();
-        log.copy().open(client);
-        assertEquals(10, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getLedger().getPaxosId());
+                client.lastCheckpoint).ledger.getPaxosId());
         assertEquals("checkpoint", ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
+                client.lastCheckpoint).application);
+        assertEquals(0, ((PaxosCheckpoint) 
+                client.lastCheckpoint).deliveryQueue.size());
         assertEquals(2, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
+                client.lastCheckpoint).nextToDeliver);
         assertEquals(0, client.changes.size());
     }
     
@@ -193,53 +169,80 @@ public class PaxosSecretaryTest extends TestCase {
         Ledger ledger = s.getLedger();
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
-        s.queueCheckpoint("checkpoint", 2);
-        
+        s.synchronousFlush();
+        s.takeCheckpoint("checkpoint", 2);
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
-        assertEquals(10, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getLedger().getPaxosId());
-        assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
-        assertEquals(Ledger.FIRST_COUNTER, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
-        assertEquals(0, client.changes.size());
-        
-        s.synchronousFlush();
-        client = new TestChangeLogClient();
-        log.copy().open(client);
-        ledger = ((PaxosCheckpoint) client.lastCheckpoint).getLedger();
+        ledger = ((PaxosCheckpoint) client.lastCheckpoint).ledger;
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals("checkpoint", ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
+                client.lastCheckpoint).application);
+        assertEquals(0, ((PaxosCheckpoint) 
+                client.lastCheckpoint).deliveryQueue.size());
         assertEquals(2, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
+                client.lastCheckpoint).nextToDeliver);
         assertEquals(0, client.changes.size());
     }
     
     public void testCheckpointAndChanges2() throws Exception {
-        s.queueCheckpoint("checkpoint", 2);
-        s.synchronousFlush();
+        s.takeCheckpoint("checkpoint", 2);
         Ledger ledger = s.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
         s.synchronousFlush();
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
-        ledger = ((PaxosCheckpoint) client.lastCheckpoint).getLedger();
+        ledger = ((PaxosCheckpoint) client.lastCheckpoint).ledger;
         assertEquals(10, ledger.getPaxosId());
         assertNull(ledger.getInactiveLastTried());
         assertEquals("checkpoint", ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
+                client.lastCheckpoint).application);
+        assertEquals(0, ((PaxosCheckpoint) 
+                client.lastCheckpoint).deliveryQueue.size());
         assertEquals(2, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
+                client.lastCheckpoint).nextToDeliver);
         assertEquals(1, client.changes.size());
         LedgerChange[] changes = (LedgerChange[]) client.changes.get(0);
         assertEquals(2, changes.length);
         assertTrue(changes[0] instanceof GenerateNextFastBallotNumber);
         assertTrue(changes[1] instanceof SetInactiveLastTried);
     }
-    
+
+    public void testCheckpointAndQueue1() throws Exception {
+        byte[] m = new byte[] {23};
+        s.queueDelivery(m);
+        s.synchronousFlush();
+        s.takeCheckpoint("checkpoint", 2);
+        TestChangeLogClient client = new TestChangeLogClient();
+        log.copy().open(client);
+        assertEquals("checkpoint", ((PaxosCheckpoint) 
+                client.lastCheckpoint).application);
+        LinkedList<byte[]> queue = ((PaxosCheckpoint) 
+                client.lastCheckpoint).deliveryQueue;
+        assertEquals(1, queue.size());
+        assertEquals(m[0], queue.removeFirst()[0]);
+        assertNull(queue.peekFirst());
+        assertEquals(2, ((PaxosCheckpoint) 
+                client.lastCheckpoint).nextToDeliver);
+        assertEquals(0, client.changes.size());
+    }
+
+    public void testCheckpointAndQueue2() throws Exception {
+        s.takeCheckpoint("checkpoint", 2);
+        byte[] m = new byte[] {23};
+        s.queueDelivery(m);
+        s.synchronousFlush();
+        TestChangeLogClient client = new TestChangeLogClient();
+        log.copy().open(client);
+        assertEquals("checkpoint", ((PaxosCheckpoint) 
+                client.lastCheckpoint).application);
+        assertEquals(0, ((PaxosCheckpoint) 
+                client.lastCheckpoint).deliveryQueue.size());
+        assertEquals(2, ((PaxosCheckpoint) 
+                client.lastCheckpoint).nextToDeliver);
+        assertEquals(0, client.changes.size());
+    }
+
     public void testRecoveryNoClientCheckpoint() throws Exception {
         LoggingLedger loggingLedger = new LoggingLedger(10);
         BallotNumber ballot = loggingLedger.generateNextFastBallotNumber();
@@ -248,12 +251,12 @@ public class PaxosSecretaryTest extends TestCase {
         newLog.open(new TestChangeLogClient());
         newLog.writeCheckpoint(
                 new PaxosCheckpoint(loggingLedger, TestStateManager.INITIAL,
-                        Ledger.FIRST_COUNTER));
+                        new LinkedList<>(), Ledger.FIRST_COUNTER));
         newLog.writeChange(loggingLedger.flushLog());
         loggingLedger.setInactiveNextBallot(ballot);
         newLog.writeChange(loggingLedger.flushLog());
 
-        s = new Secretary(newLog.copy(), t, q);
+        s = new Secretary(newLog.copy(), t);
         TestStateManager state = new TestStateManager();
         assertEquals(Ledger.FIRST_COUNTER, s.bind(20, state));
         assertEquals(TestStateManager.INITIAL, state.state);
@@ -261,6 +264,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());
+        assertEquals(0, s.getDeliveryQueueSize());
     }
 
     public void testRecoveryNoChanges() throws Exception {
@@ -272,11 +276,12 @@ public class PaxosSecretaryTest extends TestCase {
         newLog.open(new TestChangeLogClient());
         newLog.writeCheckpoint(
                 new PaxosCheckpoint(loggingLedger, TestStateManager.INITIAL,
-                        Ledger.FIRST_COUNTER));
+                        new LinkedList<>(), Ledger.FIRST_COUNTER));
         newLog.writeCheckpoint(
-                new PaxosCheckpoint(loggingLedger, "checkpoint", 2));
+                new PaxosCheckpoint(loggingLedger, "checkpoint", 
+                        new LinkedList<>(), 2));
 
-        s = new Secretary(newLog.copy(), t, q);
+        s = new Secretary(newLog.copy(), t);
         TestStateManager state = new TestStateManager();
         assertEquals(2, s.bind(20, state));
         assertEquals("checkpoint", state.state);
@@ -284,6 +289,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());
+        assertEquals(0, s.getDeliveryQueueSize());
     }
     
     public void testRecoveryCheckpointAndChanges1() throws Exception {
@@ -294,14 +300,15 @@ public class PaxosSecretaryTest extends TestCase {
         newLog.open(new TestChangeLogClient());
         newLog.writeCheckpoint(
                 new PaxosCheckpoint(loggingLedger, TestStateManager.INITIAL,
-                        Ledger.FIRST_COUNTER));
+                        new LinkedList<>(), Ledger.FIRST_COUNTER));
         newLog.writeChange(loggingLedger.flushLog());
         loggingLedger.setInactiveNextBallot(ballot);
         newLog.writeChange(loggingLedger.flushLog());
         newLog.writeCheckpoint(
-                new PaxosCheckpoint(loggingLedger, "checkpoint", 2));
+                new PaxosCheckpoint(loggingLedger, "checkpoint",
+                        new LinkedList<>(), 2));
         
-        s = new Secretary(newLog.copy(), t, q);
+        s = new Secretary(newLog.copy(), t);
         TestStateManager state = new TestStateManager();
         assertEquals(2, s.bind(20, state));
         assertEquals("checkpoint", state.state);
@@ -309,6 +316,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());
+        assertEquals(0, s.getDeliveryQueueSize());
     }
     
     public void testRecoveryCheckpointAndChanges2() throws Exception {
@@ -318,15 +326,16 @@ public class PaxosSecretaryTest extends TestCase {
         newLog.open(new TestChangeLogClient());
         newLog.writeCheckpoint(
                 new PaxosCheckpoint(loggingLedger, TestStateManager.INITIAL,
-                        Ledger.FIRST_COUNTER));
+                        new LinkedList<>(), Ledger.FIRST_COUNTER));
         newLog.writeCheckpoint(
-                new PaxosCheckpoint(loggingLedger, "checkpoint", 2));
+                new PaxosCheckpoint(loggingLedger, "checkpoint",
+                        new LinkedList<>(), 2));
         loggingLedger.setInactiveLastTried(ballot);
         newLog.writeChange(loggingLedger.flushLog());
         loggingLedger.setInactiveNextBallot(ballot);
         newLog.writeChange(loggingLedger.flushLog());
         
-        s = new Secretary(newLog.copy(), t, q);
+        s = new Secretary(newLog.copy(), t);
         TestStateManager state = new TestStateManager();
         assertEquals(2, s.bind(20, state));
         assertEquals("checkpoint", state.state);
@@ -334,13 +343,33 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals(ballot, ledger.getInactiveNextBallot());
+        assertEquals(0, s.getDeliveryQueueSize());
+    }
+    
+    public void testRecoveryCheckpointAndQueue() throws Exception {
+        LinkedList<byte[]> newQueue = new LinkedList<>();
+        byte[] m = new byte[] {23};
+        newQueue.add(m);
+        TestChangeLog newLog = new TestChangeLog();
+        newLog.open(new TestChangeLogClient());
+        newLog.writeCheckpoint(
+                new PaxosCheckpoint(new LoggingLedger(10), 
+                        "checkpoint", newQueue, 1));
+
+        s = new Secretary(newLog.copy(), t);
+        TestStateManager state = new TestStateManager();
+        assertEquals(1, s.bind(20, state));
+        assertEquals("checkpoint", state.state);
+        assertEquals(1, s.getDeliveryQueueSize());
+        assertEquals(m[0], s.getDelivery()[0]);
+        assertEquals(0, s.getDeliveryQueueSize());
     }
     
     public void testReBind() throws TreplicaException {
         Ledger ledger = s.getLedger();
         ledger.setInactiveLastTried(ledger.generateNextFastBallotNumber());
-        s.queueCheckpoint("checkpoint", 2);
         s.synchronousFlush();
+        s.takeCheckpoint("checkpoint", 2);
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         
@@ -361,20 +390,21 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals("hello1", t.popMemory().getPayload());
         assertEquals("hello2", t.popMemory().getPayload());
         assertNull(t.popMemory());
-        assertNull(q.peekFirst());
+        assertEquals(0, s.getDeliveryQueueSize());
     }
 
     public void testTimedDeliveries() throws Exception {
-        Delivery d1 = new Delivery(0, new byte[] {23});
-        Delivery d2 = new Delivery(1, new byte[] {42});
-        s.queueDelivery(d1);
-        s.queueDelivery(d2);
-        assertNull(q.peekFirst());
+        byte[] m1 = new byte[] {23};
+        byte[] m2 = new byte[] {42};
+        s.queueDelivery(m1);
+        s.queueDelivery(m2);
+        assertEquals(0, s.getDeliveryQueueSize());
         s.flush();
         Thread.sleep(20);
-        assertEquals(d1, q.removeFirst());
-        assertEquals(d2, q.removeFirst());
-        assertNull(q.peekFirst());
+        assertEquals(2, s.getDeliveryQueueSize());
+        assertEquals(m1, s.getDelivery());
+        assertEquals(m2, s.getDelivery());
+        assertEquals(0, s.getDeliveryQueueSize());
         assertNull(t.popMemory());
     }
 
@@ -383,7 +413,7 @@ public class PaxosSecretaryTest extends TestCase {
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         
-        Secretary probe = new Secretary(log.copy(), t, q);
+        Secretary probe = new Secretary(log.copy(), t);
         TestStateManager state = new TestStateManager();
         assertEquals(Ledger.FIRST_COUNTER, probe.bind(20, state));
         assertEquals(TestStateManager.INITIAL, state.state);
@@ -392,7 +422,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertNull(ledger.getInactiveLastTried());
         s.flush();
         Thread.sleep(20);
-        probe = new Secretary(log.copy(), t, q);
+        probe = new Secretary(log.copy(), t);
         state = new TestStateManager();
         assertEquals(Ledger.FIRST_COUNTER, probe.bind(20, state));
         assertEquals(TestStateManager.INITIAL, state.state);
@@ -400,7 +430,7 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertNull(t.popMemory());
-        assertNull(q.peekFirst());
+        assertEquals(0, s.getDeliveryQueueSize());
     }
 
     public void testTimedAll() throws Exception {
@@ -408,10 +438,10 @@ public class PaxosSecretaryTest extends TestCase {
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
         s.queueMessage("send");
-        Delivery d = new Delivery(0, new byte[] {23});
-        s.queueDelivery(d);
+        byte[] m = new byte[] {23};
+        s.queueDelivery(m);
         
-        Secretary probe = new Secretary(log.copy(), t, q);
+        Secretary probe = new Secretary(log.copy(), t);
         TestStateManager state = new TestStateManager();
         assertEquals(Ledger.FIRST_COUNTER, probe.bind(20, state));
         assertEquals(TestStateManager.INITIAL, state.state);
@@ -419,10 +449,10 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(10, ledger.getPaxosId());
         assertNull(ledger.getInactiveLastTried());
         assertNull(t.popMemory());
-        assertNull(q.peekFirst());
+        assertEquals(0, s.getDeliveryQueueSize());
         s.flush();
         Thread.sleep(20);
-        probe = new Secretary(log.copy(), t, q);
+        probe = new Secretary(log.copy(), t);
         state = new TestStateManager();
         assertEquals(Ledger.FIRST_COUNTER, probe.bind(20, state));
         assertEquals(TestStateManager.INITIAL, state.state);
@@ -430,25 +460,28 @@ public class PaxosSecretaryTest extends TestCase {
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals("send", t.popMemory().getPayload());
-        assertEquals(d, q.removeFirst());
+        assertEquals(1, s.getDeliveryQueueSize());
+        assertEquals(m, s.getDelivery());
     }
 
     public void testTimedLedgerAndCheckpoint() throws Exception {
         Ledger ledger = s.getLedger();
         BallotNumber ballot = ledger.generateNextFastBallotNumber();
         ledger.setInactiveLastTried(ballot);
-        s.flush();
-        s.queueCheckpoint("checkpoint", 2);
         s.synchronousFlush();
+        s.takeCheckpoint("checkpoint", 2);
         TestChangeLogClient client = new TestChangeLogClient();
         log.copy().open(client);
-        ledger = ((PaxosCheckpoint) client.lastCheckpoint).getLedger();
+        ledger = ((PaxosCheckpoint) client.lastCheckpoint).ledger;
         assertEquals(10, ledger.getPaxosId());
         assertEquals(ballot, ledger.getInactiveLastTried());
         assertEquals("checkpoint", ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
+                client.lastCheckpoint).application);
+        assertEquals(0, ((PaxosCheckpoint) 
+                client.lastCheckpoint).deliveryQueue.size());
         assertEquals(2, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
+                client.lastCheckpoint).nextToDeliver);
         assertEquals(0, client.changes.size());
     }
+
 }

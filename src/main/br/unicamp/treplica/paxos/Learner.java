@@ -270,6 +270,17 @@ public class Learner implements Tickable {
     }
 
     /**
+     * Returns the next decree to be delivered to the application
+     * when decided. <p>
+     *
+     * @return the next decree to be delivered to the application
+     *         when decided.
+     */
+    public long getNextToDeliver() {
+        return nextToDeliver;
+    }
+
+    /**
      * This method starts as many proposals as the current sending window
      * allows. Each proposal will contain as many messages as the maximum
      * proposal size allows. <p> 
@@ -381,8 +392,7 @@ public class Learner implements Tickable {
             if (proposal != null) {
                 byte[][] messages = proposal.getMessages();
                 for (int i = 0; i < messages.length; i++) {
-                    secretary.queueDelivery(
-                            new Delivery(nextToDeliver, messages[i]));
+                    secretary.queueDelivery(messages[i]);
                 }
             }
             removePending(nextToDeliver, proposal);

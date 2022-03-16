@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  * Copyright © 2015 Vinícius A. Reis
  *
  * This file is part of Treplica.
@@ -61,7 +61,7 @@ public class Secretary  {
 
     protected ChangeLog log;
     protected Transport transport;
-    protected LinkedList<Delivery> deliveryQueue;
+    protected LinkedList<byte[]> deliveryQueue;
     protected LoggingLedger ledger;
     private LinkedList<Action> actionQueue;
     protected Object flushedQueuesMonitor;
@@ -75,13 +75,11 @@ public class Secretary  {
      * 
      * @param log the change log that handles ledger changes.
      * @param transport the transport to send protocol messages.
-     * @param deliveryQueue the queue to deliver application messages. 
      */
-    public Secretary(ChangeLog log, Transport transport, 
-            LinkedList<Delivery> deliveryQueue) {
+    public Secretary(ChangeLog log, Transport transport) {
         this.log = log;
         this.transport = transport;
-        this.deliveryQueue = deliveryQueue;
+        this.deliveryQueue = new LinkedList<>();
         ledger = null;
         actionQueue = null;
         flushedQueuesMonitor = new Object();
@@ -112,10 +110,9 @@ public class Secretary  {
         log.open(client);
         actionQueue = new LinkedList<>();
         if (!client.checkpointRestored) {
-            queueCheckpoint(state.getState(), client.nextDecree);
-            synchronousFlush();
+            takeCheckpoint(state.getState(), client.nextToDeliver);
         }
-        return client.nextDecree;
+        return client.nextToDeliver;
     }
     
     /**
@@ -162,23 +159,10 @@ public class Secretary  {
      * Queues an application message delivery, to be performed when the
      * secretary flushes the next batch of ledger changes. <p>
      * 
-     * @param delivery the delivery object containing the message.
+     * @param message the byte array containing the marshalled message.
      */
-    public void queueDelivery(Delivery delivery) {
-        actionQueue.addLast(new DeliverMessageAction(delivery));
-    }
-    
-    /**
-     * Queues a checkpoint, to be performed when the secretary flushes the
-     * next batch of ledger changes. The current state of the ledger
-     * will be saved also, and restored when appropriate. <p>
-     * 
-     * @param checkpoint the application level checkpoint to be saved. 
-     * @param nextDecree the next decree the application would receive.
-     */
-    public void queueCheckpoint(Serializable checkpoint, long nextDecree) {
-        actionQueue.addLast(
-                new CheckpointAction(ledger, checkpoint, nextDecree));
+    public void queueDelivery(byte[] message) {
+        actionQueue.addLast(new DeliverMessageAction(message));
     }
     
     /**
@@ -237,6 +221,59 @@ public class Secretary  {
     public void sendMessage(Serializable message)
                 throws TreplicaIOException, TreplicaSerializationException {
             transport.sendMessage(message);
+    }
+
+    /**
+     * Takes a checkpoint immediately. This method assumes the queued ledger
+     * changes and actions are flushed and that the objects being saved as part
+     * of the checkpoint won't change during the checkpointing process. The
+     * current state of the ledger and of the delivery queue will be saved also,
+     * and restored when appropriate. <p>
+     *
+     * @param applicationState the application level checkpoint to be saved.
+     * @param nextToDeliver the next decree to be delivered.
+     * @throws TreplicaIOException if an I/O error occurs while saving the
+     *                             checkpoint.
+     */
+    public void takeCheckpoint(Serializable applicationState, long nextToDeliver)
+            throws TreplicaIOException {
+        synchronized (deliveryQueue) {
+            PaxosCheckpoint checkpoint = new PaxosCheckpoint(ledger,
+                    applicationState, deliveryQueue, nextToDeliver);
+            log.writeCheckpoint(checkpoint);
+        }
+    }
+
+    /**
+     * Returns the current size of the application message delivery queue.
+     *
+     * @return the current size of the application message delivery queue.
+     */
+    public int getDeliveryQueueSize() {
+        synchronized (deliveryQueue) {
+            return deliveryQueue.size();
+        }
+    }
+
+    /**
+     * Returns the next application message delivery, as previously queued. If
+     * the delivery queue is empty, this method blocks until there is a
+     * delivery available.
+     *
+     * @return the next application message to be delivered.
+     */
+    public byte[] getDelivery() {
+        byte[] message;
+        synchronized (deliveryQueue) {
+            while (deliveryQueue.size() == 0) {
+                try {
+                    deliveryQueue.wait();
+                } catch (InterruptedException e) {
+                }
+            }
+            message = deliveryQueue.removeFirst();
+        }
+        return message;
     }
 
     /**
@@ -342,42 +379,22 @@ public class Secretary  {
      */
     private class DeliverMessageAction implements Action {
         
-        private Delivery delivery;
+        private byte[] message;
         
-        protected DeliverMessageAction(Delivery delivery) {
-            this.delivery = delivery;
+        protected DeliverMessageAction(byte[] message) {
+            this.message = message;
         }
         
         @Override
         public void execute()
                 throws TreplicaIOException, TreplicaSerializationException {
             synchronized (deliveryQueue) {
-                deliveryQueue.addLast(delivery);
+                deliveryQueue.addLast(message);
                 deliveryQueue.notify();
             }
         }
     }
 
-    /**
-     * This class implements a checkpoint action. <p>
-     */
-    private class CheckpointAction implements Action {
-        
-        private PaxosCheckpoint checkpoint;
-        
-        protected CheckpointAction(LoggingLedger ledger, 
-                Serializable application, long nextDecree) {
-            checkpoint =
-                new PaxosCheckpoint(ledger, application, nextDecree);
-        }
-        
-        @Override
-        public void execute()
-                throws TreplicaIOException, TreplicaSerializationException {
-            log.writeCheckpoint(checkpoint);
-        }
-    }
-    
     /**
      * This class acts as a client to the change log, to participate in
      * recovery. <p>
@@ -387,12 +404,12 @@ public class Secretary  {
     protected class SecretaryChangeLogClient implements ChangeLogClient {
         
         private StateManager appState;
-        protected long nextDecree;
+        protected long nextToDeliver;
         protected boolean checkpointRestored;
         
         public SecretaryChangeLogClient(StateManager state) {
             appState = state;
-            nextDecree = Ledger.FIRST_COUNTER;
+            nextToDeliver = Ledger.FIRST_COUNTER;
             checkpointRestored = false;
         }
         
@@ -404,9 +421,10 @@ public class Secretary  {
         @Override
         public void processCheckpoint(Serializable checkpoint) {
             PaxosCheckpoint paxosCkpt = (PaxosCheckpoint) checkpoint;
-            appState.setState(paxosCkpt.getApplication());
-            ledger = paxosCkpt.getLedger();
-            nextDecree = paxosCkpt.getNextDecree();
+            appState.setState(paxosCkpt.application);
+            ledger = paxosCkpt.ledger;
+            deliveryQueue = paxosCkpt.deliveryQueue;
+            nextToDeliver = paxosCkpt.nextToDeliver;
             checkpointRestored = true;
         }
     }

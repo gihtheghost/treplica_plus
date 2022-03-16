@@ -38,7 +38,7 @@ public class PaxosElectionTest extends TestCase {
     @Override
     protected void setUp() throws TreplicaException {
         t = new TestTransport();
-        s = new Secretary(new TestChangeLog(), t, null);
+        s = new Secretary(new TestChangeLog(), t);
         s.bind(2, new TestStateManager());
         ec = new Client();
         e = new Election(s, 10, ec);

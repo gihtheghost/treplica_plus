@@ -44,7 +44,7 @@ public class PaxosCoordinatorTest extends TestCase {
     @Override
     protected void setUp() throws TreplicaException {
         t = new TestTransport();
-        s = new Secretary(new TestChangeLog(), t, null);
+        s = new Secretary(new TestChangeLog(), t);
         s.bind(10, new TestStateManager());
         l = s.getLedger();
     }

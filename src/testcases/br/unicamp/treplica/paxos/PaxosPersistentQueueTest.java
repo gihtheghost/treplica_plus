@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -22,6 +22,9 @@
 package br.unicamp.treplica.paxos;
 
 import junit.framework.TestCase;
+
+import java.util.LinkedList;
+
 import br.unicamp.treplica.PersistentQueue;
 import br.unicamp.treplica.StateManager;
 import br.unicamp.treplica.TestStateManager;
@@ -99,8 +102,8 @@ public class PaxosPersistentQueueTest extends TestCase {
         paxos.enqueue("hello3");
         Thread.sleep(40);
         
-        Secretary secretary = new Secretary(l.copy(), null, null);
-        assertEquals(1, secretary.bind(10, new TestStateManager()));
+        Secretary secretary = new Secretary(l.copy(), null);
+        assertEquals(2, secretary.bind(10, new TestStateManager()));
         Ledger ledger = secretary.getLedger();
         assertEquals(Marshall.unmarshall(ledger.read(0).getMessages()[0]), 
                 "hello1");
@@ -111,11 +114,15 @@ public class PaxosPersistentQueueTest extends TestCase {
         assertNull(ledger.read(3));
         TestChangeLogClient client = new TestChangeLogClient();
         l.copy().open(client);
-        assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getApplication());
-        assertEquals(1, ((PaxosCheckpoint) 
-                client.lastCheckpoint).getNextDecree());
-        ledger = ((PaxosCheckpoint) client.lastCheckpoint).getLedger();
+        assertEquals(TestStateManager.INITIAL, ((PaxosCheckpoint)
+                client.lastCheckpoint).application);
+        assertEquals(2, ((PaxosCheckpoint)
+                client.lastCheckpoint).nextToDeliver);
+        LinkedList<byte[]> queue = ((PaxosCheckpoint)
+                client.lastCheckpoint).deliveryQueue;
+        assertEquals(1, queue.size());
+        assertEquals("hello2", Marshall.unmarshall(queue.removeFirst()));
+        ledger = ((PaxosCheckpoint) client.lastCheckpoint).ledger;
         assertEquals(Marshall.unmarshall(ledger.read(0).getMessages()[0]), 
                 "hello1");
         assertEquals(Marshall.unmarshall(ledger.read(1).getMessages()[0]), 
@@ -127,7 +134,7 @@ public class PaxosPersistentQueueTest extends TestCase {
     public void testRecoveryNoCheckpoint() throws Exception {
         TestTransport t = new TestTransport();
         TestChangeLog l = new TestChangeLog();
-        Secretary secretary = new Secretary(l, null, null);
+        Secretary secretary = new Secretary(l, null);
         secretary.bind(10, new TestStateManager());
         Ledger ledger = secretary.getLedger();
         ledger.write(0, new Proposal(0, 
@@ -150,15 +157,15 @@ public class PaxosPersistentQueueTest extends TestCase {
     public void testRecoveryCheckpoint1() throws Exception {
         TestTransport t = new TestTransport();
         TestChangeLog l = new TestChangeLog();
-        Secretary secretary = new Secretary(l, null, null);
+        Secretary secretary = new Secretary(l, null);
         secretary.bind(10, new TestStateManager());
         Ledger ledger = secretary.getLedger();
         ledger.write(0, new Proposal(0, 
                 new byte[][] { Marshall.marshall("hello1") }));
         ledger.write(1, new Proposal(1, 
                 new byte[][] { Marshall.marshall("hello2") }));
-        secretary.queueCheckpoint("checkpoint", 1);
         secretary.synchronousFlush();
+        secretary.takeCheckpoint("checkpoint", 1);
         PersistentQueue paxos = 
             new PaxosPersistentQueue(10, 1, true, t, l);
         StateManager state = new TestStateManager();
@@ -171,15 +178,15 @@ public class PaxosPersistentQueueTest extends TestCase {
     public void testRecoveryCheckpoint2() throws Exception {
         TestTransport t = new TestTransport();
         TestChangeLog l = new TestChangeLog();
-        Secretary secretary = new Secretary(l, null, null);
+        Secretary secretary = new Secretary(l, null);
         secretary.bind(10, new TestStateManager());
         Ledger ledger = secretary.getLedger();
         ledger.write(0, new Proposal(0, 
                 new byte[][] { Marshall.marshall("hello1") }));
         ledger.write(1, new Proposal(1, 
                 new byte[][] { Marshall.marshall("hello2") }));
-        secretary.queueCheckpoint("checkpoint", 1);
         secretary.synchronousFlush();
+        secretary.takeCheckpoint("checkpoint", 1);
         ledger.write(2, new Proposal(1, 
                 new byte[][] { Marshall.marshall("hello3") }));
         secretary.synchronousFlush();
@@ -191,6 +198,43 @@ public class PaxosPersistentQueueTest extends TestCase {
         assertEquals("checkpoint", state.getState());
         assertEquals("hello2", paxos.dequeue());
         assertEquals("hello3", paxos.dequeue());
+    }
+
+    /*
+     * Tests if the delivery queue is stored as part of a checkpoint.
+     */
+    public void testRecoveryCheckpoint3() throws Exception {
+        TestTransport t = new TestTransport();
+        TestChangeLog l = new TestChangeLog();
+        Secretary secretary = new Secretary(l, null);
+        secretary.bind(10, new TestStateManager());
+        Ledger ledger = secretary.getLedger();
+        ledger.write(0, new Proposal(0,
+                new byte[][] { Marshall.marshall("hello1"),
+                               Marshall.marshall("hello2")}));
+        ledger.write(1, new Proposal(1,
+                new byte[][] { Marshall.marshall("hello3") }));
+        ledger.write(2, new Proposal(2,
+                new byte[][] { Marshall.marshall("hello4") }));
+        secretary.synchronousFlush();
+        PersistentQueue paxos =
+            new PaxosPersistentQueue(10, 1, false, t, l);
+        StateManager state = new TestStateManager();
+        paxos.bind(state);
+        Thread.sleep(20);
+        assertEquals(TestStateManager.INITIAL, state.getState());
+        assertEquals("hello1", paxos.dequeue());
+        state.setState("checkpoint");
+        paxos.checkpoint();
+
+        paxos = new PaxosPersistentQueue(10, 1, false, new TestTransport(),
+                l.copy());
+        paxos.bind(state);
+        Thread.sleep(20);
+        assertEquals("checkpoint", state.getState());
+        assertEquals("hello2", paxos.dequeue());
+        assertEquals("hello3", paxos.dequeue());
+        assertEquals("hello4", paxos.dequeue());
     }
 
 }

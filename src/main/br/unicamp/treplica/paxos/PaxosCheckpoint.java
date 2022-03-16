@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -22,6 +22,7 @@
 package br.unicamp.treplica.paxos;
 
 import java.io.Serializable;
+import java.util.LinkedList;
 
 import br.unicamp.treplica.paxos.ledger.LoggingLedger;
 
@@ -32,51 +33,27 @@ import br.unicamp.treplica.paxos.ledger.LoggingLedger;
  * @author Gustavo Maciel Dias Vieira
  */
 public class PaxosCheckpoint implements Serializable {
-    private static final long serialVersionUID = 1670117558796398344L;
+    private static final long serialVersionUID = 1L;
     
-    private LoggingLedger ledger;
-    private Serializable application;
-    private long nextDecree;
-    
+    public LoggingLedger ledger;
+    public Serializable application;
+    public LinkedList<byte[]> deliveryQueue;
+    public long nextToDeliver;
+
     /**
      * Creates a checkpoint. <p>
      * 
      * @param ledger the ledger of this checkpoint.
      * @param application the application of this checkpoint.
-     * @param nextDecree the next decree the application would receive. 
+     * @param deliveryQueue the message delivery queue.
+     * @param nextToDeliver the next decree to be delivered.
      */
     public PaxosCheckpoint(LoggingLedger ledger, Serializable application,
-            long nextDecree) {
+            LinkedList<byte[]> deliveryQueue, long nextToDeliver) {
         this.ledger = ledger;
         this.application = application;
-        this.nextDecree = nextDecree;
-    }
-
-    /**
-     * Returns the ledger of this checkpoint. <p>
-     * 
-     * @return the ledger of this checkpoint.
-     */
-    public LoggingLedger getLedger() {
-        return ledger;
-    }
-
-    /**
-     * Returns the application of this checkpoint. <p>
-     * 
-     * @return the application of this checkpoint.
-     */
-    public Serializable getApplication() {
-        return application;
-    }
-
-    /**
-     * Returns the next decree the application would receive. <p>
-     * 
-     * @return the next decree the application would receive.
-     */
-    public long getNextDecree() {
-        return nextDecree;
+        this.deliveryQueue = deliveryQueue;
+        this.nextToDeliver = nextToDeliver;
     }
     
 }
