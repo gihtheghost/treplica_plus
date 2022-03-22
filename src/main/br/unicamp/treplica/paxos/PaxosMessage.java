@@ -45,6 +45,7 @@ public class PaxosMessage implements Serializable {
     public static final int SUCCESS              = 8;
     public static final int LARGER_BALLOT        = 9;
     public static final int ANY                  = 10;
+    public static final int STATUS               = 11;
 
     private int sender;
     private int type;
@@ -260,6 +261,10 @@ public class PaxosMessage implements Serializable {
             string.append(":");
             string.append(getBallotNumber());
             break;
+        case STATUS:
+            string.append(":STA:");
+            string.append(getCounter());
+            break;
         }
 
         return string.toString();
@@ -437,6 +442,19 @@ public class PaxosMessage implements Serializable {
         PaxosMessage message = new PaxosMessage(sender, ANY);
         message.setDecreeNumber(decreeNumber);
         message.setBallotNumber(ballotNumber);
+        return message;
+    }
+
+    /**
+     * Creates a Paxos message of type STATUS. <p>
+     *
+     * @param sender the Paxos id of this message sender.
+     * @param counter the state counter of this status message.
+     * @return a new Paxos message with the provided parameters.
+     */
+    public static PaxosMessage createStatus(int sender, long counter) {
+        PaxosMessage message = new PaxosMessage(sender, STATUS);
+        message.setCounter(counter);
         return message;
     }
 

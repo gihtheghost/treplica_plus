@@ -184,6 +184,8 @@ public class PaxosDataStructuresTest extends TestCase {
                 PaxosMessage.createLargerBallot(1, b).toString());
         assertEquals("1:ANY:0:1|2(c)",
                 PaxosMessage.createAny(1, 0, b).toString());
+        assertEquals("1:STA:0",
+                PaxosMessage.createStatus(1, 0).toString());
     }
 
 }

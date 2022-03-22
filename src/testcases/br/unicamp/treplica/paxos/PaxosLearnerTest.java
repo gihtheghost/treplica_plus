@@ -1484,4 +1484,23 @@ public class PaxosLearnerTest extends TestCase {
         assertEquals(3, m.getProposal().getMessages()[1][0]);
     }
 
+    /*
+     * Tests if a status message is created with the correct information
+     * about decided and delivered decrees.
+     */
+    public void testStatus() throws Exception {
+        l.write(0, new Proposal(1, APP_MESSAGES_1));
+        l.write(1, new Proposal(2, APP_MESSAGES_2));
+        l.write(2, new Proposal(3, APP_MESSAGES_3));
+        Learner learner = new Learner(s, 3, 2, 3, 1, 3);
+
+        Thread.sleep(15);
+        learner.processTick();
+        s.synchronousFlush();
+        PaxosMessage m = (PaxosMessage) t.popMemory().getPayload();
+        assertEquals(PaxosMessage.STATUS, m.getType());
+        assertEquals(3, m.getCounter());
+        assertNull(t.popMemory());
+    }
+
 }

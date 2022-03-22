@@ -58,6 +58,7 @@ public class Learner implements Tickable {
     private int classicMajority;
     private int fastMajority;
     private int timeToPass;
+    private long statusTimestamp;
     private PaxosMessage any;
     
     /**
@@ -94,6 +95,7 @@ public class Learner implements Tickable {
         this.classicMajority =  classicMajority;
         this.fastMajority =  fastMajority;
         this.timeToPass = timeToPass;
+        statusTimestamp = System.currentTimeMillis();
         any = null;
     }
     
@@ -378,6 +380,12 @@ public class Learner implements Tickable {
         deliver();
         findGaps();
         retryProposals();
+        if ((System.currentTimeMillis() - statusTimestamp) > 10 * timeToPass) {
+            PaxosMessage status = PaxosMessage.createStatus(
+                    secretary.getPaxosId(), nextToDeliver);
+            secretary.queueMessage(status);
+            statusTimestamp = System.currentTimeMillis();
+        }
         return (System.currentTimeMillis() + timeToPass);
     }
 
