@@ -58,6 +58,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     protected Coordinator coordinator;
     protected Acceptor acceptor;
     protected Learner learner;
+    private GlobalDeliveryState globalDeliveryState;
     private Thread mainLoop;
     
     /**
@@ -83,6 +84,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         coordinator = null;
         acceptor = null;
         learner = null;
+        globalDeliveryState = null;
         mainLoop = null;
     }
     
@@ -103,6 +105,7 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
             acceptor = new Acceptor(secretary);
             learner = new Learner(secretary, maxProcesses, classicMajority,
                     fastMajority, 2 * roundtrip, nextToDeliver);
+            globalDeliveryState = new GlobalDeliveryState(maxProcesses);
             if (mainLoop == null) {
                 mainLoop = new Thread(new MainLoop(), "Paxos Main Thread");
                 mainLoop.setDaemon(true);
@@ -130,6 +133,8 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
     @Override
     public void checkpoint() throws TreplicaIOException {
         synchronized (secretary) {
+            secretary.getLedger().erase(
+                    globalDeliveryState.getGlobalNextToDeliver());
             secretary.synchronousFlush();
             secretary.takeCheckpoint(applicationState.getState(),
                     learner.getNextToDeliver());
@@ -144,6 +149,16 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
         } else {
             coordinator.deactivate();
         }
+    }
+
+    /**
+     * Processes a queue level message. <p>
+     *
+     * @param message the message received.
+     */
+    protected void processMessage(PaxosMessage message) {
+        globalDeliveryState.updateGlobalDeliveries(message.getSender(),
+                message.getCounter());
     }
 
     /**
@@ -231,6 +246,9 @@ public class PaxosPersistentQueue implements PersistentQueue, ElectionClient {
                 case PaxosMessage.VOTED:
                 case PaxosMessage.SUCCESS:
                     learner.processMessage(payload);
+                    break;
+                case PaxosMessage.STATUS:
+                    PaxosPersistentQueue.this.processMessage(payload);
                     break;
                 }
                 secretary.flush();

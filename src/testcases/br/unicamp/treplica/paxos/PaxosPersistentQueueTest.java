@@ -23,6 +23,8 @@ package br.unicamp.treplica.paxos;
 
 import junit.framework.TestCase;
 
+import static org.junit.Assert.assertThrows;
+
 import java.util.LinkedList;
 
 import br.unicamp.treplica.PersistentQueue;
@@ -42,6 +44,40 @@ public class PaxosPersistentQueueTest extends TestCase {
     
     @Override
     protected void tearDown() {
+    }
+
+    /*
+     * Tests if the global delivery state only moves if all processes are
+     * accounted for.
+     */
+    public void testGlobalDeliveryState1 () {
+        GlobalDeliveryState state = new GlobalDeliveryState(3);
+        assertEquals(Ledger.FIRST_COUNTER, state.getGlobalNextToDeliver());
+        state.updateGlobalDeliveries(0, 5);
+        state.updateGlobalDeliveries(1, 5);
+        assertEquals(Ledger.FIRST_COUNTER, state.getGlobalNextToDeliver());
+        state.updateGlobalDeliveries(2, 5);
+        assertEquals(5, state.getGlobalNextToDeliver());
+    }
+
+    /*
+     * Tests if the global delivery state always reflects the smaller
+     * nextToDeliver.
+     */
+    public void testGlobalDeliveryState2 () {
+        GlobalDeliveryState state = new GlobalDeliveryState(3);
+        state.updateGlobalDeliveries(0, 5);
+        state.updateGlobalDeliveries(1, 5);
+        state.updateGlobalDeliveries(2, 5);
+        assertEquals(5, state.getGlobalNextToDeliver());
+        state.updateGlobalDeliveries(0, 15);
+        assertEquals(5, state.getGlobalNextToDeliver());
+        state.updateGlobalDeliveries(1, 25);
+        assertEquals(5, state.getGlobalNextToDeliver());
+        state.updateGlobalDeliveries(0, 26);
+        assertEquals(5, state.getGlobalNextToDeliver());
+        state.updateGlobalDeliveries(2, 12);
+        assertEquals(12, state.getGlobalNextToDeliver());
     }
 
     public void testClassic() throws Exception {
@@ -131,6 +167,52 @@ public class PaxosPersistentQueueTest extends TestCase {
         assertEquals(2, client.changes.size());
     }
     
+    public void testCheckpointAndGarbageCollect() throws Exception {
+        TestTransport t = new TestTransport();
+        TestChangeLog l = new TestChangeLog();
+        PaxosPersistentQueue paxos =
+            new PaxosPersistentQueue(5, 1, false, t, l);
+        StateManager state = new TestStateManager();
+        paxos.bind(state);
+        paxos.enqueue("hello1");
+        paxos.enqueue("hello2");
+        assertEquals("hello1", paxos.dequeue());
+        state.setState("hello1");
+        PaxosMessage m = PaxosMessage.createStatus(0, 2);
+        t.sendMessage(m);
+        Thread.sleep(10);
+        paxos.checkpoint();
+
+        Secretary secretary = new Secretary(l.copy(), null);
+        assertEquals(2, secretary.bind(10, new TestStateManager()));
+        final Ledger ledger = secretary.getLedger();
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            ledger.read(0);
+        });
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            ledger.read(1);
+        });
+        assertNull(ledger.read(2));
+        TestChangeLogClient client = new TestChangeLogClient();
+        l.copy().open(client);
+        assertEquals("hello1", ((PaxosCheckpoint)
+                client.lastCheckpoint).application);
+        assertEquals(2, ((PaxosCheckpoint)
+                client.lastCheckpoint).nextToDeliver);
+        LinkedList<byte[]> queue = ((PaxosCheckpoint)
+                client.lastCheckpoint).deliveryQueue;
+        assertEquals(1, queue.size());
+        assertEquals("hello2", Marshall.unmarshall(queue.removeFirst()));
+        final Ledger ledger2 = ((PaxosCheckpoint) client.lastCheckpoint).ledger;
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            ledger2.read(0);
+        });
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            ledger2.read(1);
+        });
+        assertNull(ledger.read(2));
+    }
+
     public void testRecoveryNoCheckpoint() throws Exception {
         TestTransport t = new TestTransport();
         TestChangeLog l = new TestChangeLog();
