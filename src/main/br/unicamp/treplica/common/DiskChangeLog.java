@@ -1,8 +1,8 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
- * Copyright © 2022 Danilo
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
+ * Copyright © 2022 Danilo José Pereira Ferreira
  *
  * This file is part of Treplica.
  *
@@ -120,8 +120,8 @@ public class DiskChangeLog implements ChangeLog {
      * @return The changes block file.
      */
     private File generateChangeBlockName(long checkpoint, long changes) {
-        String name = directory.getPath() + File.separator + checkpoint + "-"
-                + changes + "." + CHANGE_SUFFIX;
+        String name = directory.getPath() + File.separator +
+                      checkpoint + "-" + changes + "." + CHANGE_SUFFIX;
         return new File(name);
     }
 
@@ -133,8 +133,8 @@ public class DiskChangeLog implements ChangeLog {
      * @return The checkpoint file.
      */
     private File generateCheckpointName(long checkpoint) {
-        String name = directory.getPath() + File.separator + checkpoint + "."
-                + CHECKPOINT_SUFFIX;
+        String name = directory.getPath() + File.separator +
+                      checkpoint + "." + CHECKPOINT_SUFFIX;
         return new File(name);
     }
 
@@ -265,10 +265,10 @@ public class DiskChangeLog implements ChangeLog {
             throw new IllegalStateException();
         }
         try {
-            FileOutputStream fileStream = new FileOutputStream(
-                    generateCheckpointName(nextCheckpoint));
-            ObjectOutputStream checkpointStream = new ObjectOutputStream(
-                    fileStream);
+            FileOutputStream fileStream = 
+                new FileOutputStream(generateCheckpointName(nextCheckpoint));
+            ObjectOutputStream checkpointStream =
+                new ObjectOutputStream(fileStream);
             checkpointStream.writeObject(checkpoint);
             checkpointStream.flush();
             fileStream.getFD().sync();
@@ -289,16 +289,15 @@ public class DiskChangeLog implements ChangeLog {
             File[] files = directory.listFiles();
             if (files != null) {
                 for (File file : files) {
-                    if (file.getName().contains(".checkpoint")) {
-                        Integer version = Integer.parseInt(
-                                file.getName().split(".checkpoint")[0]);
+                    String name = file.getName();
+                    if (name.matches("\\d+\\." + CHECKPOINT_SUFFIX + "$")) {
+                        long version = Long.valueOf(name.split("\\.", 2)[0]);
                         if (version < nextCheckpoint) {
                             file.delete();
                         }
-                    } else if (file.getName().contains(".changes")) {
-                        Integer changesVersion = Integer
-                                .parseInt(file.getName().split(".changes")[0]
-                                        .split("-")[0]);
+                    } else if (name.matches("\\d+-\\d+\\." + CHANGE_SUFFIX + "$")) {
+                        long changesVersion =
+                                Long.valueOf(name.split("[\\-.]", 3)[0]);
                         if (changesVersion < nextCheckpoint) {
                             file.delete();
                         }
