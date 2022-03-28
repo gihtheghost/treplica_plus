@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -152,6 +152,11 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
         return getUnmodifiableMap().values();
     }
 
+    public void takeCheckpoint()
+            throws TreplicaIOException, TreplicaSerializationException {
+        stateMachine.checkpoint();
+    }
+
     protected static abstract class MapAction<K, V> 
             implements Action {
         private static final long serialVersionUID = -6869113999902100650L;
@@ -241,11 +246,15 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
             System.exit(0);
         }
 
-        Map<String, String> map =
+        ReplicatedMap<String, String> map =
             new ReplicatedMap<>(Integer.parseInt(args[0]),
                     Integer.parseInt(args[1]), args[2]);
         BufferedReader terminal =
             new BufferedReader(new InputStreamReader(System.in));
+        System.out.println("ReplicatedMap Test Application");
+        System.out.println("Put: p <key> <value>     Get: g <key>     Remove: r <key>");
+        System.out.println("List: l                  Clear: c         Checkpoint: k");
+        System.out.println("Quit: q");
         while (true) {
             System.out.print("> ");
             String command = terminal.readLine();
@@ -269,6 +278,9 @@ public class ReplicatedMap<K, V> implements Map<K, V> {
             } else if ("c".equals(command)) {
                 map.clear();
                 System.out.println("All keys removed.");
+            } else if ("k".equals(command)) {
+                map.takeCheckpoint();
+                System.out.println("Checkpoint taken.");
             } else if ("l".equals(command)) {
                 for (Entry<String, String> entry : map.entrySet()) {
                     System.out.println(entry.getKey() + ": " + entry.getValue());
