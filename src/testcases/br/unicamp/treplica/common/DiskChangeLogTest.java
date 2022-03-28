@@ -1,7 +1,7 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
  *
  * This file is part of Treplica.
  *
@@ -70,8 +70,6 @@ public class DiskChangeLogTest extends TestCase {
         DiskChangeLog log = new DiskChangeLog(testDir);
         log.open(new TestChangeLogClient());
         log.writeCheckpoint("change1|change2");
-        log.writeCheckpoint("change1|change2|change3|change4");
-        
         ObjectInputStream stream = openInputStream(testDir, "1.checkpoint");
         assertEquals("change1|change2", stream.readObject());
         try {
@@ -81,6 +79,8 @@ public class DiskChangeLogTest extends TestCase {
         } finally {
             stream.close();
         }
+
+        log.writeCheckpoint("change1|change2|change3|change4");
         stream = openInputStream(testDir, "2.checkpoint");
         assertEquals("change1|change2|change3|change4", stream.readObject());
         try {
@@ -90,7 +90,7 @@ public class DiskChangeLogTest extends TestCase {
         } finally {
             stream.close();
         }
-
+        assertFalse(exists(testDir, "1.checkpoint"));
     }
     
     public void testWriteChangesAndCheckpoints() throws Exception {
@@ -98,15 +98,14 @@ public class DiskChangeLogTest extends TestCase {
         log.open(new TestChangeLogClient());
         log.writeChange("change1");
         log.writeChange("change2");
-        log.writeCheckpoint("change1|change2");
-        log.writeChange("change3");
-        log.writeChange("change4");
-        log.writeCheckpoint("change1|change2|change3|change4");
-        
         ObjectInputStream stream = openInputStream(testDir, "0-0.changes");
         assertEquals("change1", stream.readObject());
         assertEquals("change2", stream.readObject());
         stream.close();
+
+        log.writeCheckpoint("change1|change2");
+        log.writeChange("change3");
+        log.writeChange("change4");
         stream = openInputStream(testDir, "1.checkpoint");
         assertEquals("change1|change2", stream.readObject());
         stream.close();
@@ -114,11 +113,16 @@ public class DiskChangeLogTest extends TestCase {
         assertEquals("change3", stream.readObject());
         assertEquals("change4", stream.readObject());
         stream.close();
+        assertFalse(exists(testDir, "0-0.changes"));
+
+        log.writeCheckpoint("change1|change2|change3|change4");
         stream = openInputStream(testDir, "2.checkpoint");
         assertEquals("change1|change2|change3|change4", stream.readObject());
         stream.close();
+        assertFalse(exists(testDir, "1.checkpoint"));
+        assertFalse(exists(testDir, "1-0.changes"));
     }
-    
+
     public void testReadChangesNoCheckpoint() throws Exception {
         ObjectOutputStream stream = openOutpuStream(testDir, "0-0.changes");
         stream.writeObject("change1");
@@ -249,6 +253,7 @@ public class DiskChangeLogTest extends TestCase {
         log.writeCheckpoint("change1|change2");
         log.writeCheckpoint("change1|change2|change3|change4");
         
+        assertFalse(exists(testDir, "1.checkpoint"));
         TestChangeLogClient client = new TestChangeLogClient();
         new DiskChangeLog(testDir).open(client);
         assertEquals("change1|change2|change3|change4", client.lastCheckpoint);
@@ -264,6 +269,7 @@ public class DiskChangeLogTest extends TestCase {
         log.writeChange("change3");
         log.writeChange("change4");
 
+        assertFalse(exists(testDir, "0-0.changes"));
         TestChangeLogClient client = new TestChangeLogClient();
         new DiskChangeLog(testDir).open(client);
         assertEquals("change1|change2", client.lastCheckpoint);
@@ -286,14 +292,14 @@ public class DiskChangeLogTest extends TestCase {
         log.open(client);
         log.writeChange("change3");
         log.writeChange("change4");
-        log.writeCheckpoint("change1|change2|change3|change4");
-        log.writeChange("change5");
-        log.writeChange("change6");
-
         ObjectInputStream inStream = openInputStream(testDir, "1-0.changes");
         assertEquals("change3", inStream.readObject());
         assertEquals("change4", inStream.readObject());
         inStream.close();
+
+        log.writeCheckpoint("change1|change2|change3|change4");
+        log.writeChange("change5");
+        log.writeChange("change6");
         inStream = openInputStream(testDir, "2.checkpoint");
         assertEquals("change1|change2|change3|change4", inStream.readObject());
         inStream.close();
@@ -301,6 +307,9 @@ public class DiskChangeLogTest extends TestCase {
         assertEquals("change5", inStream.readObject());
         assertEquals("change6", inStream.readObject());
         inStream.close();
+        assertFalse(exists(testDir, "0-0.changes"));
+        assertFalse(exists(testDir, "1.checkpoint"));
+        assertFalse(exists(testDir, "1-0.changes"));
     }
     
     public void testReadWriteChangesAndCheckpoints2() throws Exception {
@@ -393,5 +402,10 @@ public class DiskChangeLogTest extends TestCase {
     private ObjectOutputStream openOutpuStream(String dir, String name) throws IOException {
         String path = dir + File.separator + name;
         return new ObjectOutputStream(new FileOutputStream(path));
+    }
+
+    private boolean exists(String dir, String name) {
+        String path = dir + File.separator + name;
+        return new File(path).exists();
     }
 }

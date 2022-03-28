@@ -1,7 +1,8 @@
 /*
  * Treplica - Paxos-based Replication Middleware
  *
- * Copyright © 2010 Gustavo Maciel Dias Vieira
+ * Copyright © 2010-2022 Gustavo Maciel Dias Vieira
+ * Copyright © 2022 Danilo José Pereira Ferreira
  *
  * This file is part of Treplica.
  *
@@ -30,8 +31,8 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.util.TreeMap;
 import java.util.Map.Entry;
+import java.util.TreeMap;
 
 import br.unicamp.treplica.TreplicaIOException;
 import br.unicamp.treplica.TreplicaSerializationException;
@@ -54,8 +55,8 @@ public class DiskChangeLog implements ChangeLog {
     private ObjectOutputStream changesStream;
 
     /**
-     * Creates a new change log, that restores data from and saves data to
-     * the provided directory on the file system. <p> 
+     * Creates a new change log, that restores data from and saves data to the
+     * provided directory on the file system. <p>
      * 
      * @param directory the directory where this change log stores its data.
      */
@@ -65,8 +66,8 @@ public class DiskChangeLog implements ChangeLog {
     }
 
     @Override
-    public void open(ChangeLogClient client) throws TreplicaIOException,
-            TreplicaSerializationException {
+    public void open(ChangeLogClient client)
+            throws TreplicaIOException, TreplicaSerializationException {
         if (open) {
             throw new IllegalStateException();
         }
@@ -76,7 +77,8 @@ public class DiskChangeLog implements ChangeLog {
         loadChangeBlocks(client);
         try {
             FileOutputStream fileStream = new FileOutputStream(
-                    generateChangeBlockName(nextCheckpoint - 1, nextChangeBlock));
+                    generateChangeBlockName(nextCheckpoint - 1,
+                            nextChangeBlock));
             changesFileDescriptor = fileStream.getFD();
             changesStream = new ObjectOutputStream(fileStream);
         } catch (IOException e) {
@@ -167,7 +169,7 @@ public class DiskChangeLog implements ChangeLog {
             ObjectInputStream stream = null;
             try {
                 stream = new ObjectInputStream(
-                    new FileInputStream(lastChkptFile));
+                        new FileInputStream(lastChkptFile));
                 Serializable checkpoint = (Serializable) stream.readObject();
                 client.processCheckpoint(checkpoint);
             } catch (IOException e) {
@@ -200,25 +202,27 @@ public class DiskChangeLog implements ChangeLog {
             return;
         }
         long lastChkptSequence = nextCheckpoint - 1;
-        TreeMap<Long,File> changeBlocks = new TreeMap<>();
+        TreeMap<Long, File> changeBlocks = new TreeMap<>();
         for (int i = 0; i < files.length; i++) {
             String name = files[i].getName();
-            if (name.matches(lastChkptSequence + "-\\d+\\." + CHANGE_SUFFIX + "$")) {
-                changeBlocks.put(Long.valueOf(name.split("[\\-.]", 3)[1]), files[i]);
+            if (name.matches(
+                    lastChkptSequence + "-\\d+\\." + CHANGE_SUFFIX + "$")) {
+                changeBlocks.put(Long.valueOf(name.split("[\\-.]", 3)[1]),
+                        files[i]);
             }
         }
         if (changeBlocks.size() > 0) {
             long sequence = -1;
             ObjectInputStream stream = null;
-            for (Entry<Long,File> entry : changeBlocks.entrySet()) {
+            for (Entry<Long, File> entry : changeBlocks.entrySet()) {
                 sequence = entry.getKey();
                 try {
                     stream = new ObjectInputStream(
-                        new FileInputStream(entry.getValue()));
+                            new FileInputStream(entry.getValue()));
                     while (true) {
                         try {
-                            Serializable change =
-                                    (Serializable) stream.readObject();
+                            Serializable change = (Serializable) stream
+                                    .readObject();
                             client.processChange(change);
                         } catch (EOFException e) {
                             break;
@@ -255,7 +259,8 @@ public class DiskChangeLog implements ChangeLog {
     }
 
     @Override
-    public void writeCheckpoint(Serializable checkpoint) throws TreplicaIOException {
+    public void writeCheckpoint(Serializable checkpoint)
+            throws TreplicaIOException {
         if (!open) {
             throw new IllegalStateException();
         }
@@ -272,14 +277,42 @@ public class DiskChangeLog implements ChangeLog {
             close();
             throw new TreplicaIOException(e);
         }
-        nextCheckpoint++;
-        nextChangeBlock = 0;
         try {
             changesStream.flush();
             changesFileDescriptor.sync();
             changesStream.close();
+        } catch (IOException e) {
+            close();
+            throw new TreplicaIOException(e);
+        }
+        try {
+            File[] files = directory.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    String name = file.getName();
+                    if (name.matches("\\d+\\." + CHECKPOINT_SUFFIX + "$")) {
+                        long version = Long.valueOf(name.split("\\.", 2)[0]);
+                        if (version < nextCheckpoint) {
+                            file.delete();
+                        }
+                    } else if (name.matches("\\d+-\\d+\\." + CHANGE_SUFFIX + "$")) {
+                        long changesVersion =
+                                Long.valueOf(name.split("[\\-.]", 3)[0]);
+                        if (changesVersion < nextCheckpoint) {
+                            file.delete();
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            throw new TreplicaIOException(e);
+        }
+        nextCheckpoint++;
+        nextChangeBlock = 0;
+        try {
             FileOutputStream fileStream = new FileOutputStream(
-                    generateChangeBlockName(nextCheckpoint - 1, nextChangeBlock));
+                    generateChangeBlockName(nextCheckpoint - 1,
+                            nextChangeBlock));
             changesFileDescriptor = fileStream.getFD();
             changesStream = new ObjectOutputStream(fileStream);
         } catch (IOException e) {
