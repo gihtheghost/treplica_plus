@@ -213,6 +213,48 @@ public class PaxosPersistentQueueTest extends TestCase {
         assertNull(ledger.read(2));
     }
 
+    public void testCheckpointAndGarbageCollectErasedGlobalPoint()
+            throws Exception {
+        TestTransport t = new TestTransport();
+        TestChangeLog l = new TestChangeLog();
+        Secretary secretary = new Secretary(l, null);
+        secretary.bind(10, new TestStateManager());
+        Ledger ledger = secretary.getLedger();
+        ledger.write(0, new Proposal(0,
+                new byte[][] { Marshall.marshall("hello1") }));
+        ledger.write(1, new Proposal(1,
+                new byte[][] { Marshall.marshall("hello2") }));
+        ledger.erase(2);
+        secretary.synchronousFlush();
+        secretary.takeCheckpoint("checkpoint", 2);
+        PersistentQueue paxos =
+            new PaxosPersistentQueue(5, 1, true, t, l);
+        StateManager state = new TestStateManager();
+        paxos.bind(state);
+        Thread.sleep(10);
+        paxos.checkpoint();
+
+        secretary = new Secretary(l.copy(), null);
+        assertEquals(2, secretary.bind(10, new TestStateManager()));
+        Ledger ledger2 = secretary.getLedger();
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            ledger2.read(0);
+        });
+        assertThrows(IndexOutOfBoundsException.class, () -> {
+            ledger2.read(1);
+        });
+        assertNull(ledger.read(2));
+        TestChangeLogClient client = new TestChangeLogClient();
+        l.copy().open(client);
+        assertEquals("checkpoint", ((PaxosCheckpoint)
+                client.lastCheckpoint).application);
+        assertEquals(2, ((PaxosCheckpoint)
+                client.lastCheckpoint).nextToDeliver);
+        LinkedList<byte[]> queue = ((PaxosCheckpoint)
+                client.lastCheckpoint).deliveryQueue;
+        assertEquals(0, queue.size());
+    }
+
     public void testRecoveryNoCheckpoint() throws Exception {
         TestTransport t = new TestTransport();
         TestChangeLog l = new TestChangeLog();

@@ -190,6 +190,9 @@ public class TransientLedger implements Ledger {
     @Override
     public void erase(long decreeNumber) {
         int decreeIndex = decreeNumberToIndex(decreeNumber);
+        if (decreeIndex < 0) {
+            return;
+        }
         if (decreeIndex > decrees.size()) {
             decreeIndex = decrees.size();
         }

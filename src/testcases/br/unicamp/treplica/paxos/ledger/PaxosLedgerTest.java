@@ -239,6 +239,15 @@ public class PaxosLedgerTest extends TestCase {
         assertTrue(l.isPresent(20));
     }
 
+    public void testEraseErased() {
+        l.setPrevVote(10, null);
+        l.erase(5);
+        l.erase(2);
+        assertFalse(l.isPresent(4));
+        assertTrue(l.isPresent(5));
+        assertTrue(l.isPresent(20));
+    }
+
     public void testLastActive() {
         Proposal p = new Proposal(1, new byte[][] {{69}});
 
